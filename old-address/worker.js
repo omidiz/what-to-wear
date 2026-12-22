@@ -1,5 +1,5 @@
 // The first address, what-to-wear.hosseinomidi-cv.workers.dev, sends its visitors to the new one.
-const NEW = "https://wear.hosseinomidi-cv.workers.dev";
+const NEW = "https://mywear.pages.dev";
 // Ends the service worker of the older version, so that it keeps no copy of the app.
 const RETIRE = `self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("wear-")).map(k => caches.delete(k)))).then(() => self.registration.unregister())));

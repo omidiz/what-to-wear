@@ -2,7 +2,7 @@
 
 A web app that draws today's outfit from your own wardrobe and the live weather in your place.
 
-Live at https://wear.hosseinomidi-cv.workers.dev/
+Live at https://mywear.pages.dev/
 
 - Create an account with your name, choose the women's or the men's wardrobe, then one of 5 designs for each of 15 kinds of garment. The app dresses you in those. Both wardrobes keep their choices.
 - Type a city, province or country, or tap the location icon. A switch shows the whole day, the morning, the afternoon and the evening.
@@ -13,11 +13,12 @@ Live at https://wear.hosseinomidi-cv.workers.dev/
 
 | Part | Where |
 |---|---|
-| Hosting, HTTPS | Cloudflare Workers, on the `workers.dev` address |
+| Hosting, HTTPS | Cloudflare Workers, at a `pages.dev` address |
 | Frontend | `public/`, plain HTML, CSS and JavaScript with no build step: `app.js`, `clothes.js` (drawings), `sky.js` (background) |
 | Backend | `src/worker.js`, under `/api/` |
 | Database | Cloudflare D1, tables in `migrations/` |
-| Old addresses | `old-address` sends visitors of what-to-wear.hosseinomidi-cv.workers.dev to the new one, and `index.html` and `sw.js` in the root those of the GitHub Pages address |
+| Address | `address`, a Cloudflare Pages project that hands every request to the Worker. It changes only if the address does: `cd address && npx wrangler pages deploy` |
+| Old addresses | The Worker's own address, wear.hosseinomidi-cv.workers.dev, and `old-address`, what-to-wear.hosseinomidi-cv.workers.dev, send visitors to the new one, and `index.html` and `sw.js` in the root those of the GitHub Pages address |
 
 The browser turns the password into a key (PBKDF2, 600,000 rounds) and sends only the key. The server keeps a salted hash of it, made with the secret `PEPPER`. Sessions are HttpOnly cookies, kept as hashes. Repeated tries are limited. The database has the name, the email, those hashes, the wardrobe in use and the chosen designs. The place and the forecast stay in the browser.
 
@@ -31,7 +32,7 @@ npm run dev
 npm test
 ```
 
-`npm test` checks the API of the running copy on port 8787. To publish, with a Cloudflare login: `npm run deploy`. A new Cloudflare account also needs its own D1 database (put its id in `wrangler.jsonc`) and `npx wrangler secret put PEPPER`.
+`npm test` checks the API of the running copy on port 8787. To publish, with a Cloudflare login: `npm run deploy`. A new Cloudflare account also needs its own address in `HOME` (`src/worker.js`), its own D1 database (put its id in `wrangler.jsonc`) and `npx wrangler secret put PEPPER`.
 
 ## Services, all without a key
 

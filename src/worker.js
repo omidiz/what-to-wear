@@ -84,10 +84,18 @@ const ROUTES = {
     await env.DB.batch(["DELETE FROM choices WHERE user_id = ?", "DELETE FROM sessions WHERE user_id = ?", "DELETE FROM users WHERE id = ?"].map(q => env.DB.prepare(q).bind(user.id))); return reply(200, {}, CLOSED);
   },
 };
+// The app lives at mywear.pages.dev, which passes its requests on to this Worker (see /address). Visitors of the Worker's own address are sent there.
+const HOME = "https://mywear.pages.dev";
+const RETIRE = `self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("wear-")).map(k => caches.delete(k)))).then(() => self.registration.unregister())));
+`;   // ends the service worker that an older visit left there
+const moved = url => url.pathname === "/sw.js" ? new Response(RETIRE, { headers: { "content-type": "text/javascript", ...HEADERS } }) : url.pathname.startsWith("/api/") ? reply(410, { error: "moved" }) : Response.redirect(HOME + url.pathname + url.search, 301);
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url), route = ROUTES[request.method + " " + url.pathname];
-    if (url.pathname === "/") return url.protocol === "http:" && !/^(localhost|127\.)/.test(url.hostname) ? Response.redirect("https://" + url.host + "/" + url.search, 301) : env.ASSETS.fetch(request);
+    if (url.hostname.endsWith(".workers.dev")) return moved(url);
+    if (url.protocol === "http:" && !/^(localhost|127\.)/.test(url.hostname)) return Response.redirect("https://" + url.host + url.pathname + url.search, 301);
+    if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
     try {
       if (!route) throw new Stop(404, "none");
       if (request.method !== "GET" && request.headers.get("origin") !== url.origin) throw new Stop(403, "origin");
