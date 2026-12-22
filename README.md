@@ -9,12 +9,14 @@ Live at https://mywear.pages.dev/
 - The background is the weather: sun, moon, clouds, fog, rain, snow or lightning. Add `?sky=95` to the address to see the one for a [weather code](https://open-meteo.com/en/docs#weather_variable_documentation) (0, 2, 3, 45, 51, 63, 65, 75, 95).
 - °C °F at the top changes the temperature unit. The profile icon opens your wardrobe, your clothes, your name, log out, account deletion and the credits of the weather and place services.
 
+- English and Persian (فارسی), right to left. It follows the language of the browser, can be switched at login and in the profile, and https://mywear.pages.dev/fa opens it in Persian.
+
 ## How it is made
 
 | Part | Where |
 |---|---|
 | Hosting, HTTPS | Cloudflare Workers, at a `pages.dev` address |
-| Frontend | `public/`, plain HTML, CSS and JavaScript with no build step: `app.js`, `clothes.js` (drawings), `sky.js` (background) |
+| Frontend | `public/`, plain HTML, CSS and JavaScript with no build step: `app.js`, `clothes.js` (drawings), `sky.js` (background), `fa.js` (Persian texts) |
 | Backend | `src/worker.js`, under `/api/` |
 | Database | Cloudflare D1, tables in `migrations/` |
 | Address | `address`, a Cloudflare Pages project that hands every request to the Worker. It changes only if the address does: `cd address && npx wrangler pages deploy` |
@@ -39,4 +41,4 @@ npm test
 - Weather: [Open-Meteo](https://open-meteo.com/), with [MET Norway](https://www.met.no/en) as the second source, both CC BY 4.0. Open-Meteo's free service is for non-commercial use.
 - Places: `places.json` has the countries, provinces and larger cities, and `places-alphabets.json` their names in other alphabets, both made from [Natural Earth](https://www.naturalearthdata.com/) (public domain). Open-Meteo adds the smaller towns. [BigDataCloud](https://www.bigdatacloud.com/) names the current location.
 
-The typeface is [Nunito](https://github.com/googlefonts/nunito), under the SIL Open Font License.
+The typefaces are [Nunito](https://github.com/googlefonts/nunito) and, for Persian, [Vazirmatn](https://github.com/rastikerdar/vazirmatn), both under the SIL Open Font License.

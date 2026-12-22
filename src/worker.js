@@ -95,6 +95,7 @@ export default {
     const url = new URL(request.url), route = ROUTES[request.method + " " + url.pathname];
     if (url.hostname.endsWith(".workers.dev")) return moved(url);
     if (url.protocol === "http:" && !/^(localhost|127\.)/.test(url.hostname)) return Response.redirect("https://" + url.host + url.pathname + url.search, 301);
+    const language = url.pathname.match(/^\/(fa|en)\/?$/)?.[1]; if (language) return Response.redirect(url.origin + "/?lang=" + language, 302);   // short links to one language
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
     try {
       if (!route) throw new Stop(404, "none");

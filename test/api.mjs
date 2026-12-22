@@ -23,5 +23,6 @@ const re = await call("POST", "/api/recover", { email: mail, key: K("c"), recove
 is("older sessions end", (await call("GET", "/api/me", null, a)).s, 401); is("old password", (await call("POST", "/api/login", { email: mail, key: K("a") })).s, 401); is("used code", (await call("POST", "/api/recover", { email: mail, key: K("d"), recovery: up.d.recovery })).s, 401);
 is("delete, wrong password", (await call("DELETE", "/api/me", { key: K("a") }, c)).s, 401); is("delete", (await call("DELETE", "/api/me", { key: K("c") }, c)).s, 200); is("deleted", (await call("POST", "/api/login", { email: mail, key: K("c") })).s, 401);
 let s; for (let i = 0; i < 31 && s !== 429; i++) s = (await call("POST", "/api/login", { email: "limit-" + mail, key: K("a") })).s; is("too many tries", s, 429);
+const fa = await fetch(BASE + "/fa", { redirect: "manual" }); is("short link to Persian", [fa.status, fa.headers.get("location")?.replace(BASE, "")], [302, "/?lang=fa"]);
 is("unknown path", (await call("GET", "/api/none")).s, 404);
 console.log(bad ? `${bad} of ${n} failed` : `all ${n} passed`); process.exit(bad ? 1 : 0);
