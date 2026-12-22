@@ -86,3 +86,5 @@ form.card .big{justify-content:center;margin-top:6px}.big[disabled]{opacity:.6;c
 /* Persian: joined letters take no letter spacing and need more height. */
 [dir=rtl] :is(h1,h2,h3,strong){letter-spacing:0}[dir=rtl] h1{line-height:1.35;font-size:clamp(32px,5.4vw,68px)}[dir=rtl] body{line-height:1.6}[dir=rtl] .item{line-height:1.45}[dir=rtl] #times button{line-height:1.5;padding-block:5px}[dir=rtl] :is(input[dir=ltr],#mail){text-align:right}
 [dir=rtl] #secret{letter-spacing:.03em;text-align:center}[dir=rtl] #profile[open]{animation-name:side2}@keyframes side2{from{transform:translateX(-80px);opacity:0}}
+/* On a phone the sun and the moon stay clear of the buttons at the top, and faint behind the words. */
+@media(max-width:560px){.sun,.moon{top:146px;opacity:.3}}

@@ -41,7 +41,7 @@ const wordFor = c => (c === 0 ? "Clear" : c === 1 ? "Mostly clear" : c === 2 ? "
 
 const $ = id => document.getElementById(id), read = (k, f) => { try { return JSON.parse(localStorage.getItem("wear." + k)) ?? f; } catch { return f; } }, save = (k, v) => { try { localStorage.setItem("wear." + k, JSON.stringify(v)); } catch {} };
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";"), tongue = () => L === "fa" ? "fa" : PERSIAN ? "en" : navigator.language.slice(0, 2);
-const S = { place: read("place", null), unit: read("unit", /-(US|LR|KY|BS|BZ|PW|FM|MH)\b/.test(navigator.language) ? "F" : "C"), w: read("w3", null), mine: read("mine", {}), name: read("name", null) };
+const S = { place: read("place", null), unit: read("unit", L !== "fa" && /-(US|LR|KY|BS|BZ|PW|FM|MH)\b/.test(navigator.language) ? "F" : "C"), w: read("w3", null), mine: read("mine", {}), name: read("name", null) };
 const AIM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><path d="M12 1.5V5M12 19v3.5M1.5 12H5M19 12h3.5"/></svg>';
 $("here").innerHTML = AIM;
 const link = (to, name) => `<a href="${to}">${name}</a>`, credit = () => t("Weather: {0} and {1} (CC BY 4.0). Places: {0}, {2} and {3}. They get only what you type and your place, rounded to about 1 km.", link("https://open-meteo.com/", "Open-Meteo"), link("https://www.met.no/en", "MET Norway"), link("https://www.naturalearthdata.com/", "Natural Earth"), link("https://www.bigdatacloud.com/", "BigDataCloud"));
