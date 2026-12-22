@@ -38,7 +38,7 @@ button{border:0;cursor:pointer}
 <main id="rails" class="wait" aria-live="polite"></main><div id="hours"></div>
 <footer><form id="place"><input id="town" aria-label="Your town" placeholder="Type your town" autocomplete="off"><button id="temp" type="button" title="Switch between Celsius and Fahrenheit"></button><p id="note"></p><button id="here" type="button">Use my location</button></form>
 <button class="key" id="cold">Too cold</button><button class="key" id="warm">Too warm</button></footer>
-<p id="credit">Your place is sent only to the weather services: <a href="https://open-meteo.com/">Open-Meteo</a> and <a href="https://www.met.no/en">MET Norway</a> (CC BY 4.0).</p>
+<p id="credit">Your place, rounded to about 1 km, goes only to <a href="https://open-meteo.com/">Open-Meteo</a> and <a href="https://www.met.no/en">MET Norway</a> for the weather (CC BY 4.0) and <a href="https://www.bigdatacloud.com/">BigDataCloud</a> for its name.</p>
 <script>
 const HOUR = 3600000, STEP = 2, MOST = 5;
 // THE CLOTHES. Each hangs in a box of 100 x 124, the rail at y 5. A layer is [paint, path]: "#fill", "#line width", or "#line width d" for stitches. "=" before a path adds its mirror image.
@@ -158,23 +158,32 @@ async function load() {
     catch { const d = await get(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat}&lon=${lon}`), now = Date.now(); off = p.zone ? Math.round((Date.parse(new Date(now).toLocaleString("en-US", { timeZone: p.zone }) + " UTC") - now) / 60000) * 60 : -new Date().getTimezoneOffset() * 60;   // the second source, MET Norway
       hours = d.properties.timeseries.map(x => { const a = x.data.instant.details, c = a.air_temperature, v = a.wind_speed ?? 0, n = x.data.next_1_hours, damp = (a.relative_humidity ?? 60) / 100 * 6.105 * Math.exp(17.27 * c / (237.7 + c));
         return { at: Date.parse(x.time), f: c + 0.33 * damp - 0.7 * v - 4, r: (n?.details?.precipitation_amount ?? 0) >= 0.3 && !/snow/.test(n?.summary?.symbol_code ?? ""), u: 0, v: v * 3.6 }; }); }
+    if (S.place !== p) return;   // another place was chosen meanwhile
     S.w = { off, hours: hours.filter(x => typeof x.f === "number").slice(0, 60) }; save("w", S.w); draw();
-  } catch { draw(S.w ? undefined : "No weather yet. Check your connection."); }
+  } catch { if (S.place === p) draw(S.w ? undefined : "No weather yet. Check your connection."); }
 }
+// The outfit follows the visitor: the location is read at each opening and return, unless they typed a town.
+let asking = false, locatedAt = 0;
 function locate() {
-  if (!navigator.geolocation) return load(); if (!S.w) draw("Asking for your location");
-  navigator.geolocation.getCurrentPosition(g => { S.place = { name: "Where you are", lat: +g.coords.latitude.toFixed(2), lon: +g.coords.longitude.toFixed(2), here: true }; save("place", S.place); load(); },
-    () => S.place ? load() : draw("Your browser gave no location. Type your town."), { maximumAge: 600000, timeout: 10000 });
+  if (asking) return; if (!navigator.geolocation) return S.place ? load() : draw("Type your town to see what to wear.");
+  asking = true; if (!S.w || !S.place?.here) draw("Allow your location to see what to wear there.");
+  navigator.geolocation.getCurrentPosition(async g => {
+    asking = false; locatedAt = Date.now();
+    const lat = +g.coords.latitude.toFixed(2), lon = +g.coords.longitude.toFixed(2), old = S.place, near = old?.here && Math.hypot(lat - old.lat, lon - old.lon) < 0.2;
+    if (!near) S.w = null;   // the forecast of another place
+    const place = S.place = { name: near ? old.name : "Where you are", lat, lon, here: true }; save("place", place); load();
+    try { const d = await get(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=${navigator.language.slice(0, 2)}`), name = d.city || d.locality || d.principalSubdivision; if (name && S.place === place) { place.name = name; save("place", place); if (document.activeElement !== $("town")) $("town").value = name; } } catch {}   // with no name the forecast still shows
+  }, e => { asking = false; if (S.place) return load().then(() => e.code === 1 && draw("Location is off for this site. Allow it in your browser's settings.")); draw(e.code === 1 ? "Location is off for this site. Allow it in your browser's settings, or type your town." : "Your location could not be found. Try again, or type your town."); }, { maximumAge: 300000, timeout: 20000 });
 }
+const refresh = () => S.place && !S.place.here ? load() : locate();
 $("place").onsubmit = async e => { e.preventDefault(); const name = $("town").value.trim(); if (!name) return;
   try { const hit = (await get("https://geocoding-api.open-meteo.com/v1/search?count=1&format=json&language=" + navigator.language.slice(0, 2) + "&name=" + encodeURIComponent(name))).results?.[0]; if (!hit) return draw("No town of that name.");
     S.place = { name: hit.name, lat: hit.latitude, lon: hit.longitude, zone: hit.timezone }; save("place", S.place); $("town").blur(); S.w = null; load(); } catch { draw("The town search did not answer."); } };
 $("town").onfocus = () => $("town").select(); $("here").onclick = locate;
 $("temp").onclick = () => { S.unit = S.unit === "F" ? "C" : "F"; save("unit", S.unit); draw(); };
 for (const [id, by] of [["cold", -1], ["warm", 1]]) $(id).onclick = () => { S.tune = Math.max(-MOST, Math.min(MOST, S.tune + by)); save("tune", S.tune); draw(); };
-addEventListener("resize", () => draw()); setInterval(load, 1800000); setInterval(() => S.w && draw(), 300000);
-draw(S.place ? undefined : "What should you wear today?");
-if (S.place?.here) locate(); else if (S.place) load();
-addEventListener("visibilitychange", () => document.visibilityState === "visible" && S.place && load());
+addEventListener("resize", () => draw()); setInterval(refresh, 1800000); setInterval(() => S.w && draw(), 300000);
+draw(S.place ? undefined : "What should you wear today?"); refresh();
+addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.place) S.place.here && Date.now() - locatedAt < 600000 ? load() : refresh(); });
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
 </script></body></html>
