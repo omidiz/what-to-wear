@@ -36,7 +36,7 @@ const wordFor = c => (c === 0 ? "Clear" : c === 1 ? "Mostly clear" : c === 2 ? "
 
 const $ = id => document.getElementById(id), read = (k, f) => { try { return JSON.parse(localStorage.getItem("wear." + k)) ?? f; } catch { return f; } }, save = (k, v) => { try { localStorage.setItem("wear." + k, JSON.stringify(v)); } catch {} };
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";"), lang = navigator.language.slice(0, 2);
-const S = { place: read("place", null), unit: read("unit", /-(US|LR|KY|BS|BZ|PW|FM|MH)\b/.test(navigator.language) ? "F" : "C"), w: read("w3", null), mine: read("mine", {}) };
+const S = { place: read("place", null), unit: read("unit", /-(US|LR|KY|BS|BZ|PW|FM|MH)\b/.test(navigator.language) ? "F" : "C"), w: read("w3", null), mine: read("mine", {}), name: read("name", null) };
 const AIM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><path d="M12 1.5V5M12 19v3.5M1.5 12H5M19 12h3.5"/></svg>';
 $("here").innerHTML = AIM; $("here2").innerHTML = AIM + "Use my current location";
 const CREDIT = 'Weather: <a href="https://open-meteo.com/">Open-Meteo</a> and <a href="https://www.met.no/en">MET Norway</a> (CC BY 4.0). Places: Open-Meteo, <a href="https://www.naturalearthdata.com/">Natural Earth</a> and <a href="https://www.bigdatacloud.com/">BigDataCloud</a>. They get only what you type and your place, rounded to about 1 km.';
@@ -79,6 +79,7 @@ let view = null;
 function draw(note) {
   const w = S.w, all = w ? views(w, Date.now()) : [], v = all.find(x => x.name === view) ?? all[0], p = S.place, H = innerHeight;
   if (document.activeElement !== $("town")) $("town").value = p ? [p.name, p.area].filter(Boolean).join(", ") : "";
+  $("hi").textContent = "Hello, " + S.name; $("hi").hidden = !S.name; $("unit").innerHTML = S.unit === "C" ? "<b>°C</b>°F" : "°C<b>°F</b>"; $("unit").setAttribute("aria-label", S.unit === "C" ? "Show Fahrenheit" : "Show Celsius");
   $("here2").hidden = !!p || !navigator.geolocation; $("here").hidden = !navigator.geolocation; $("times").hidden = $("cond").hidden = !v; 
   $("note").textContent = note ?? (v && (p.kind === "country" || p.kind === "region") ? `This is the weather in the middle of ${p.name}. Pick a city for a closer match.` : ""); $("note").hidden = !$("note").textContent;
   $("credit").innerHTML = (v ? `Updated ${new Intl.DateTimeFormat(navigator.language, { hour: "numeric", minute: "2-digit" }).format(w.got)}. ` : "") + CREDIT; const live = v && v === all[0] && !/^Tom/.test(v.name); skyOver(v, live);
@@ -161,16 +162,17 @@ $("search").onsubmit = async e => { e.preventDefault(); const q = $("town").valu
 $("here").onclick = $("here2").onclick = locate;
 
 // One screen at a time.
-const SCREENS = ["wait", "gate", "code", "sets", "setup", "home"], KINDS = Object.keys(WARDROBE);
+const SCREENS = ["wait", "gate", "code", "named", "sets", "setup", "home"], KINDS = Object.keys(WARDROBE);
 function go(name) { for (const s of SCREENS) $(s).hidden = s !== name; scrollTo(0, 0); if (name === "home") { sign = ""; hung = new Set(); draw(); if (S.place) refresh(); } else if (name !== "wait") paintSky("", false); }
 
 // The server. Every answer is { ok, status, data }, status 0 when there is no connection.
 async function api(method, path, data) { try { const r = await fetch("/api/" + path, { method, headers: data ? { "content-type": "application/json" } : {}, body: data && JSON.stringify(data) }); return { ok: r.ok, status: r.status, data: await r.json().catch(() => ({})) }; } catch { return { ok: false, status: 0, data: {} }; } }
 // The password stays here. The server gets a key made from it, slow to guess.
 async function keyFrom(email, password) { const e = new TextEncoder(), k = await crypto.subtle.importKey("raw", e.encode(password.normalize("NFKC")), "PBKDF2", false, ["deriveBits"]), b = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", iterations: 600000, salt: e.encode("what-to-wear:" + email.trim().toLowerCase()) }, k, 256); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
-function enter(user) { S.user = user.email; S.mine = { ...user.choices, ...read("unsent", {}) }; save("user", S.user); save("mine", S.mine); push(); }
-const next = () => { if (!S.mine.wardrobe) return askSet(); const open = KINDS.findIndex(k => !chosen(k)); if (open < 0) go("home"); else { step = open; ask(); go("setup"); } };
-function forget() { for (const k of ["user", "mine", "unsent", "place", "w3"]) try { localStorage.removeItem("wear." + k); } catch {} S.user = S.place = S.w = null; S.mine = {}; view = null; $("mine").innerHTML = ""; mode("login"); go("gate"); }
+function called(name) { S.name = name; save("name", name); }
+function enter(user) { S.user = user.email; called(user.name ?? null); S.mine = { ...user.choices, ...read("unsent", {}) }; save("user", S.user); save("mine", S.mine); push(); }
+const next = () => { if (!S.name) { go("named"); return $("myname").focus(); } if (!S.mine.wardrobe) return askSet(); const open = KINDS.findIndex(k => !chosen(k)); if (open < 0) go("home"); else { step = open; ask(); go("setup"); } };
+function forget() { for (const k of ["user", "name", "mine", "unsent", "place", "w3"]) try { localStorage.removeItem("wear." + k); } catch {} S.user = S.name = S.place = S.w = null; $("name").value = $("myname").value = ""; S.mine = {}; view = null; $("mine").innerHTML = ""; mode("login"); go("gate"); }
 // Choices are kept here first and sent to the server. Those that could not be sent wait for the next time.
 async function push() { const list = read("unsent", {}); if (!Object.keys(list).length) return; const r = await api("PUT", "choices", list); if (r.status === 401) return forget(); if (r.ok || r.status === 400) { const left = read("unsent", {}); for (const k in list) if (left[k] === list[k]) delete left[k]; save("unsent", left); } }
 function take(list) { S.mine = { ...S.mine, ...list }; save("mine", S.mine); save("unsent", { ...read("unsent", {}), ...list }); push(); }
@@ -178,16 +180,22 @@ function take(list) { S.mine = { ...S.mine, ...list }; save("mine", S.mine); sav
 // Login, a new account, or a new password.
 let doing = "login";
 const WORDS = { login: ["Log in to open your wardrobe.", "Log in", "Create an account", "Password", "current-password"], signup: ["Create an account, choose your clothes, and see what to wear every day.", "Create account", "I have an account", "Password", "new-password"], recover: ["Set a new password with your recovery code.", "Set the new password", "Back to log in", "New password", "new-password"] };
-function mode(name) { doing = name; const [lead, button, other, label, fill] = WORDS[name]; $("lead").textContent = lead; $("go").textContent = button; $("swap").textContent = other; $("passname").textContent = label; $("password").autocomplete = fill; $("passhelp").hidden = name === "login"; $("codebox").hidden = name !== "recover"; $("forgot").hidden = name !== "login"; $("wrong").hidden = true; $("password").value = $("recovery").value = "";
+function mode(name) { doing = name; const [lead, button, other, label, fill] = WORDS[name]; $("lead").textContent = lead; $("go").textContent = button; $("swap").textContent = other; $("passname").textContent = label; $("password").autocomplete = fill; $("passhelp").hidden = name === "login"; $("codebox").hidden = name !== "recover"; $("namebox").hidden = name === "recover"; $("namehelp").hidden = name !== "login"; $("forgot").hidden = name !== "login"; $("wrong").hidden = true; $("password").value = $("recovery").value = "";
   const W = document.documentElement.clientWidth, small = W <= 860, width = small ? W : Math.max(300, W - 460 - W * .1); $("shop").innerHTML = (small ? [["overcoat", "cable", "anorak", "plain"]] : [["overcoat", "cable", "anorak"], ["midi", "sneakers", "cat"]]).map((r, n) => { const h = Math.round(Math.min(width / r.length * 1.1, small ? 112 : Math.max(150, innerHeight / 2 - 70))); return `<div class="rail" style="--h:${h}px;--b:${Math.max(4, h * .032).toFixed(1)}px${small ? "" : ";margin-bottom:26px"}">${r.map((a, i) => `<div class="item fresh" style="--i:${i + n * 3}">${svg(a)}</div>`).join("")}</div>`; }).join(""); }
-const fail = (box, r) => { box.textContent = typeof r === "string" ? r : r.status === 0 ? "No connection. Try again." : r.status === 429 ? "Too many tries. Wait 15 minutes and try again." : r.status === 409 ? "This email has an account. Log in instead." : r.data.error === "email" ? "Check the email address." : r.data.error === "code" ? "The email and the code do not match." : r.status === 401 ? "The email or the password is wrong." : "The server had a problem. Try again."; box.hidden = false; };
-$("enter").onsubmit = async e => { e.preventDefault(); const email = $("email").value, password = $("password").value, was = doing; $("wrong").hidden = true;
+const fail = (box, r) => { box.textContent = typeof r === "string" ? r : r.status === 0 ? "No connection. Try again." : r.status === 429 ? "Too many tries. Wait 15 minutes and try again." : r.status === 409 ? "This email has an account. Log in instead." : r.data.error === "name" ? "Check the name." : r.data.error === "email" ? "Check the email address." : r.data.error === "code" ? "The email and the code do not match." : r.status === 401 ? "The email or the password is wrong." : "The server had a problem. Try again."; box.hidden = false; };
+$("enter").onsubmit = async e => { e.preventDefault(); const name = $("name").value.trim(), email = $("email").value, password = $("password").value, was = doing; $("wrong").hidden = true;
+  if (was === "signup" && !name) { fail($("wrong"), "Enter your name."); return $("name").focus(); }
   if (!/^\S+@\S+\.\S+$/.test(email.trim())) { fail($("wrong"), "Check the email address."); return $("email").focus(); } if (password.length < (was === "login" ? 1 : 8)) { fail($("wrong"), was === "login" ? "Enter your password." : "Use at least 8 characters."); return $("password").focus(); }
-  $("go").disabled = true; const r = await api("POST", was, { email, key: await keyFrom(email, password), ...(was === "recover" ? { recovery: $("recovery").value } : {}) }).catch(() => ({ status: 500, data: {} })); $("go").disabled = false;
+  $("go").disabled = true; const r = await api("POST", was, { email, key: await keyFrom(email, password), ...(was === "recover" ? { recovery: $("recovery").value } : name ? { name } : {}) }).catch(() => ({ status: 500, data: {} })); $("go").disabled = false;
   if (!r.ok) return fail($("wrong"), r); $("password").value = ""; enter(r.data); if (r.data.recovery) { $("secret").textContent = r.data.recovery; $("copy").textContent = "Copy the code"; go("code"); } else next(); };
-$("swap").onclick = () => { mode(doing === "login" ? "signup" : "login"); $("email").focus(); }; $("forgot").onclick = () => { mode("recover"); $("email").focus(); };
+$("swap").onclick = () => { mode(doing === "login" ? "signup" : "login"); $(doing === "signup" ? "name" : "email").focus(); }; $("forgot").onclick = () => { mode("recover"); $("email").focus(); };
 $("peek").onclick = () => { const shown = $("password").type === "text"; $("password").type = shown ? "password" : "text"; $("peek").textContent = shown ? "Show" : "Hide"; };
 $("copy").onclick = async () => { try { await navigator.clipboard.writeText($("secret").textContent); $("copy").textContent = "Copied"; } catch { $("copy").textContent = "Select it and copy"; } }; $("kept").onclick = () => { $("secret").textContent = ""; next(); };
+
+// The name: asked once of an account that has none, and changed in the profile.
+async function rename(input, box) { const name = input.value.trim(); box.hidden = true; if (!name) { fail(box, "Enter your name."); input.focus(); return false; } const r = await api("PUT", "name", { name }); if (r.status === 401) { $("profile").close(); forget(); return false; } if (!r.ok) { fail(box, r); return false; } called(r.data.name); return true; }
+$("naming").onsubmit = async e => { e.preventDefault(); if (await rename($("myname"), $("noname"))) next(); };
+$("rename").onsubmit = async e => { e.preventDefault(); if (await rename($("newname"), $("renamed"))) { fail($("renamed"), "Saved."); draw(); } };
 
 // Women's or men's clothes. Both wardrobes keep their choices.
 function askSet() { const W = document.documentElement.clientWidth, small = W <= 700, h = Math.round(small ? Math.min(150, (innerHeight - 330) / 2) : Math.min(270, W / 6 * 1.15)); $("both").innerHTML = Object.entries({ women: ["princess", "daisydress", "cloche"], men: ["peacoat", "cargo", "flatcap"] }).map(([k, arts], n) => `<button type="button" data-set="${k}" aria-pressed="${S.mine.wardrobe === k}"><span class="rail" style="--h:${h}px;--b:${Math.max(4, h * .032).toFixed(1)}px">${arts.map((a, i) => `<span class="item fresh" style="--i:${i + n * 3}">${svg(a)}</span>`).join("")}</span><b>${SETS[k]}</b></button>`).join(""); go("sets"); }
@@ -208,9 +216,8 @@ $("rails").onclick = $("mine").onclick = e => { const b = e.target.closest("[dat
 const wardrobe = () => { $("mine").innerHTML = KINDS.map(k => { const [art, name] = design(k); return `<button type="button" class="item" data-kind="${k}" aria-haspopup="dialog">${svg(art)}<b>${name}</b></button>`; }).join(""); };
 const sets = () => { for (const b of $("which").children) b.setAttribute("aria-pressed", b.dataset.set === set()); };
 $("which").onclick = e => { const k = e.target.dataset.set; if (!k || k === set()) return; take({ wardrobe: k }); sets(); wardrobe(); if (KINDS.every(chosen)) draw(); else { $("profile").close(); next(); } };
-const units = () => { for (const b of $("units").children) b.setAttribute("aria-pressed", b.dataset.unit === S.unit); };
-$("me").onclick = () => { $("mail").textContent = S.user; $("who").value = S.user; $("erase").hidden = true; $("wipe").setAttribute("aria-expanded", "false"); $("sure").value = ""; wardrobe(); sets(); units(); $("profile").showModal(); $("profile").scrollTop = 0; };
-$("units").onclick = e => { const u = e.target.dataset.unit; if (!u) return; S.unit = u; save("unit", u); units(); draw(); };
+$("me").onclick = () => { $("mail").textContent = S.user; $("newname").value = S.name ?? ""; $("renamed").hidden = true; $("who").value = S.user; $("erase").hidden = true; $("wipe").setAttribute("aria-expanded", "false"); $("sure").value = ""; wardrobe(); sets(); $("profile").showModal(); $("profile").scrollTop = 0; };
+$("unit").onclick = () => { S.unit = S.unit === "F" ? "C" : "F"; save("unit", S.unit); draw(); };
 $("leave").onclick = async () => { await push(); const r = await api("POST", "logout", {}); if (!r.ok) return $("mail").textContent = "You are still logged in. Check your connection and try again."; $("profile").close(); forget(); };
 $("wipe").onclick = () => { $("erase").hidden = !$("erase").hidden; $("wipe").setAttribute("aria-expanded", !$("erase").hidden); $("kept2").hidden = true; if (!$("erase").hidden) $("sure").focus(); };
 $("erase").onsubmit = async e => { e.preventDefault(); const r = await api("DELETE", "me", { key: await keyFrom(S.user, $("sure").value) }); if (!r.ok) return fail($("kept2"), r.status === 401 ? "The password is wrong." : r); $("profile").close(); forget(); };

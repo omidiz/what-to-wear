@@ -30,6 +30,9 @@ async function body(request) {
 }
 const emailOf = d => { const e = typeof d.email === "string" ? d.email.trim().toLowerCase() : ""; if (e.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new Stop(400, "email"); return e; };
 const keyOf = d => { if (typeof d.key !== "string" || !/^[0-9a-f]{64}$/.test(d.key)) throw new Stop(400, "key"); return d.key; };
+// A name in any alphabet, 1 to 40 characters, with no control or direction characters.
+const nameOf = d => { const n = typeof d.name === "string" ? d.name.trim().replace(/\s+/g, " ") : ""; if (!n || [...n].length > 40 || /[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(n)) throw new Stop(400, "name"); return n; };
+const rename = (env, id, name) => env.DB.prepare("UPDATE users SET name = ? WHERE id = ?").bind(name, id).run();
 const recoveryCode = () => { const abc = "ABCDEFGHJKMNPQRSTVWXYZ23456789AB", b = crypto.getRandomValues(new Uint8Array(16)); return [...b].map(x => abc[x & 31]).join("").replace(/(.{4})(?=.)/g, "$1-"); };
 const plainCode = c => String(c ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 
@@ -41,34 +44,36 @@ const CLOSED = { "set-cookie": `${COOKIE}=; Path=/; Secure; HttpOnly; SameSite=L
 const tokenOf = request => (request.headers.get("cookie") ?? "").match(/(?:^|;\s*)__Host-session=([0-9a-f]{64})(?:;|$)/)?.[1];
 async function who(request, env) {
   const token = tokenOf(request); if (!token) throw new Stop(401, "login");
-  const user = await env.DB.prepare("SELECT u.id, u.email, u.salt, u.hash FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.hash = ? AND s.expires_at > ?").bind(await sign(env, "session:" + token), Date.now()).first();
+  const user = await env.DB.prepare("SELECT u.id, u.email, u.name, u.salt, u.hash FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.hash = ? AND s.expires_at > ?").bind(await sign(env, "session:" + token), Date.now()).first();
   if (!user) throw new Stop(401, "login"); return user;
 }
-const profile = async (env, user) => ({ email: user.email, choices: Object.fromEntries((await env.DB.prepare("SELECT kind, design FROM choices WHERE user_id = ?").bind(user.id).all()).results.map(x => [x.kind, x.design])) });
+const profile = async (env, user) => ({ email: user.email, name: user.name, choices: Object.fromEntries((await env.DB.prepare("SELECT kind, design FROM choices WHERE user_id = ?").bind(user.id).all()).results.map(x => [x.kind, x.design])) });
 
 const ROUTES = {
   "POST /api/signup": async ({ request, env, ip }) => {
-    const d = await body(request), email = emailOf(d), key = keyOf(d); await limit(env, [["signup:" + ip, 12, 60]]);
+    const d = await body(request), email = emailOf(d), key = keyOf(d), name = nameOf(d); await limit(env, [["signup:" + ip, 12, 60]]);
     const id = crypto.randomUUID(), salt = random(16), code = recoveryCode();
-    const made = await env.DB.prepare("INSERT INTO users (id, email, salt, hash, recovery, created_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (email) DO NOTHING").bind(id, email, salt, await sign(env, salt + key), await sign(env, "recovery:" + id + plainCode(code)), Date.now()).run();
-    if (!made.meta.changes) throw new Stop(409, "taken"); return reply(201, { email, choices: {}, recovery: code }, await open(env, id));
+    const made = await env.DB.prepare("INSERT INTO users (id, email, name, salt, hash, recovery, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (email) DO NOTHING").bind(id, email, name, salt, await sign(env, salt + key), await sign(env, "recovery:" + id + plainCode(code)), Date.now()).run();
+    if (!made.meta.changes) throw new Stop(409, "taken"); return reply(201, { email, name, choices: {}, recovery: code }, await open(env, id));
   },
   "POST /api/login": async ({ request, env, ctx, ip }) => {
-    const d = await body(request), email = emailOf(d), key = keyOf(d), keys = await limit(env, [["login:" + ip + email, 8, 15], ["login:" + ip, 40, 15], ["login:" + email, 30, 15]]);
-    const user = await env.DB.prepare("SELECT id, email, salt, hash FROM users WHERE email = ?").bind(email).first(), hash = await sign(env, (user?.salt ?? "none") + key);
+    const d = await body(request), email = emailOf(d), key = keyOf(d), name = d.name ? nameOf(d) : null, keys = await limit(env, [["login:" + ip + email, 8, 15], ["login:" + ip, 40, 15], ["login:" + email, 30, 15]]);
+    const user = await env.DB.prepare("SELECT id, email, name, salt, hash FROM users WHERE email = ?").bind(email).first(), hash = await sign(env, (user?.salt ?? "none") + key);
     if (!user || !same(hash, user.hash)) throw new Stop(401, "wrong");
+    if (name) { await rename(env, user.id, name); user.name = name; }   // the login form can give a name too
     ctx.waitUntil(env.DB.prepare("DELETE FROM attempts WHERE key = ?").bind(keys[0]).run().then(() => tidy(env))); return reply(200, await profile(env, user), await open(env, user.id));
   },
   // A new password with the recovery code. All older sessions end, and the code is replaced.
   "POST /api/recover": async ({ request, env, ip }) => {
     const d = await body(request), email = emailOf(d), key = keyOf(d); await limit(env, [["recover:" + ip, 10, 60], ["recover:" + email, 20, 60]]);
-    const user = await env.DB.prepare("SELECT id, email, recovery FROM users WHERE email = ?").bind(email).first(), given = await sign(env, "recovery:" + (user?.id ?? "none") + plainCode(d.recovery));
+    const user = await env.DB.prepare("SELECT id, email, name, recovery FROM users WHERE email = ?").bind(email).first(), given = await sign(env, "recovery:" + (user?.id ?? "none") + plainCode(d.recovery));
     if (!user || !same(given, user.recovery)) throw new Stop(401, "code");
     const salt = random(16), code = recoveryCode(), done = await env.DB.batch([env.DB.prepare("UPDATE users SET salt = ?, hash = ?, recovery = ? WHERE id = ? AND recovery = ?").bind(salt, await sign(env, salt + key), await sign(env, "recovery:" + user.id + plainCode(code)), user.id, user.recovery), env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(user.id)]);
     if (!done[0].meta.changes) throw new Stop(401, "code"); return reply(200, { ...await profile(env, user), recovery: code }, await open(env, user.id));
   },
   "POST /api/logout": async ({ request, env }) => { const token = tokenOf(request); if (token) await env.DB.prepare("DELETE FROM sessions WHERE hash = ?").bind(await sign(env, "session:" + token)).run(); return reply(200, {}, CLOSED); },
   "GET /api/me": async ({ request, env }) => reply(200, await profile(env, await who(request, env))),
+  "PUT /api/name": async ({ request, env }) => { const user = await who(request, env), name = nameOf(await body(request)); await rename(env, user.id, name); return reply(200, { name }); },
   // A choice is "women.coat": "wrap", so that both wardrobes are kept, and "wardrobe": "women" is the one in use.
   "PUT /api/choices": async ({ request, env }) => {
     const user = await who(request, env), list = Object.entries(await body(request)); if (!list.length || list.length > 40 || !list.every(([k, v]) => k === "wardrobe" ? v === "women" || v === "men" : KINDS.includes(k.replace(/^(women|men)\./, "")) && typeof v === "string" && /^[a-z]{2,20}$/.test(v))) throw new Stop(400, "choices");
