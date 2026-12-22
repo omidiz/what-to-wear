@@ -10,6 +10,6 @@ A web page that draws today's outfit from the live weather in your place: the cl
 Services, all without a key:
 
 - Weather: [Open-Meteo](https://open-meteo.com/), with [MET Norway](https://www.met.no/en) as the second source, both CC BY 4.0. Open-Meteo's free service is for non-commercial use.
-- Places: Open-Meteo and [Photon](https://photon.komoot.io/) (© OpenStreetMap contributors). [BigDataCloud](https://www.bigdatacloud.com/) names the current location.
+- Places: `places.json` in this repository has the countries, provinces and larger cities, and `places-alphabets.json` their names in other alphabets, both made from [Natural Earth](https://www.naturalearthdata.com/) (public domain). Open-Meteo adds the smaller towns. [BigDataCloud](https://www.bigdatacloud.com/) names the current location.
 
 Live at https://omidiz.github.io/what-to-wear/

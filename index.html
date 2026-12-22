@@ -143,7 +143,7 @@ const S = { place: read("place", null), unit: read("unit", /-(US|LR|KY|BS|BZ|PW|
 try { localStorage.removeItem("wear.w"); localStorage.removeItem("wear.tune"); } catch {}   // of an older version
 const AIM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><path d="M12 1.5V5M12 19v3.5M1.5 12H5M19 12h3.5"/></svg>';
 $("here").innerHTML = AIM; $("here2").innerHTML = AIM + "Use my current location";
-$("credit").innerHTML = 'Weather: <a href="https://open-meteo.com/">Open-Meteo</a> and <a href="https://www.met.no/en">MET Norway</a> (CC BY 4.0). Places: Open-Meteo, <a href="https://photon.komoot.io/">Photon</a> (© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors) and <a href="https://www.bigdatacloud.com/">BigDataCloud</a>. They get only what you type and your place, rounded to about 1 km.';
+$("credit").innerHTML = 'Weather: <a href="https://open-meteo.com/">Open-Meteo</a> and <a href="https://www.met.no/en">MET Norway</a> (CC BY 4.0). Places: Open-Meteo, <a href="https://www.naturalearthdata.com/">Natural Earth</a> and <a href="https://www.bigdatacloud.com/">BigDataCloud</a>. They get only what you type and your place, rounded to about 1 km.';
 const twelve = new Intl.DateTimeFormat(navigator.language, { hour: "numeric" }).resolvedOptions().hour12, deg = c => Math.round(S.unit === "F" ? c * 1.8 + 32 : c) + "°";
 const clock = (h, bare) => (twelve ? (h % 12 || 12) + (bare ? "" : h % 24 < 12 ? " AM" : " PM") : h + (bare ? "" : ":00"));
 const span = (a, b) => clock(a, !twelve || a < 12 === b % 24 < 12) + "–" + clock(b);
@@ -214,28 +214,32 @@ function locate() {
 }
 const refresh = () => S.place?.here ? locate() : load();
 
-// The search: places appear as the visitor types. Open-Meteo knows cities and countries, Photon adds provinces and other alphabets.
-let found = [], active = -1, timer, stop;
-const plain = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+// The search: places appear as the visitor types. The site's own list (places.json) has the countries, the provinces and the larger cities in many languages, Open-Meteo the smaller towns.
+let found = [], active = -1, timer, stop, own;
+const plain = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\u200c/g, " ").replace(/ي/g, "ی").replace(/ك/g, "ک").trim();
+const ownPlaces = () => own ??= get("places.json").then(d => { const big = new Set(d.cities.filter(x => x[5] > 100000).map(x => x[0] + x[2])), keys = (name, alt) => [plain(name), ...alt.split("|").filter(Boolean)];
+  return { countries: d.countries.map(([name, lat, lon, alt]) => ({ name, area: "", kind: "country", lat, lon, rank: 8.5, keys: keys(name, alt) })),
+    regions: d.regions.map(([name, c, lat, lon, alt]) => ({ name, area: d.countryNames[c], kind: "region", lat, lon, rank: big.has(name + c) ? 4.8 : 6, keys: keys(name, alt) })),   // a city goes before its province of the same name
+    cities: d.cities.map(([name, region, c, lat, lon, people, z, alt]) => ({ name, area: [region !== name ? region : "", d.countryNames[c]].filter(Boolean).join(", "), kind: "city", lat, lon, zone: d.zones[z], rank: Math.log10(people + 10), keys: keys(name, alt) })) }; }).catch(e => { own = null; throw e; });
+let alphabets;   // the names in other alphabets come only when someone types in one
+const listFor = async key => { const d = await ownPlaces(); if (/[^\u0000-\u024f\u2000-\u206f]/.test(key)) await (alphabets ??= get("places-alphabets.json").then(o => { for (const k in o) o[k].forEach((alt, i) => alt && d[k][i].keys.push(...alt.split("|"))); }).catch(e => { alphabets = null; throw e; })); return [...d.countries, ...d.regions, ...d.cities]; };
 const shut = () => { clearTimeout(timer); stop?.abort(); found = []; active = -1; $("list").hidden = true; $("town").setAttribute("aria-expanded", "false"); $("town").removeAttribute("aria-activedescendant"); };
 function show(text) {
   $("list").innerHTML = found.length ? found.map((x, i) => `<li role="option" id="opt${i}" data-i="${i}" aria-selected="${i === active}"><b>${esc(x.name)}</b><span>${esc(x.kind === "country" ? "Country" : x.kind === "region" ? ["Province or state", x.area].filter(Boolean).join(", ") : x.area)}</span></li>`).join("") : `<li class="none">${text}</li>`;
   $("list").hidden = false; $("town").setAttribute("aria-expanded", "true"); active >= 0 ? $("town").setAttribute("aria-activedescendant", "opt" + active) : $("town").removeAttribute("aria-activedescendant");
 }
 async function search(q) {
-  stop?.abort(); const { signal } = stop = new AbortController(), all = []; let failed = 0;
-  const add = list => { if (signal.aborted) return; for (const x of list) if (!all.some(y => y.kind === x.kind && (plain(y.name) === plain(x.name) && y.country === x.country && (x.kind !== "city" || Math.hypot(x.lat - y.lat, x.lon - y.lon) < 0.6)))) all.push(x);
-    const chosen = found[active], score = x => x.rank - (plain(x.name).startsWith(plain(q)) || x.other ? 0 : 3); found = [...all].sort((a, b) => score(b) - score(a)).slice(0, 7); active = chosen ? found.indexOf(chosen) : -1; if (found.length) show(); };
-  const latin = !/[^\u0000-\u024f]/.test(q);
+  stop?.abort(); const { signal } = stop = new AbortController(), all = [], key = plain(q); let failed = 0;
+  const add = list => { if (signal.aborted) return; for (const x of list) if (!all.some(y => y.kind === x.kind && plain(y.name) === plain(x.name) && (x.kind === "country" || Math.hypot(x.lat - y.lat, x.lon - y.lon) < (x.kind === "city" ? 0.6 : 3)))) all.push(x);
+    const chosen = found[active]; found = all.sort((a, b) => b.score - a.score).slice(0, 7); active = chosen ? found.indexOf(chosen) : -1; if (found.length) show(); };
+  const score = (keys, rank) => Math.max(...keys.map((k, i) => k === key ? rank + 1.5 : k.startsWith(key) ? rank - (i && key < "\u0250" ? 2 : 0) : k.includes(" " + key) ? rank - 2 : -1));
   await Promise.all([
-    get(`https://geocoding-api.open-meteo.com/v1/search?count=10&format=json&language=${lang}&name=${encodeURIComponent(q)}`, signal).then(d => add((d.results ?? []).filter(x => /^(PPL|PCL|ADM1)/.test(x.feature_code)).map(x => { const kind = /^PCL/.test(x.feature_code) ? "country" : x.feature_code === "ADM1" ? "region" : "city";
-      return { name: x.name, area: kind === "country" ? "" : [kind === "city" && x.admin1 !== x.name ? x.admin1 : "", x.country].filter(Boolean).join(", "), country: x.country ?? "", kind, lat: x.latitude, lon: x.longitude, zone: x.timezone, rank: kind === "country" ? 8.5 : kind === "region" ? 6.8 : x.population ? Math.log10(x.population) : 2 }; }))).catch(() => failed++),
-    get(`https://photon.komoot.io/api/?limit=8&lang=${["de", "fr"].includes(lang) ? lang : "en"}&layer=city&layer=state&layer=country&q=${encodeURIComponent(q)}`, signal).then(d => add(d.features.map(({ properties: x, geometry: g }) => { const kind = x.type === "country" ? "country" : x.type === "state" ? "region" : "city";
-      return { name: x.name, area: kind === "country" ? "" : [kind === "city" && x.state !== x.name ? x.state : "", x.country].filter(Boolean).join(", "), country: x.country ?? "", kind, lat: g.coordinates[1], lon: g.coordinates[0], other: !latin, rank: kind === "country" ? 8.5 : kind === "region" ? 6.8 : 3 }; }).filter(x => x.name))).catch(() => failed++)]);
-  if (!signal.aborted && !found.length) show(failed === 2 ? "The search did not answer. Try again." : "No place of that name");
+    listFor(key).then(list => add(list.map(x => ({ ...x, score: score(x.keys, x.rank) })).filter(x => x.score > 0))).catch(() => failed++),
+    get(`https://geocoding-api.open-meteo.com/v1/search?count=10&format=json&language=${lang}&name=${encodeURIComponent(q)}`, signal).then(d => add((d.results ?? []).filter(x => /^PPL/.test(x.feature_code)).map(x => ({ name: x.name, area: [x.admin1 !== x.name ? x.admin1 : "", x.country].filter(Boolean).join(", "), kind: "city", lat: x.latitude, lon: x.longitude, zone: x.timezone, score: Math.max(0.5, score([plain(x.name)], x.population ? Math.log10(x.population) : 1.5)) })))).catch(() => failed++)]);
+  if (!signal.aborted && !found.length) show(failed ? "The search did not answer. Try again." : "No place of that name");
 }
 $("town").oninput = () => { clearTimeout(timer); const q = $("town").value.trim(); if (q.length < 2) return shut(); active = -1; timer = setTimeout(search, 220, q); };
-$("town").onfocus = () => $("town").select(); $("town").onblur = () => setTimeout(() => { if (document.activeElement !== $("town")) { shut(); $("town").value = S.place?.name ?? ""; } }, 150);
+$("town").onfocus = () => { $("town").select(); ownPlaces().catch(() => {}); }; $("town").onblur = () => setTimeout(() => { if (document.activeElement !== $("town")) { shut(); $("town").value = S.place?.name ?? ""; } }, 150);
 $("town").onkeydown = e => { if (e.key === "Escape") return shut(); if (!found.length || !["ArrowDown", "ArrowUp"].includes(e.key)) return; e.preventDefault(); active = (active + (e.key === "ArrowDown" ? 1 : active < 0 ? 0 : -1) + found.length) % found.length; show(); };
 $("list").onpointerdown = e => e.preventDefault(); $("list").onclick = e => { const li = e.target.closest("[data-i]"); if (li) pick(found[li.dataset.i]); };
 const pick = ({ name, area, kind, lat, lon, zone }) => choosePlace({ name, area, kind, lat, lon, zone });
