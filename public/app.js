@@ -3,7 +3,7 @@ const HOUR = 3600000;
 // The language: that of the address (?lang=fa), else the one chosen here before, else that of the browser. The texts are in fa.js.
 const LANGS = { en: "English", fa: "فارسی" }, PERSIAN = /^fa\b/i.test(navigator.language);
 let L = (() => { let kept; try { kept = JSON.parse(localStorage.getItem("wear.lang")); } catch {} return [new URLSearchParams(location.search).get("lang"), kept].find(x => LANGS[x]) ?? (PERSIAN ? "fa" : "en"); })();
-const t = (text, ...parts) => ((L === "fa" && FA[text]) || text).replace(/\{(\d)\}/g, (_, i) => parts[i]), D = n => L === "fa" ? String(n).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]) : String(n);
+const PERSIAN_TEXTS = new Map(Object.entries(FA)), t = (text, ...parts) => (L === "fa" ? PERSIAN_TEXTS.get(text) ?? text : text).replace(/\{(\d)\}/g, (_, i) => parts[i]), D = n => L === "fa" ? String(n).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]) : String(n);
 const locale = () => L === "fa" ? "fa-IR" : PERSIAN ? "en-GB" : navigator.language, latin = s => s.replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
 // An hour: at (ms), f (feels like, °C), c (weather code), r (rain), s (snow), u (UV index), v (wind, km/h).
 // The clothes for some hours, each with the test for the hours that need it.
@@ -12,7 +12,7 @@ function choose(hours) {
   if (cold < 6 || snow) wear.push(["coat", x => x.f < 11 || x.s]); else if (rain && cold < 17) wear.push(["raincoat", x => x.r || x.f < 13]); else if (cold < 15) wear.push(["jacket", x => x.f < 16]);
   if (rain && calm) wear.push(["umbrella", x => x.r]);
   if (cold < 13) wear.push(["sweater", x => x.f < 14]);
-  if (hot >= 14) wear.push([hot >= 21 ? "tee" : "longtee", all]);
+  if (hot >= 14 || cold >= 13) wear.push([hot >= 21 ? "tee" : "longtee", all]);
   const bare = hot >= 25 && cold >= 16; wear.push([bare ? "shorts" : "jeans", all], [snow || rain > 2 ? "boots" : bare ? "sandals" : "shoes", all]);
   if (hours.some(x => x.u >= 6)) wear.push(["sunhat", x => x.u >= 5]);
   if (cold < 5) wear.push(["scarf", x => x.f < 8]);
@@ -87,29 +87,30 @@ const label = p => [p.name === "Your location" ? t(p.name) : p.name, p.area].fil
 function draw(note) {
   const w = S.w, all = w ? views(w, Date.now()) : [], v = all.find(x => x.name === view) ?? all[0], p = S.place, H = innerHeight;
   if (document.activeElement !== $("town")) $("town").value = p ? label(p) : "";
-  $("hi").textContent = t("Hello, {0}", L === "fa" ? `\u2068${S.name}\u2069` : S.name); $("hi").hidden = !S.name; $("unit").innerHTML = S.unit === "C" ? "<b>°C</b>°F" : "°C<b>°F</b>"; $("unit").setAttribute("aria-label", t(S.unit === "C" ? "Show Fahrenheit" : "Show Celsius"));
+  const short = S.name?.length > 18 ? S.name.split(" ")[0] : S.name; $("hi").textContent = t("Hello, {0}", L === "fa" ? `\u2068${short}\u2069` : short); $("hi").hidden = !S.name; $("unit").innerHTML = S.unit === "C" ? "<b>°C</b>°F" : "°C<b>°F</b>"; $("unit").setAttribute("aria-label", "°C°F " + t(S.unit === "C" ? "Show Fahrenheit" : "Show Celsius"));
   $("here2").hidden = !!p || !navigator.geolocation; $("here").hidden = !navigator.geolocation; $("times").hidden = $("cond").hidden = !v; 
   $("note").textContent = note ? t(note) : (v && (p.kind === "country" || p.kind === "region") ? t("This is the weather in the middle of {0}. Pick a city for a closer match.", p.name) : ""); $("note").hidden = !$("note").textContent;
   $("credit").innerHTML = (v ? t("Updated {0}.", new Intl.DateTimeFormat(locale(), { hour: "numeric", minute: "2-digit" }).format(w.got)) + " " : "") + credit(); const live = v && v === all[0] && !/^Tom/.test(v.name); skyOver(v, live);
   if (v) { $("say").textContent = advice(v.items, v.hours, w); const n = w.now;
     $("cond").innerHTML = live ? t("<b>{0}</b> now, feels like {1}. {2}.", deg(n.t, S.unit), deg(n.f), t(wordFor(n.c))) : t("<b>{0}</b> feels like {1}. {2}.", t(/^T/.test(v.name) ? v.name : "This " + v.name.toLowerCase()), range(v.hours), skyOf(v.hours));
-    $("times").innerHTML = all.map(x => `<button type="button" aria-pressed="${x === v}" data-view="${x.name}"><b>${t(x.name)}</b>${range(x.hours)}</button>`).join(""); for (const [i, b] of [...$("times").children].entries()) b.setAttribute("aria-label", t("{0}, feels like {1}", t(all[i].name), range(all[i].hours))); }
+    $("times").innerHTML = all.map(x => `<button type="button" aria-pressed="${x === v}" data-view="${x.name}"><b>${t(x.name)}</b> ${range(x.hours)}</button>`).join(""); }
   else $("say").textContent = t(p ? (note ? "No outfit yet" : "Finding your outfit") : "What should you wear today?");
   const items = dress(v ? v.items : ["coat", "sweater", "jeans", "boots", "umbrella", "scarf"].map(key => ({ key })));
   hang(items, H - $("now").offsetTop - $("now").offsetHeight - $("times").offsetHeight - 50); $("rails").style.opacity = v || !p ? 1 : .4;
 }
 $("times").onclick = e => { const b = e.target.closest("[data-view]"); if (!b) return; view = b.dataset.view; draw(); $("times").querySelector("[aria-pressed=true]").focus({ preventScroll: true }); };
 
+const within = ms => AbortSignal.timeout?.(ms);   // older browsers wait as long as it takes
 const get = async (url, signal) => { const r = await fetch(url, { signal }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
 const isSnow = c => (c >= 71 && c <= 77) || c === 85 || c === 86;
 async function openMeteo(p) {
-  const d = await get(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat.toFixed(2)}&longitude=${p.lon.toFixed(2)}&current=temperature_2m,apparent_temperature,weather_code&hourly=apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,uv_index&forecast_days=3&timezone=auto&timeformat=unixtime`, AbortSignal.timeout(7000)), q = d.hourly, c = d.current;
+  const d = await get(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat.toFixed(2)}&longitude=${p.lon.toFixed(2)}&current=temperature_2m,apparent_temperature,weather_code&hourly=apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,uv_index&forecast_days=3&timezone=auto&timeformat=unixtime`, within(7000)), q = d.hourly, c = d.current;
   // Rain and its chance are given for the hour before each time: read them at i + 1.
   return { off: d.utc_offset_seconds, now: { t: c.temperature_2m, f: c.apparent_temperature, c: c.weather_code },
     hours: q.time.map((s, i) => { const wet = (q.precipitation_probability[i + 1] ?? 0) >= 50 || (q.precipitation[i + 1] ?? 0) >= 0.3, snow = isSnow(q.weather_code[i]); return { at: s * 1000, f: q.apparent_temperature[i], c: q.weather_code[i], r: wet && !snow, s: snow, u: q.uv_index[i] ?? 0, v: q.wind_speed_10m[i] ?? 0 }; }) };
 }
 async function metNorway(p) {   // the second source. How warm it feels is worked out from the air, its damp and the wind
-  const d = await get(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${p.lat.toFixed(2)}&lon=${p.lon.toFixed(2)}`, AbortSignal.timeout(7000)), now = Date.now();
+  const d = await get(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${p.lat.toFixed(2)}&lon=${p.lon.toFixed(2)}`, within(7000)), now = Date.now();
   const code = s => /thunder/.test(s) ? 95 : /snow/.test(s) ? (/light/.test(s) ? 71 : /heavy/.test(s) ? 75 : 73) : /sleet/.test(s) ? 67 : /rain/.test(s) ? (/light/.test(s) ? 61 : /heavy/.test(s) ? 65 : 63) : /fog/.test(s) ? 45 : /partly/.test(s) ? 2 : /fair/.test(s) ? 1 : /clear/.test(s) ? 0 : 3;
   const all = d.properties.timeseries.map(x => { const a = x.data.instant.details, t = a.air_temperature, v = a.wind_speed ?? 0, n = x.data.next_1_hours ?? x.data.next_6_hours, c = code(n?.summary?.symbol_code ?? ""), damp = (a.relative_humidity ?? 60) / 100 * 6.105 * Math.exp(17.27 * t / (237.7 + t));
     return { at: Date.parse(x.time), t, f: t + 0.33 * damp - 0.7 * v - 4, c, r: (n?.details?.precipitation_amount ?? 0) >= 0.3 && !isSnow(c), s: isSnow(c), u: 0, v: v * 3.6 }; });
@@ -174,7 +175,7 @@ const SCREENS = ["wait", "gate", "code", "named", "sets", "setup", "home"], KIND
 function go(name) { for (const s of SCREENS) $(s).hidden = s !== name; scrollTo(0, 0); if (name === "home") { sign = ""; hung = new Set(); draw(); if (S.place) refresh(); } else if (name !== "wait") paintSky("", false); }
 
 // The server. Every answer is { ok, status, data }, status 0 when there is no connection.
-async function api(method, path, data) { try { const r = await fetch("/api/" + path, { method, headers: data ? { "content-type": "application/json" } : {}, body: data && JSON.stringify(data) }); return { ok: r.ok, status: r.status, data: await r.json().catch(() => ({})) }; } catch { return { ok: false, status: 0, data: {} }; } }
+async function api(method, path, data) { try { const r = await fetch("/api/" + path, { signal: within(15000), method, headers: data ? { "content-type": "application/json" } : {}, body: data && JSON.stringify(data) }); return { ok: r.ok, status: r.status, data: await r.json().catch(() => ({})) }; } catch { return { ok: false, status: 0, data: {} }; } }
 // The password stays here. The server gets a key made from it, slow to guess. "what-to-wear:" is part of every key: with another text no password would work.
 async function keyFrom(email, password) { const e = new TextEncoder(), k = await crypto.subtle.importKey("raw", e.encode(password.normalize("NFKC")), "PBKDF2", false, ["deriveBits"]), b = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", iterations: 600000, salt: e.encode("what-to-wear:" + email.trim().toLowerCase()) }, k, 256); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 function called(name) { S.name = name; save("name", name); }
@@ -237,7 +238,7 @@ const FIXED = []; { const walk = document.createTreeWalker(document.body, NodeFi
   for (const at of ["aria-label", "placeholder", "title"]) for (const x of document.querySelectorAll(`[${at}]`)) { const text = x.getAttribute(at); if (FA[text]) FIXED.push(() => x.setAttribute(at, t(text))); } }
 const langs = () => { for (const b of $("langs").children) b.setAttribute("aria-pressed", b.dataset.lang === L); };
 function again() { if (!$("home").hidden) draw(); else if (!$("setup").hidden) ask(); else if (!$("sets").hidden) askSet(); else if (!$("gate").hidden) { const kept = ["password", "recovery"].map(k => [k, $(k).value]); mode(doing); for (const [k, v] of kept) $(k).value = v; } }
-function dressPage() { const root = document.documentElement, other = L === "fa" ? "en" : "fa"; root.lang = L; root.dir = L === "fa" ? "rtl" : "ltr"; document.title = L === "fa" ? "Wear | امروز چی بپوشم؟" : "Wear"; hours12(); for (const f of FIXED) f(); $("here2").innerHTML = AIM + t("Use my current location"); $("tongue").textContent = LANGS[other]; $("tongue").lang = other; $("tongue").dir = "auto"; $("peek").textContent = t($("password").type === "text" ? "Hide" : "Show"); }
+function dressPage() { const root = document.documentElement, other = L === "fa" ? "en" : "fa"; root.lang = L; root.dir = L === "fa" ? "rtl" : "ltr"; document.title = L === "fa" ? "Wear | امروز چی بپوشم؟" : "Wear"; hours12(); for (const f of FIXED) f(); $("here2").innerHTML = AIM + t("Use my current location"); $("tongue").textContent = LANGS[other]; $("tongue").lang = other; $("tongue").dir = "auto"; for (const a of document.querySelectorAll('a[href^="/privacy"]')) a.href = "/privacy" + (L === "fa" ? "#fa" : ""); $("peek").textContent = t($("password").type === "text" ? "Hide" : "Show"); }
 // The chosen place in the new language: the current location is named again, another one is found in the site's own list.
 async function namePlace() { const p = S.place; if (!p || (p.lang ?? "en") === L) return; if (p.here) return nameHere(p); try { const d = await ownPlaces(), x = d[{ country: "countries", region: "regions" }[p.kind] ?? "cities"].find(x => Math.hypot(x.lat - p.lat, x.lon - p.lon) < 0.03); if (x && S.place === p) { p.name = x.name; p.area = x.area; p.lang = L; save("place", p); if (!$("home").hidden) draw(); } } catch {} }
 function speak(to) { if (to === L || !LANGS[to]) return; L = to; save("lang", L); own = null; shut(); sign = ""; dressPage(); again(); if ($("profile").open) { wardrobe(); langs(); $("renamed").hidden = true; } namePlace(); }
