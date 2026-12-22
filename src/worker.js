@@ -1,4 +1,4 @@
-// The API of What to wear: accounts and the chosen designs, in D1. All other paths are the files in /public.
+// The API of Wear: accounts and the chosen designs, in D1. All other paths are the files in /public.
 // The browser never sends the password. It sends a key made from it (PBKDF2, 600,000 rounds), and only a hash of that key, made with a secret, is kept.
 const KINDS = ["coat", "jacket", "raincoat", "sweater", "longtee", "tee", "jeans", "shorts", "shoes", "sandals", "boots", "scarf", "woolhat", "sunhat", "umbrella"];
 const COOKIE = "__Host-session", DAYS = 90, MINUTE = 60000, enc = new TextEncoder();

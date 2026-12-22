@@ -167,7 +167,7 @@ function go(name) { for (const s of SCREENS) $(s).hidden = s !== name; scrollTo(
 
 // The server. Every answer is { ok, status, data }, status 0 when there is no connection.
 async function api(method, path, data) { try { const r = await fetch("/api/" + path, { method, headers: data ? { "content-type": "application/json" } : {}, body: data && JSON.stringify(data) }); return { ok: r.ok, status: r.status, data: await r.json().catch(() => ({})) }; } catch { return { ok: false, status: 0, data: {} }; } }
-// The password stays here. The server gets a key made from it, slow to guess.
+// The password stays here. The server gets a key made from it, slow to guess. "what-to-wear:" is part of every key: with another text no password would work.
 async function keyFrom(email, password) { const e = new TextEncoder(), k = await crypto.subtle.importKey("raw", e.encode(password.normalize("NFKC")), "PBKDF2", false, ["deriveBits"]), b = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", iterations: 600000, salt: e.encode("what-to-wear:" + email.trim().toLowerCase()) }, k, 256); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 function called(name) { S.name = name; save("name", name); }
 function enter(user) { S.user = user.email; called(user.name ?? null); S.mine = { ...user.choices, ...read("unsent", {}) }; save("user", S.user); save("mine", S.mine); push(); }

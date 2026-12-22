@@ -1,5 +1,5 @@
 {
-  "name": "What to wear", "short_name": "What to wear", "description": "Today's outfit, from your own wardrobe and the weather where you are.",
+  "name": "Wear", "short_name": "Wear", "description": "Today's outfit, from your own wardrobe and the weather where you are.",
   "id": "/", "start_url": "/", "scope": "/", "display": "standalone", "background_color": "#0B4A4F", "theme_color": "#0B4A4F",
   "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]
 }

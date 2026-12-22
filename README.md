@@ -1,8 +1,8 @@
-# What to wear
+# Wear
 
 A web app that draws today's outfit from your own wardrobe and the live weather in your place.
 
-Live at https://what-to-wear.hosseinomidi-cv.workers.dev/
+Live at https://wear.hosseinomidi-cv.workers.dev/
 
 - Create an account with your name, choose the women's or the men's wardrobe, then one of 5 designs for each of 15 kinds of garment. The app dresses you in those. Both wardrobes keep their choices.
 - Type a city, province or country, or tap the location icon. A switch shows the whole day, the morning, the afternoon and the evening.
@@ -17,7 +17,7 @@ Live at https://what-to-wear.hosseinomidi-cv.workers.dev/
 | Frontend | `public/`, plain HTML, CSS and JavaScript with no build step: `app.js`, `clothes.js` (drawings), `sky.js` (background) |
 | Backend | `src/worker.js`, under `/api/` |
 | Database | Cloudflare D1, tables in `migrations/` |
-| Old address | `index.html` and `sw.js` in the root send visitors of the GitHub Pages address to the new one |
+| Old addresses | `old-address` sends visitors of what-to-wear.hosseinomidi-cv.workers.dev to the new one, and `index.html` and `sw.js` in the root those of the GitHub Pages address |
 
 The browser turns the password into a key (PBKDF2, 600,000 rounds) and sends only the key. The server keeps a salted hash of it, made with the secret `PEPPER`. Sessions are HttpOnly cookies, kept as hashes. Repeated tries are limited. The database has the name, the email, those hashes, the wardrobe in use and the chosen designs. The place and the forecast stay in the browser.
 
