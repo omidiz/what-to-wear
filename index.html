@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>What to wear</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="What to wear today, drawn from the weather where you are: the clothes to put on and the hours to wear them.">
+<meta name="theme-color" content="#0B4A4F"><meta property="og:title" content="What to wear"><meta property="og:description" content="Today's outfit, drawn from the weather where you are."><meta property="og:image" content="https://omidiz.github.io/what-to-wear/icon-512.png">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="What to wear">
+<style>
+:root{color-scheme:dark;--ground:#0B4A4F;--ink:#FFF6E3;--soft:#C3DDD6;--sun:#FFD271}
+@media(prefers-color-scheme:dark){:root{--ground:#07363A}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;height:100dvh;min-height:440px;display:flex;flex-direction:column;background:var(--ground);color:var(--ink);font:16px/1.3 ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif;overflow-x:hidden}
+#rails{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly;padding-top:max(12px,env(safe-area-inset-top))}
+#rails.wait{opacity:.35}
+.rail{position:relative;display:flex}
+.rail::before{content:"";position:absolute;left:0;right:0;top:calc(var(--h)*.044 - var(--b)/2);height:var(--b);background:linear-gradient(#F0CB86 45%,#C98A4B 45%)}
+.item{position:relative;flex:1;text-align:center;transform-origin:50% 4%}
+.item svg{display:block;margin:0 auto 4px;height:var(--h);width:calc(var(--h)*100/124);overflow:visible;transform-origin:52% 4%}
+.item:hover svg{animation:sway 1.4s ease-in-out}
+@keyframes sway{20%{transform:rotate(3deg)}50%{transform:rotate(-2.4deg)}80%{transform:rotate(1deg)}}
+@media(prefers-reduced-motion:reduce){.item:hover svg{animation:none}}
+.item b{display:block;font-size:18px}.item span{color:var(--soft)}.item.on span{color:var(--sun)}
+#hours{display:flex;padding:8px 20px 4px;text-align:center}#hours div{flex:1;color:var(--soft);font-size:14px}#hours b{display:block;color:var(--ink);font-size:17px}
+footer{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 24px 10px}
+#credit{margin:0;padding:0 24px max(14px,env(safe-area-inset-bottom));color:var(--soft);font-size:13px}#credit a{color:inherit}
+#place{flex:1 1 230px;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+button,input{font:inherit;color:inherit}
+button{border:0;cursor:pointer}
+#temp{background:none;padding:0;font-size:28px;font-weight:700;min-height:40px}
+#town{background:none;border:0;border-bottom:1.5px solid #C3DDD680;color:var(--ink);padding:4px 0;width:min(230px,100%);font-size:16px}
+#town::placeholder{color:var(--soft)}
+#note{color:var(--soft);font-size:14px;margin:0}
+.key{min-height:48px;padding:0 24px;border-radius:14px;font-weight:650;flex:0 1 auto}
+#cold{background:#BFE6F2;color:#0B3B49}#warm{background:#FFB491;color:#54200F}#cold:disabled,#warm:disabled{background:#2C6468;color:var(--soft);cursor:default}
+#here{background:none;color:var(--ink);text-decoration:underline;text-underline-offset:3px;padding:6px 0;font-size:14px}
+@media(max-width:600px){#place{flex-basis:100%}.key{flex:1}}
+.new #here{background:var(--sun);color:#3B2600;text-decoration:none;font-weight:650;font-size:16px;padding:0 20px;min-height:48px;border-radius:14px}.new #note{font-size:24px;font-weight:700;color:var(--ink);order:-1}.new .key{display:none}.new #place{flex-direction:row;flex-wrap:wrap;gap:12px 20px;align-items:center}.new #note{flex-basis:100%}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px;border-radius:6px}
+</style></head><body>
+<main id="rails" class="wait" aria-live="polite"></main><div id="hours"></div>
+<footer><form id="place"><input id="town" aria-label="Your town" placeholder="Type your town" autocomplete="off"><button id="temp" type="button" title="Switch between Celsius and Fahrenheit"></button><p id="note"></p><button id="here" type="button">Use my location</button></form>
+<button class="key" id="cold">Too cold</button><button class="key" id="warm">Too warm</button></footer>
+<p id="credit">Your place is sent only to the weather services: <a href="https://open-meteo.com/">Open-Meteo</a> and <a href="https://www.met.no/en">MET Norway</a> (CC BY 4.0).</p>
+<script>
+const HOUR = 3600000, STEP = 2, MOST = 5;
+// THE CLOTHES. Each hangs in a box of 100 x 124, the rail at y 5. A layer is [paint, path]: "#fill", "#line width", or "#line width d" for stitches. "=" before a path adds its mirror image.
+const HANGER = [["#E4D6BC 2.4", "M50 18L50 13C50 10 55 10 55 5.5C55 0.5 46 0 45 4.5"], ["#C98A4B", "M50 15C55 15 58 19 62 21L80 29C84 32 82 35 78 34L50 27L22 34C18 35 16 32 20 29L38 21C42 19 45 15 50 15Z"]];
+const CLIPS = [["#E4D6BC 2.4", "M50 20L50 13C50 10 55 10 55 5.5C55 0.5 46 0 45 4.5"], ["#C98A4B 4.4", "M22 21L78 21"], ["#F3C46B", "=M27 18L35 18L36 29L26 29Z"]];
+const ART = {
+  coat: [...HANGER,
+    ["#7E231F", "M35 25C42 18 58 18 65 25L50 46Z"], ["#B8372D", "=M28 30C19 34 14 46 11 64L7 90C7 95 18 97 20 92L31 62Z"], ["#F6E7C8", "=M6 88C10 92 16 93 21 90L20 97C15 101 8 100 5 96Z"],
+    ["#E2503F", "M37 25C30 27 26 30 24 34L26 62L19 113C30 120 70 120 81 113L74 62L76 34C74 30 70 27 63 25L50 45Z"], ["#C73F32", "M63 25C70 27 74 30 76 34L74 62L81 113C74 117 66 118 58 118C66 92 68 60 63 25Z"],
+    ["#F08A72 1.3", "M24 58L71 60M22 88L68 90M37 40L33 117M43 46L42 118"], ["#9E2C24 1.6", "M50 45L50 118"], ["#A9322A", "=M27 78L43 80L42 98L25 96Z"], ["#F6E7C8 1.2 d", "=M28 84L42 86"],
+    ["#F6E7C8", "=M39 19C32 20 27 27 30 33C30 38 36 39 38 43C43 44 45 49 50 49L50 42C46 40 42 32 41 22Z"], ["#D9C29A 1.2", "=M34 25C32 28 33 31 35 33M39 36C40 39 42 41 45 42"],
+    ["#F6E7C8 1.8", "M40 58L60 58M40 71L60 71M40 104L60 104M45 85L55 85"], ["#7A4A22 4.6", "M46 58L54 58M46 71L54 71M46 85L54 85M46 104L54 104"]],
+  sweater: [...HANGER,
+    ["#8C5510", "M37 24C43 19 57 19 63 24L50 34Z"], ["#D18C26", "=M29 30C20 34 15 46 12 63L8 88L20 91L31 62Z"], ["#B0701A", "=M8 86L21 89L19 99L6 96Z"], ["#F3BE62 1.1", "=M10 88L9 96M14 89L13 97M18 90L16 98"],
+    ["#F0AC42", "M37 24C31 26 27 28 25 33L27 100C40 104 60 104 73 100L75 33C73 28 69 26 63 24C58 34 42 34 37 24Z"], ["#D99530", "M66 25C70 27 74 29 75 33L73 100C69 101 65 102 61 102C67 80 69 50 66 25Z"],
+    ["#B0701A", "M27 98C40 102 60 102 73 98L73 109C60 113 40 113 27 109Z"], ["#F3BE62 1.1", "M32 101L32 109M37 102L37 110M42 103L42 111M47 103L47 111M52 103L52 111M57 103L57 111M62 102L62 110M67 101L67 109"],
+    ["#0E6A6C", "M26 45C40 49 60 49 74 45L74 60C60 64 40 64 26 60Z"], ["#FFF1D6 2", "M27 56L31 50L35 57L39 51L43 58L47 52L51 58L55 52L59 58L63 51L67 57L71 50L74 55"], ["#E2503F 3.4", "M31 41L31 41.1M39 43L39 43.1M47 44L47 44.1M55 44L55 44.1M63 43L63 43.1M70 41L70 41.1M31 65L31 65.1M39 67L39 67.1M47 68L47 68.1M55 68L55 68.1M63 67L63 67.1M70 65L70 65.1"],
+    ["#C27E1E 1.3", "M34 77L37 80L40 77M46 83L49 86L52 83M58 77L61 80L64 77M34 89L37 92L40 89M58 89L61 92L64 89"], ["#B0701A", "M36 25C41 37 59 37 64 25L60 21C56 30 44 30 40 21Z"], ["#F3BE62 1.1", "M41 26L39 30M46 29L45 33M54 29L55 33M59 26L61 30"]],
+  jacket: [...HANGER,
+    ["#F6E7C8", "M36 24C42 18 58 18 64 24L50 44Z"], ["#4B7FC4", "=M28 30C19 34 14 46 11 62L8 86L20 89L31 60Z"], ["#345F9C", "=M8 84L21 87L19 95L6 92Z"], ["#F7B65A 3", "=M13 90L13 90.1"],
+    ["#6B9EDF", "M37 24C31 26 27 28 25 33L27 92C35 95 65 95 73 92L75 33C73 28 69 26 63 24L50 44Z"], ["#4B7FC4", "M64 25C70 27 74 29 75 33L73 92C68 94 60 94.5 54 94.5C64 76 67 50 64 25Z"], ["#345F9C", "M26 90C40 94 60 94 74 90L74 100C60 104 40 104 26 100Z"],
+    ["#F7B65A 1.2 d", "=M27 44C33 47 40 47 47 46M36 60L39 90M27 93C35 96 42 97 48 97"], ["#4B7FC4", "=M31 47L44 48L44 62L37.5 66L31 61Z"], ["#345F9C", "=M30 46L45 47L44 53L37.5 57L31 52Z"], ["#345F9C 1.4", "M50 44L50 101"],
+    ["#8DB8EE", "=M38 20C32 22 29 28 31 34L43 42L50 45L42 24Z"], ["#345F9C 1.1", "=M31 34L43 42L50 45"], ["#F7B65A 3.6", "M53.5 52L53.5 52.1M53.5 64L53.5 64.1M53.5 76L53.5 76.1M53.5 87L53.5 87.1M53.5 97L53.5 97.1M37.5 53L37.5 53.1M62.5 53L62.5 53.1"], ["#E2503F", "M29 72C29 68 34 68 34.5 71.5C35 68 40 68 40 72C40 76 36 78 34.5 80C33 78 29 76 29 72Z"]],
+  raincoat: [...HANGER,
+    ["#E2A21A", "M31 30C27 14 40 10 50 10C60 10 73 14 69 30L50 47Z"], ["#2F6FA8", "M36 29C34 18 42 15 50 15C58 15 66 18 64 29L50 45Z"], ["#FFF1D6 1.5", "M37 23L63 23M37 28L63 28M42 34L58 34M46 39L54 39"], ["#EDB022", "=M28 31C19 35 14 48 10 66L5 92L19 96L31 64Z"], ["#FFF1D6 2.2", "=M7 84L20 88"],
+    ["#FFD044", "M36 28C30 28 26 31 24 35L26 62L16 112C30 119 70 119 84 112L74 62L76 35C74 31 70 28 64 28L50 45Z"], ["#EDB022", "M64 28C70 28 74 31 76 35L74 62L84 112C77 116 68 117 58 117.5C67 92 69 58 64 28Z"], ["#FFF1D6 2.6", "M18 103C32 110 68 110 82 103"],
+    ["#C98A14 1.5", "M50 45L50 117"], ["#FFE48A", "=M26 78L42 81L41 86L25 83Z"], ["#C98A14 1.2", "=M25 83L41 86M25 84L23 97L39 100L41 86"], ["#2F6FA8 5", "M54.5 54L54.5 54.1M54.5 68L54.5 68.1M54.5 82L54.5 82.1M54.5 96L54.5 96.1"], ["#FFE48A 2.4", "M31 38L32 60"]],
+  longtee: [...HANGER,
+    ["#CDB48A", "M36 25C43 20 57 20 64 25L50 34Z"], ["#EBD8B2", "=M28 30C20 34 15 46 12 63L8 92L19 94L31 62Z"], ["#D9483B 3.4", "=M19 42L30 47M16 50L30 56M14 58L29 65M12.5 67L26 72M11 76L23.5 80M9.5 85L21.5 88"], ["#FFF3DA", "M36 25C31 26 27 28 25 33L27 106C40 110 60 110 73 106L75 33C73 28 69 26 64 25C58 35 42 35 36 25Z"],
+    ["#D9483B 3.6", "M25.5 44C40 48 60 48 74.5 44M26 54C40 58 60 58 74.5 54M26 64C40 68 60 68 74 64M26.5 74C40 78 60 78 74 74M27 84C40 88 60 88 73.5 84M27 94C40 98 60 98 73.5 94"], ["#7A4A22 1", "M27 102C40 106 60 106 73 102"], ["#D9483B", "M35 25C41 38 59 38 65 25L62 23C57 33 43 33 38 23Z"],
+    ["#2F6FA8", "M57 48L69 47L68 60L63 63L58 61Z"], ["#FFF3DA 1.4", "M63 50L63 59M60 53L66 53M59.5 56C60 60 66 60 66.5 56"]],
+  tee: [...HANGER,
+    ["#C9523A", "M36 25C43 20 57 20 64 25L50 34Z"], ["#EE7657", "=M29 28C20 31 13 42 8 54L22 63L31 50Z"], ["#FFF1D6 2", "=M10 51L24 59.5"], ["#FF9477", "M36 25C31 26 27 28 25 32L28 106C40 110 60 110 72 106L75 32C73 28 69 26 64 25C58 35 42 35 36 25Z"], ["#EE7657", "M66 26C70 27 74 29 75 32L72 106C68 107.5 64 108 60 108.5C67 84 69 52 66 26Z"],
+    ["#C9523A", "M35 25C41 38 59 38 65 25L62 23C57 33 43 33 38 23Z"], ["#4FA36B", "M37 47C40 43 44 43 46 46C43 49 40 50 37 47ZM59 47C62 44 66 44 68 47C65 50 61 50 59 47ZM46 69C49 65 53 65 56 68C52 71 49 72 46 69ZM35 88C38 84 42 84 44 87C41 90 38 91 35 88ZM60 89C63 85 67 85 69 88C66 91 63 92 60 89Z"],
+    ["#FFD95C", "M33 53C35 48 43 48 45 53C46 58 41 61 38 60C34 60 32 57 33 53ZM56 53C58 49 65 49 67 53C68 58 63 61 61 60C57 60 55 57 56 53ZM44 75C46 70 54 70 56 75C57 80 52 83 50 82C45 82 43 79 44 75ZM32 94C34 89 42 89 44 94C45 99 40 102 37 101C33 101 31 98 32 94ZM57 95C59 90 66 90 68 95C69 100 64 102 62 101C58 101 56 99 57 95Z"], ["#FFF6CF 1.6", "M36 54C36.5 52 38 51 40 51M59 54C59.5 52 61 51 62.5 51.5M47 76C47.5 74 49 73 51 73M35 95C35.5 93 37 92 39 92M60 96C60.5 94 62 93 63.5 93"]],
+  jeans: [...CLIPS,
+    ["#35539B", "M27 25L73 25L76 60L80 118L56 119L50 62L44 119L20 118L24 60Z"], ["#5C82D6", "M27 25L73 25L74 40L54 60L50 62L44 119L20 118L24 60Z"], ["#5C82D6", "M52 60L75 40L77 70L80 118L56 119Z"], ["#4369BC", "M70 34L74 40L80 118L69 118.5C73 92 73 62 70 34ZM41 60L48 62L44 119L36 119C41 98 42 80 41 60Z"],
+    ["#7FA3EC", "M30 68L36 68L33 108L27 108ZM60 68L65 68L69 108L63 108Z"], ["#35539B", "M26 25L74 25L74.5 33L25.5 33Z"], ["#5C82D6", "=M33 24L37 24L37 35L33 35Z"], ["#F7B65A 1.2 d", "=M26 36C30 46 36 47 42 36M24 62L22 106"], ["#F7B65A 1.2 d", "M50 34L50 60M54 35C55 46 54 52 50 55"], ["#F7B65A 4", "M50 29L50 29.1"],
+    ["#C9DAF7", "M19 108L45 109L44 120L18 119ZM55 109L81 108L82 119L56 120Z"], ["#8EABDF 1.3", "M19 113L45 114M55 114L81 113"], ["#E2503F", "M62 74L74 73L75 87L63 88Z"], ["#FFF1D6 1.3 d", "M64 76L72.5 75L73.5 85L65 86Z"]],
+  shorts: [...CLIPS,
+    ["#C44E78", "M27 26L73 26L82 82L54 86L50 60L46 86L18 82Z"], ["#F58CAE", "M27 26L73 26L74 44L52 58L46 86L18 82Z"], ["#F58CAE", "M51 58L73 40L82 82L54 86Z"], ["#E06E95", "M70 34L74 40L82 82L70 84C74 66 73 50 70 34ZM42 56L49 59L46 86L36 85C41 75 43 66 42 56Z"], ["#FFF1D6", "M26 26L74 26L75 34L25 34Z"], ["#E06E95 1.2", "M31 27L31 33M37 27L37 33M43 27L43 33M57 27L57 33M63 27L63 33M69 27L69 33"],
+    ["#FFF1D6 2", "M48 33C44 42 45 46 43 50M52 33C55 42 54 46 57 50"], ["#FFF1D6 3.6", "M30 46L30 46.1M34 46L34 46.1M32 43L32 43.1M32 49L32 49.1M26 68L26 68.1M30 68L30 68.1M28 65L28 65.1M28 71L28 71.1M37 74L37 74.1M41 74L41 74.1M39 71L39 71.1M39 77L39 77.1M62 52L62 52.1M66 52L66 52.1M64 49L64 49.1M64 55L64 55.1M60 74L60 74.1M64 74L64 74.1M62 71L62 71.1M62 77L62 77.1M73 66L73 66.1M77 66L77 66.1M75 63L75 63.1M75 69L75 69.1"], ["#FFC94D 3", "M32 46L32 46.1M28 68L28 68.1M39 74L39 74.1M64 52L64 52.1M62 74L62 74.1M75 66L75 66.1"], ["#C44E78 1.2 d", "M19 77L46 81M54 81L81 77"]],
+  scarf: [...HANGER,
+    ["#8F2D62", "M31 26C40 20 60 20 69 26L66 40L34 40Z"], ["#A93A74", "M50 27L69 26C72 52 71 74 75 96L54 98C52 70 53 50 50 27Z"], ["#D4538F", "M31 26C36 22 46 22 52 26C55 54 50 80 52 108L25 107C29 78 27 52 31 26Z"],
+    ["#FFC94D", "M29.5 44L53 45L52.6 52L29.2 51ZM27.6 76L51 77L51 84L27 83Z"], ["#FFF1D6 2.2", "M29.5 58L52.3 59M28.5 69L51.5 70M26.5 90L51.3 91M30.5 37L53 38"], ["#F5B23D", "M54 52L71.5 51L72 58L54 59ZM54 79L73.5 78L74 85L54 86Z"], ["#F3DDB8 2.2", "M54 65L72.5 64M54 72L73 71M54 44L71 43"], ["#8F2D62 1.2", "M37 28L33 105M44 28L43 106M61 30L64 96"],
+    ["#D4538F 2.6", "M27 106L25 117M32 107L31 118M37 107L36.5 118M42 107L42 118M47 107L48 118M51 107L52 117"], ["#A93A74 2.6", "M56 97L56 108M61 97L62 108M66 96L67 107M71 96L73 106"], ["#EF8DB8 2", "M34 30C33 34 33 38 32.5 42"]],
+  woolhat: [["#E4D6BC 2.4", "M50 26L50 13C50 10 55 10 55 5.5C55 0.5 46 0 45 4.5"],
+    ["#FFF1D6", "M50 20C56 17 62 21 62 27C67 31 65 40 58 41C54 46 45 46 42 41C35 40 33 31 38 27C38 21 44 17 50 20Z"], ["#D9C29A 1.4", "M44 27C46 25 49 26 50 28M53 32C55 30 58 31 58 34M43 35C45 34 48 35 48 38"], ["#7B4AA6", "M18 86C16 58 30 40 50 40C70 40 84 58 82 86Z"], ["#9A66C8", "M18 86C16 58 30 40 50 40C62 42 68 60 67 86Z"], ["#B98BE0 1.8", "M30 82C30 66 35 52 43 45M42 82C42 66 45 52 50 44M55 82C56 66 55 54 53 46"],
+    ["#FFC94D", "M17 66C38 72 62 72 83 66L83 77C62 83 38 83 17 77Z"], ["#E2503F 2.2", "M20 74L25 69L30 76L35 70L40 77L45 71L50 78L55 71L60 77L65 70L70 76L75 69L80 74"], ["#5E3585", "M14 84C36 91 64 91 86 84C89 92 89 98 86 104C64 111 36 111 14 104C11 98 11 92 14 84Z"], ["#9A66C8 2.4", "M21 90L21 104M29 92L29 106M37 93L37 107M46 94L46 108M54 94L54 108M63 93L63 107M71 92L71 106M79 90L79 104"]],
+  umbrella: [["#C98A4B 5", "M50 40L50 14C50 3 34 3 34 13L34 18"], ["#8A5A2B 5", "M34 15L34 19"], ["#F6E7C8 5.4", "M50 33L50 37"],
+    ["#B5402C", "M50 36C64 40 70 58 69 78C64 92 56 106 50 114C44 106 36 92 31 78C30 58 36 40 50 36Z"], ["#F2694A", "M50 36C40 42 36 58 38 80C42 92 46 104 50 114C44 106 36 92 31 78C30 58 36 40 50 36Z"], ["#FF8A66", "M50 36C46 50 44 66 45 84C46 96 48 106 50 114C46 104 42 92 38 80C36 58 40 42 50 36Z"], ["#DB5638", "M50 36C58 46 61 62 59 82C57 94 53 106 50 114C48 106 46 96 45 84C44 66 46 50 50 36Z"],
+    ["#FFF1D6 4.6", "M35 66L35 66.1M42 56L42 56.1M41 76L41 76.1M52 52L52 52.1M52 70L52 70.1M51 88L51 88.1M63 60L63 60.1M64 76L64 76.1M58 94L58 94.1M42 91L42 91.1"], ["#FFC94D", "M30 80C42 86 58 86 70 80L69 88C58 93 42 93 32 88Z"], ["#8A5A2B 3.4", "M60 87L60 87.1"], ["#E4D6BC 3.4", "M50 112L50 121"]],
+  sunhat: [["#E2503F 2.2", "M42 40L49 14C50 8 55 10 55 5.5C55 0.5 46 0 45 4.5M58 40L51 14"],
+    ["#C98F35", "M4 80C4 66 28 60 50 60C72 60 96 66 96 80C96 94 72 102 50 102C28 102 4 94 4 80Z"], ["#F7CF77", "M4 76C4 62 28 56 50 56C72 56 96 62 96 76C96 90 72 97 50 97C28 97 4 90 4 76Z"], ["#D9A443 1.3", "M11 76C13 67 30 62 50 62C70 62 87 67 89 76C87 85 70 91 50 91C30 91 13 85 11 76M20 77C22 71 34 68 50 68C66 68 78 71 80 77C78 83 66 87 50 87C34 87 22 83 20 77"],
+    ["#EDBE5D", "M25 74C24 50 32 34 50 34C68 34 76 50 75 74C68 80 32 80 25 74Z"], ["#FBE0A0", "M30 70C30 52 36 40 48 38C42 48 41 62 42 74C37 73 32 72 30 70Z"], ["#D9A443 1.2", "M31 52C42 56 58 56 69 52M34 45C44 48 56 48 66 45M40 39C46 41 54 41 60 39"], ["#E2503F", "M25 62C38 68 62 68 75 62L75 75C62 81 38 81 25 75Z"],
+    ["#FFF1D6 7", "M66 63L66 63.1M73 68L73 68.1M70 76L70 76.1M61 76L61 76.1M59 68L59 68.1"], ["#FFC94D 6", "M66 70L66 70.1"], ["#4FA36B", "M76 73C82 72 86 76 87 82C81 82 77 79 76 73Z"]],
+};
+const NAMES = { coat: "Coat", raincoat: "Raincoat", jacket: "Jacket", umbrella: "Umbrella", sweater: "Sweater", tee: "T-shirt", longtee: "Long tee", shorts: "Shorts", sunhat: "Sun hat", scarf: "Scarf", jeans: "Jeans", woolhat: "Wool hat" };
+// THE PLAN. The hours still to dress for (6 to 23 of today, from 21 on those of tomorrow), and each item with the hours that it is worn.
+const plan = (w, now, tune) => {
+  const local = at => (at / 1000 + w.off) / 3600, hourAt = at => Math.floor(local(at)) % 24, dayAt = at => Math.floor(local(at) / 24), late = hourAt(now) >= 21, day = dayAt(now) + (late ? 1 : 0);
+  const hours = w.hours.filter(x => dayAt(x.at) === day && hourAt(x.at) >= 6 && hourAt(x.at) < 23 && x.at + HOUR > now).map(x => ({ ...x, t: x.f + tune * STEP }));
+  if (!hours.length) return null;
+  const cold = Math.min(...hours.map(x => x.t)), hot = Math.max(...hours.map(x => x.t)), rain = hours.some(x => x.r), calm = Math.max(...hours.map(x => x.v)) < 45, all = () => true, wear = [];
+  if (cold < 6) wear.push(["coat", x => x.t < 11]); else if (rain && cold < 17) wear.push(["raincoat", x => x.r || x.t < 13]); else if (cold < 15) wear.push(["jacket", x => x.t < 16]);
+  if (rain && calm) wear.push(["umbrella", x => x.r]);
+  if (cold < 13) wear.push(["sweater", x => x.t < 14]);
+  if (hot >= 14) wear.push([hot >= 21 ? "tee" : "longtee", all]);
+  wear.push([hot >= 25 && cold >= 16 ? "shorts" : "jeans", all]);
+  if (hours.some(x => x.u >= 6)) wear.push(["sunhat", x => x.u >= 5]);
+  if (cold < 5) wear.push(["scarf", x => x.t < 8]);
+  if (cold < 1) wear.push(["woolhat", x => x.t < 4]);
+  const items = wear.slice(0, 6).map(([key, test]) => { const on = hours.map(test), first = on.indexOf(true), last = on.lastIndexOf(true); let off = null;
+    if (first === 0) { const a = on.indexOf(false); let b = a; while (b < last && !on[b]) b++; if (a > 0 && a < last && b - a >= 3) off = [hours[a].at, hours[b].at]; }
+    return { key, whole: first === 0 && last === hours.length - 1, open: first === 0, last: last === hours.length - 1, from: hours[first]?.at, till: hours[last]?.at + HOUR, off, worn: first === 0 && hours[0].at <= now }; }).filter(x => x.from);
+  return { hours, items: [...items.filter(x => x.open), ...items.filter(x => !x.open)], late, feel: late ? hot : hours[0].t, hourAt };
+};
+const clock = (h, twelve, bare) => (twelve ? (h % 12 || 12) + (bare ? "" : h % 24 < 12 ? " AM" : " PM") : h + (bare ? "" : ":00"));
+const when = (item, p, twelve, short) => { const at = (ms, bare) => clock(p.hourAt(ms), twelve, bare), span = (a, b) => at(a, short || !twelve || p.hourAt(a) < 12 === p.hourAt(b) % 24 < 12) + "–" + at(b);   // "9 AM–6 PM", "2–7 PM"
+  if (item.off) return short ? "Till " + at(item.off[0]) : "Off " + span(...item.off);
+  return item.whole ? "All day" : item.open ? "Till " + at(item.till) : item.last ? "From " + at(item.from) : span(item.from, item.till); };
+
+const $ = id => document.getElementById(id), read = (k, f) => { try { return JSON.parse(localStorage.getItem("wear." + k)) ?? f; } catch { return f; } }, save = (k, v) => { try { localStorage.setItem("wear." + k, JSON.stringify(v)); } catch {} };
+const S = { place: read("place", null), tune: read("tune", 0), unit: read("unit", /-(US|LR|KY|BS|BZ|PW|FM|MH)\b/.test(navigator.language) ? "F" : "C"), w: read("w", null) };
+const twelve = new Intl.DateTimeFormat(navigator.language, { hour: "numeric" }).resolvedOptions().hour12, deg = c => Math.round(S.unit === "F" ? c * 1.8 + 32 : c) + "°", RANK = Object.keys(NAMES);
+const mirror = d => d.replace(/([MLQC])([^MLQCZ]*)/g, (_, c, v) => c + v.trim().split(/[\s,]+/).map((n, i) => (i % 2 ? n : +(100 - n).toFixed(2))).join(" "));
+const svg = key => `<svg viewBox="0 0 100 124" role="img" aria-label="${NAMES[key]}">` + ART[key].map(([p, d]) => { const [c, w, dash] = p.split(" "); if (d[0] === "=") d = d.slice(1) + mirror(d.slice(1));
+  return w ? `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${dash ? ' stroke-dasharray="2.4 2.8"' : ""}/>` : `<path d="${d}" fill="${c}"/>`; }).join("") + "</svg>";
+
+function hang(items, words) {   // the number of rails that draws the clothes largest
+  const W = innerWidth, H = $("rails").clientHeight - 12; let best = { h: 0, rows: 1 };
+  for (let rows = 1; rows <= Math.min(3, items.length); rows++) { const cols = Math.ceil(items.length / rows), h = Math.min((H / rows) - (words ? 62 : 14), W / cols * 0.98 * 1.24, 460); if (W / cols >= 104 && h > best.h) best = { h, rows }; }
+  const h = Math.max(70, best.h), cols = Math.ceil(items.length / best.rows), rails = Array.from({ length: best.rows }, (_, i) => items.slice(i * cols, (i + 1) * cols));
+  $("rails").style.cssText = `--h:${h}px;--b:${Math.max(7, h * .05)}px`;
+  $("rails").innerHTML = rails.map(r => '<div class="rail">' + r.map(x => `<div class="item${x.worn ? " on" : ""}">${svg(x.key)}${words ? `<b>${NAMES[x.key]}</b><span>${x.time}</span>` : ""}</div>`).join("") + "</div>").join("");
+}
+function draw(note) {
+  const p = S.w && plan(S.w, Date.now(), S.tune);
+  if (document.activeElement !== $("town")) $("town").value = S.place?.name ?? "";
+  $("here").hidden = !navigator.geolocation || !!S.place?.here;
+  $("cold").disabled = !p || S.tune <= -MOST; $("warm").disabled = !p || S.tune >= MOST; $("rails").classList.toggle("wait", !p && !!S.place); document.body.classList.toggle("new", !S.place); $("temp").hidden = !p;
+  $("note").textContent = note ?? (p ? (S.tune ? "Tuned for you, " + Math.abs(S.tune) + (S.tune < 0 ? " warmer" : " lighter") : "") : "Finding your weather"); $("note").hidden = !$("note").textContent;
+  if (!p) { $("hours").innerHTML = ""; return hang(["coat", "sweater", "jeans", "umbrella", "scarf", "sunhat"].map(key => ({ key })), false); }
+  $("temp").textContent = (p.late ? "Tomorrow " : S.tune ? "For you " : "Feels ") + deg(p.feel) + S.unit;
+  const step = Math.max(1, Math.ceil(p.hours.length / Math.max(4, Math.min(16, Math.floor(innerWidth / 72)))));
+  $("hours").innerHTML = p.hours.filter((_, i) => i % step === 0).map(x => `<div>${clock(p.hourAt(x.at), twelve)}<b>${deg(x.t)}</b></div>`).join("");
+  hang(p.items.map(x => ({ ...x, time: when(x, p, twelve) })), true);
+}
+const get = async url => { const r = await fetch(url); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
+async function load() {
+  const p = S.place; if (!p) return draw("What should you wear today?");
+  const lat = p.lat.toFixed(2), lon = p.lon.toFixed(2); let hours, off;
+  try {
+    try { const d = await get(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,uv_index&forecast_days=3&timezone=auto&timeformat=unixtime`), q = d.hourly, snow = c => (c >= 71 && c <= 77) || c === 85 || c === 86; off = d.utc_offset_seconds;
+      // Rain and its chance are given for the hour before each time: read them at i + 1.
+      hours = q.time.map((s, i) => ({ at: s * 1000, f: q.apparent_temperature[i], r: !snow(q.weather_code[i]) && ((q.precipitation_probability[i + 1] ?? 0) >= 50 || (q.precipitation[i + 1] ?? 0) >= 0.3), u: q.uv_index[i] ?? 0, v: q.wind_speed_10m[i] ?? 0 })); }
+    catch { const d = await get(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat}&lon=${lon}`), now = Date.now(); off = p.zone ? Math.round((Date.parse(new Date(now).toLocaleString("en-US", { timeZone: p.zone }) + " UTC") - now) / 60000) * 60 : -new Date().getTimezoneOffset() * 60;   // the second source, MET Norway
+      hours = d.properties.timeseries.map(x => { const a = x.data.instant.details, c = a.air_temperature, v = a.wind_speed ?? 0, n = x.data.next_1_hours, damp = (a.relative_humidity ?? 60) / 100 * 6.105 * Math.exp(17.27 * c / (237.7 + c));
+        return { at: Date.parse(x.time), f: c + 0.33 * damp - 0.7 * v - 4, r: (n?.details?.precipitation_amount ?? 0) >= 0.3 && !/snow/.test(n?.summary?.symbol_code ?? ""), u: 0, v: v * 3.6 }; }); }
+    S.w = { off, hours: hours.filter(x => typeof x.f === "number").slice(0, 60) }; save("w", S.w); draw();
+  } catch { draw(S.w ? undefined : "No weather yet. Check your connection."); }
+}
+function locate() {
+  if (!navigator.geolocation) return load(); if (!S.w) draw("Asking for your location");
+  navigator.geolocation.getCurrentPosition(g => { S.place = { name: "Where you are", lat: +g.coords.latitude.toFixed(2), lon: +g.coords.longitude.toFixed(2), here: true }; save("place", S.place); load(); },
+    () => S.place ? load() : draw("Your browser gave no location. Type your town."), { maximumAge: 600000, timeout: 10000 });
+}
+$("place").onsubmit = async e => { e.preventDefault(); const name = $("town").value.trim(); if (!name) return;
+  try { const hit = (await get("https://geocoding-api.open-meteo.com/v1/search?count=1&format=json&language=" + navigator.language.slice(0, 2) + "&name=" + encodeURIComponent(name))).results?.[0]; if (!hit) return draw("No town of that name.");
+    S.place = { name: hit.name, lat: hit.latitude, lon: hit.longitude, zone: hit.timezone }; save("place", S.place); $("town").blur(); S.w = null; load(); } catch { draw("The town search did not answer."); } };
+$("town").onfocus = () => $("town").select(); $("here").onclick = locate;
+$("temp").onclick = () => { S.unit = S.unit === "F" ? "C" : "F"; save("unit", S.unit); draw(); };
+for (const [id, by] of [["cold", -1], ["warm", 1]]) $(id).onclick = () => { S.tune = Math.max(-MOST, Math.min(MOST, S.tune + by)); save("tune", S.tune); draw(); };
+addEventListener("resize", () => draw()); setInterval(load, 1800000); setInterval(() => S.w && draw(), 300000);
+draw(S.place ? undefined : "What should you wear today?");
+if (S.place?.here) locate(); else if (S.place) load();
+addEventListener("visibilitychange", () => document.visibilityState === "visible" && S.place && load());
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
+</script></body></html>
