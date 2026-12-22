@@ -69,8 +69,9 @@ const ROUTES = {
   },
   "POST /api/logout": async ({ request, env }) => { const token = tokenOf(request); if (token) await env.DB.prepare("DELETE FROM sessions WHERE hash = ?").bind(await sign(env, "session:" + token)).run(); return reply(200, {}, CLOSED); },
   "GET /api/me": async ({ request, env }) => reply(200, await profile(env, await who(request, env))),
+  // A choice is "women.coat": "wrap", so that both wardrobes are kept, and "wardrobe": "women" is the one in use.
   "PUT /api/choices": async ({ request, env }) => {
-    const user = await who(request, env), list = Object.entries(await body(request)); if (!list.length || list.some(([k, v]) => !KINDS.includes(k) || typeof v !== "string" || !/^[a-z]{2,20}$/.test(v))) throw new Stop(400, "choices");
+    const user = await who(request, env), list = Object.entries(await body(request)); if (!list.length || list.length > 40 || !list.every(([k, v]) => k === "wardrobe" ? v === "women" || v === "men" : KINDS.includes(k.replace(/^(women|men)\./, "")) && typeof v === "string" && /^[a-z]{2,20}$/.test(v))) throw new Stop(400, "choices");
     await env.DB.batch(list.map(([k, v]) => env.DB.prepare("INSERT INTO choices (user_id, kind, design) VALUES (?, ?, ?) ON CONFLICT (user_id, kind) DO UPDATE SET design = excluded.design").bind(user.id, k, v))); return reply(200, {});
   },
   "DELETE /api/me": async ({ request, env, ip }) => {

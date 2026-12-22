@@ -22,6 +22,8 @@
 
 <section class="screen" id="code" hidden><h1>Keep this code.</h1><p>It is the only way back into your account if you forget your password.</p><strong id="secret"></strong><div class="row" style="margin:0"><button class="big" type="button" id="kept">I saved it</button><button class="pill" type="button" id="copy" style="margin-top:20px">Copy the code</button></div></section>
 
+<section class="screen" id="sets" hidden><div><h1>Choose your wardrobe.</h1><p>You can switch at any time in your profile.</p></div><div id="both"></div></section>
+
 <section class="screen" id="setup" hidden><div><div id="bar" role="progressbar" aria-label="Kinds chosen" aria-valuemin="0"><i></i></div><h1 id="step" tabindex="-1"></h1><p id="count"></p></div><div id="pickers"></div><nav><button class="link" type="button" id="back">Back</button><button class="link" type="button" id="rest">Choose the rest for me</button></nav></section>
 
 <section class="screen" id="home" hidden>
@@ -33,6 +35,7 @@
 </section>
 
 <dialog id="profile" aria-labelledby="hello"><div class="top"><h2 id="hello">Profile</h2><button class="link" type="button" data-close>Done</button></div><p id="mail"></p>
+  <h3>Wardrobe</h3><div class="row" id="which"><button class="pill" type="button" data-set="women">Women</button><button class="pill" type="button" data-set="men">Men</button></div>
   <h3>Your clothes</h3><p style="margin:4px 24px 0;color:var(--soft)">Tap one to choose another design.</p><div id="mine"></div>
   <h3>Temperature</h3><div class="row" id="units"><button class="pill" type="button" data-unit="C">Celsius</button><button class="pill" type="button" data-unit="F">Fahrenheit</button></div>
   <h3>Account</h3><div class="row"><button class="pill" type="button" id="leave">Log out</button><button class="link" type="button" id="wipe" aria-expanded="false" aria-controls="erase">Delete account</button></div>
