@@ -1,46 +1,47 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>What to wear</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="What to wear today, drawn from the weather where you are: the clothes to put on and the hours to wear them.">
+<meta name="description" content="What to wear today, drawn from the live weather in your place: the clothes to put on, and outfits for the morning, afternoon and evening.">
 <meta name="theme-color" content="#0B4A4F"><meta property="og:title" content="What to wear"><meta property="og:description" content="Today's outfit, drawn from the weather where you are."><meta property="og:image" content="https://omidiz.github.io/what-to-wear/icon-512.png">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="What to wear">
 <style>
-:root{color-scheme:dark;--ground:#0B4A4F;--ink:#FFF6E3;--soft:#C3DDD6;--sun:#FFD271}
-@media(prefers-color-scheme:dark){:root{--ground:#07363A}}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;height:100dvh;min-height:440px;display:flex;flex-direction:column;background:var(--ground);color:var(--ink);font:16px/1.3 ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif;overflow-x:hidden}
-#rails{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly;padding-top:max(12px,env(safe-area-inset-top))}
-#rails.wait{opacity:.35}
-.rail{position:relative;display:flex}
+:root{color-scheme:dark;--ground:#0B4A4F;--deep:#083B40;--ink:#FFF6E3;--soft:#C3DDD6;--sun:#FFD271}
+@media(prefers-color-scheme:dark){:root{--ground:#07363A;--deep:#052A2E}}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;min-height:100dvh;display:flex;flex-direction:column;background:var(--ground);color:var(--ink);font:16px/1.35 ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif;overflow-x:hidden}
+header{display:flex;gap:12px;align-items:center;padding:max(16px,env(safe-area-inset-top)) 24px 0;position:relative;z-index:2}
+#search{position:relative;flex:1;max-width:520px;display:flex;background:var(--ink);border-radius:16px;color:#123638}
+button,input{font:inherit;color:inherit;border:0;background:none}button{cursor:pointer}
+#town{flex:1;padding:0 4px 0 18px;height:52px;border-radius:16px}#town:focus{outline:none}#town::placeholder{color:#4D6B6A}
+#search:focus-within{outline:3px solid var(--sun);outline-offset:2px}
+#here{flex:0 0 52px;height:52px;display:grid;place-items:center;border-radius:16px;color:#0B5A60}#here:hover{background:#E9DCBF}#here svg{width:26px;height:26px}#here.busy svg{animation:spin 1.2s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+#list{position:absolute;top:58px;left:0;right:0;margin:0;padding:6px;list-style:none;background:var(--ink);border-radius:16px;box-shadow:0 12px 30px #0006}
+#list li{padding:9px 12px;border-radius:11px;cursor:pointer}#list li[aria-selected=true],#list li:hover{background:#F2D9A0}#list b{display:block}#list span{font-size:14px;color:#46605F}#list .none{cursor:default;background:none}
+#unit{height:44px;min-width:64px;border-radius:14px;color:var(--soft)}#unit b{color:var(--ink)}
+#now{padding:24px 24px 8px;max-width:900px}
+h1{font-size:clamp(26px,4.4vw,42px);line-height:1.12;margin:4px 0 6px;text-wrap:balance}#now p{margin:0;color:var(--soft)}#cond{font-size:18px}#cond b{color:var(--ink)}#note{margin-top:6px!important}
+.big{font-weight:650;background:var(--sun);color:#3B2600;border-radius:14px;min-height:50px;padding:0 20px;margin-top:14px;display:inline-flex;gap:10px;align-items:center}.big svg{width:22px;height:22px}
+.rail{position:relative;display:flex;margin-top:14px}
 .rail::before{content:"";position:absolute;left:0;right:0;top:calc(var(--h)*.044 - var(--b)/2);height:var(--b);background:linear-gradient(#F0CB86 45%,#C98A4B 45%)}
-.item{position:relative;flex:1;text-align:center;transform-origin:50% 4%}
+.item{position:relative;flex:1;text-align:center;line-height:1.25}
 .item svg{display:block;margin:0 auto 4px;height:var(--h);width:calc(var(--h)*100/124);overflow:visible;transform-origin:52% 4%}
 .item:hover svg{animation:sway 1.4s ease-in-out}
 @keyframes sway{20%{transform:rotate(3deg)}50%{transform:rotate(-2.4deg)}80%{transform:rotate(1deg)}}
-@media(prefers-reduced-motion:reduce){.item:hover svg{animation:none}}
-.item b{display:block;font-size:18px}.item span{color:var(--soft)}.item.on span{color:var(--sun)}
-#hours{display:flex;padding:8px 20px 4px;text-align:center}#hours div{flex:1;color:var(--soft);font-size:14px}#hours b{display:block;color:var(--ink);font-size:17px}
-footer{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 24px 10px}
-#credit{margin:0;padding:0 24px max(14px,env(safe-area-inset-bottom));color:var(--soft);font-size:13px}#credit a{color:inherit}
-#place{flex:1 1 230px;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
-button,input{font:inherit;color:inherit}
-button{border:0;cursor:pointer}
-#temp{background:none;padding:0;font-size:28px;font-weight:700;min-height:40px}
-#town{background:none;border:0;border-bottom:1.5px solid #C3DDD680;color:var(--ink);padding:4px 0;width:min(230px,100%);font-size:16px}
-#town::placeholder{color:var(--soft)}
-#note{color:var(--soft);font-size:14px;margin:0}
-.key{min-height:48px;padding:0 24px;border-radius:14px;font-weight:650;flex:0 1 auto}
-#cold{background:#BFE6F2;color:#0B3B49}#warm{background:#FFB491;color:#54200F}#cold:disabled,#warm:disabled{background:#2C6468;color:var(--soft);cursor:default}
-#here{background:none;color:var(--ink);text-decoration:underline;text-underline-offset:3px;padding:6px 0;font-size:14px}
-@media(max-width:600px){#place{flex-basis:100%}.key{flex:1}}
-.new #here{background:var(--sun);color:#3B2600;text-decoration:none;font-weight:650;font-size:16px;padding:0 20px;min-height:48px;border-radius:14px}.new #note{font-size:24px;font-weight:700;color:var(--ink);order:-1}.new .key{display:none}.new #place{flex-direction:row;flex-wrap:wrap;gap:12px 20px;align-items:center}.new #note{flex-basis:100%}
+.item b{display:block;font-size:17px}.item span{color:var(--soft);font-size:15px}.item.on span{color:var(--sun)}
+#hours{display:flex;padding:22px 20px 24px;text-align:center}#hours div{flex:1;color:var(--soft);font-size:14px}#hours b{display:block;color:var(--ink);font-size:17px}
+#day{background:var(--deep);padding:22px 0 28px;flex:1}#day h2{margin:0 24px 2px;font-size:24px}#parts{display:grid;grid-template-columns:repeat(3,1fr)}
+.part{padding-top:12px}.part h3{margin:0 24px;font-size:19px}.part p{margin:2px 24px 0;color:var(--soft)}.part .item b{font-size:14px;font-weight:600}.part .rail{padding:0 10px}
+@media(max-width:860px){#parts{grid-template-columns:1fr;gap:16px}}
+#credit{margin:auto 0 0;padding:14px 24px max(16px,env(safe-area-inset-bottom));color:var(--soft);font-size:13px;background:var(--deep)}#credit a{color:inherit}
 :focus-visible{outline:3px solid var(--sun);outline-offset:3px;border-radius:6px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body>
-<main id="rails" class="wait" aria-live="polite"></main><div id="hours"></div>
-<footer><form id="place"><input id="town" aria-label="Your town" placeholder="Type your town" autocomplete="off"><button id="temp" type="button" title="Switch between Celsius and Fahrenheit"></button><p id="note"></p><button id="here" type="button">Use my location</button></form>
-<button class="key" id="cold">Too cold</button><button class="key" id="warm">Too warm</button></footer>
-<p id="credit">Your place, rounded to about 1 km, goes only to <a href="https://open-meteo.com/">Open-Meteo</a> and <a href="https://www.met.no/en">MET Norway</a> for the weather (CC BY 4.0) and <a href="https://www.bigdatacloud.com/">BigDataCloud</a> for its name.</p>
+<header><form id="search" role="search"><input id="town" role="combobox" aria-label="City, province or country" aria-expanded="false" aria-controls="list" aria-autocomplete="list" placeholder="City, province or country" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button id="here" type="button" aria-label="Use my current location" title="Use my current location"></button><ul id="list" role="listbox" aria-label="Places" hidden></ul></form><button id="unit" type="button" aria-label="Switch between Celsius and Fahrenheit"></button></header>
+<section id="now" aria-live="polite"><p id="where"></p><h1 id="say"></h1><p id="cond"></p><p id="note"></p><button class="big" id="here2" type="button"></button></section>
+<main id="rails"></main><div id="hours"></div>
+<section id="day" hidden><h2>Through the day</h2><div id="parts"></div></section>
+<p id="credit"></p>
 <script>
-const HOUR = 3600000, STEP = 2, MOST = 5;
 // THE CLOTHES. Each hangs in a box of 100 x 124, the rail at y 5. A layer is [paint, path]: "#fill", "#line width", or "#line width d" for stitches. "=" before a path adds its mirror image.
 const HANGER = [["#E4D6BC 2.4", "M50 18L50 13C50 10 55 10 55 5.5C55 0.5 46 0 45 4.5"], ["#C98A4B", "M50 15C55 15 58 19 62 21L80 29C84 32 82 35 78 34L50 27L22 34C18 35 16 32 20 29L38 21C42 19 45 15 50 15Z"]];
 const CLIPS = [["#E4D6BC 2.4", "M50 20L50 13C50 10 55 10 55 5.5C55 0.5 46 0 45 4.5"], ["#C98A4B 4.4", "M22 21L78 21"], ["#F3C46B", "=M27 18L35 18L36 29L26 29Z"]];
@@ -95,95 +96,155 @@ const ART = {
     ["#C98F35", "M4 80C4 66 28 60 50 60C72 60 96 66 96 80C96 94 72 102 50 102C28 102 4 94 4 80Z"], ["#F7CF77", "M4 76C4 62 28 56 50 56C72 56 96 62 96 76C96 90 72 97 50 97C28 97 4 90 4 76Z"], ["#D9A443 1.3", "M11 76C13 67 30 62 50 62C70 62 87 67 89 76C87 85 70 91 50 91C30 91 13 85 11 76M20 77C22 71 34 68 50 68C66 68 78 71 80 77C78 83 66 87 50 87C34 87 22 83 20 77"],
     ["#EDBE5D", "M25 74C24 50 32 34 50 34C68 34 76 50 75 74C68 80 32 80 25 74Z"], ["#FBE0A0", "M30 70C30 52 36 40 48 38C42 48 41 62 42 74C37 73 32 72 30 70Z"], ["#D9A443 1.2", "M31 52C42 56 58 56 69 52M34 45C44 48 56 48 66 45M40 39C46 41 54 41 60 39"], ["#E2503F", "M25 62C38 68 62 68 75 62L75 75C62 81 38 81 25 75Z"],
     ["#FFF1D6 7", "M66 63L66 63.1M73 68L73 68.1M70 76L70 76.1M61 76L61 76.1M59 68L59 68.1"], ["#FFC94D 6", "M66 70L66 70.1"], ["#4FA36B", "M76 73C82 72 86 76 87 82C81 82 77 79 76 73Z"]],
+  boots: [
+    ["#8CCB5E", "=M23 28L45 28L46 100L10 100C6 96 8 90 14 88C21 86 24 80 24 72Z"], ["#6FAF45", "=M38 28L45 28L46 100L36 100C40 80 40 50 38 28Z"], ["#4A7A2E", "=M8 98L46 98L46 107L10 107C6 107 5 100 8 98Z"], ["#FFF1D6", "=M22 27L46 27L46 38L22.5 38Z"], ["#E2503F 2", "=M24 33L44 33"],
+    ["#C4EBA0 2.4", "=M28 45L28 70"], ["#FFD95C 4.4", "=M35 50L35 50.1M33 64L33 64.1M36 78L36 78.1M26 88L26 88.1M17 94L17 94.1"], ...CLIPS],
 };
-const NAMES = { coat: "Coat", raincoat: "Raincoat", jacket: "Jacket", umbrella: "Umbrella", sweater: "Sweater", tee: "T-shirt", longtee: "Long tee", shorts: "Shorts", sunhat: "Sun hat", scarf: "Scarf", jeans: "Jeans", woolhat: "Wool hat" };
-// THE PLAN. The hours still to dress for (6 to 23 of today, from 21 on those of tomorrow), and each item with the hours that it is worn.
-const plan = (w, now, tune) => {
-  const local = at => (at / 1000 + w.off) / 3600, hourAt = at => Math.floor(local(at)) % 24, dayAt = at => Math.floor(local(at) / 24), late = hourAt(now) >= 21, day = dayAt(now) + (late ? 1 : 0);
-  const hours = w.hours.filter(x => dayAt(x.at) === day && hourAt(x.at) >= 6 && hourAt(x.at) < 23 && x.at + HOUR > now).map(x => ({ ...x, t: x.f + tune * STEP }));
-  if (!hours.length) return null;
-  const cold = Math.min(...hours.map(x => x.t)), hot = Math.max(...hours.map(x => x.t)), rain = hours.some(x => x.r), calm = Math.max(...hours.map(x => x.v)) < 45, all = () => true, wear = [];
-  if (cold < 6) wear.push(["coat", x => x.t < 11]); else if (rain && cold < 17) wear.push(["raincoat", x => x.r || x.t < 13]); else if (cold < 15) wear.push(["jacket", x => x.t < 16]);
+const NAMES = { coat: "Coat", raincoat: "Raincoat", jacket: "Jacket", umbrella: "Umbrella", sweater: "Sweater", tee: "T-shirt", longtee: "Long tee", shorts: "Shorts", sunhat: "Sun hat", jeans: "Jeans", boots: "Boots", scarf: "Scarf", woolhat: "Wool hat" };
+const HOUR = 3600000, PLURAL = ["jeans", "shorts", "boots"];
+// An hour: at (ms), f (feels like, °C), c (weather code), r (rain), s (snow), u (UV index), v (wind, km/h).
+// The clothes for some hours, each with the test for the hours that need it.
+function choose(hours) {
+  const cold = Math.min(...hours.map(x => x.f)), hot = Math.max(...hours.map(x => x.f)), rain = hours.filter(x => x.r).length, snow = hours.some(x => x.s), calm = Math.max(...hours.map(x => x.v)) < 45, all = () => true, wear = [];
+  if (cold < 6 || snow) wear.push(["coat", x => x.f < 11 || x.s]); else if (rain && cold < 17) wear.push(["raincoat", x => x.r || x.f < 13]); else if (cold < 15) wear.push(["jacket", x => x.f < 16]);
   if (rain && calm) wear.push(["umbrella", x => x.r]);
-  if (cold < 13) wear.push(["sweater", x => x.t < 14]);
+  if (cold < 13) wear.push(["sweater", x => x.f < 14]);
   if (hot >= 14) wear.push([hot >= 21 ? "tee" : "longtee", all]);
   wear.push([hot >= 25 && cold >= 16 ? "shorts" : "jeans", all]);
+  if (snow || rain > 2) wear.push(["boots", all]);
   if (hours.some(x => x.u >= 6)) wear.push(["sunhat", x => x.u >= 5]);
-  if (cold < 5) wear.push(["scarf", x => x.t < 8]);
-  if (cold < 1) wear.push(["woolhat", x => x.t < 4]);
-  const items = wear.slice(0, 6).map(([key, test]) => { const on = hours.map(test), first = on.indexOf(true), last = on.lastIndexOf(true); let off = null;
+  if (cold < 5) wear.push(["scarf", x => x.f < 8]);
+  if (cold < 1) wear.push(["woolhat", x => x.f < 4]);
+  return wear.map(([key, test]) => [key, hours.map(test)]).filter(([, on]) => on.includes(true));
+}
+const localHour = (w, at) => (at / 1000 + w.off) / 3600, hourAt = (w, at) => ((Math.floor(localHour(w, at)) % 24) + 24) % 24, dayAt = (w, at) => Math.floor(localHour(w, at) / 24);
+const between = (w, now, day, from, to) => w.hours.filter(x => dayAt(w, x.at) === day && hourAt(w, x.at) >= from && hourAt(w, x.at) < to && x.at + HOUR > now);
+// The rest of today, from 9 PM on tomorrow: each item with the hours to wear it.
+function plan(w, now) {
+  const late = hourAt(w, now) >= 21, hours = between(w, now, dayAt(w, now) + (late ? 1 : 0), 6, 23); if (!hours.length) return null;
+  const items = choose(hours).slice(0, 7).map(([key, on]) => { const first = on.indexOf(true), last = on.lastIndexOf(true); let off = null;
     if (first === 0) { const a = on.indexOf(false); let b = a; while (b < last && !on[b]) b++; if (a > 0 && a < last && b - a >= 3) off = [hours[a].at, hours[b].at]; }
-    return { key, whole: first === 0 && last === hours.length - 1, open: first === 0, last: last === hours.length - 1, from: hours[first]?.at, till: hours[last]?.at + HOUR, off, worn: first === 0 && hours[0].at <= now }; }).filter(x => x.from);
-  return { hours, items: [...items.filter(x => x.open), ...items.filter(x => !x.open)], late, feel: late ? hot : hours[0].t, hourAt };
-};
-const clock = (h, twelve, bare) => (twelve ? (h % 12 || 12) + (bare ? "" : h % 24 < 12 ? " AM" : " PM") : h + (bare ? "" : ":00"));
-const when = (item, p, twelve, short) => { const at = (ms, bare) => clock(p.hourAt(ms), twelve, bare), span = (a, b) => at(a, short || !twelve || p.hourAt(a) < 12 === p.hourAt(b) % 24 < 12) + "–" + at(b);   // "9 AM–6 PM", "2–7 PM"
-  if (item.off) return short ? "Till " + at(item.off[0]) : "Off " + span(...item.off);
-  return item.whole ? "All day" : item.open ? "Till " + at(item.till) : item.last ? "From " + at(item.from) : span(item.from, item.till); };
+    return { key, open: first === 0, last: last === hours.length - 1, from: hours[first].at, till: hours[last].at + HOUR, off, worn: first === 0 && hours[0].at <= now }; });
+  return { late, hours, items: [...items.filter(x => x.open), ...items.filter(x => !x.open)] };
+}
+// The next 3 parts of the day, each with those clothes of its day that are needed then.
+function dayParts(w, now) {
+  const out = [], today = dayAt(w, now);
+  for (const day of [today, today + 1]) { const all = between(w, now, day, 6, 23); if (!all.length) continue; const worn = choose(all).slice(0, 7);
+    for (const [name, from, to] of [["Morning", 6, 12], ["Afternoon", 12, 18], ["Evening", 18, 23]]) { const inPart = all.map(x => hourAt(w, x.at) >= from && hourAt(w, x.at) < to), hours = all.filter((_, i) => inPart[i]);
+      if (hours.length && out.length < 3) out.push({ name: day > today ? "Tomorrow " + name.toLowerCase() : name, hours, keys: worn.filter(([, on]) => on.some((yes, i) => yes && inPart[i])).map(x => x[0]) }); } }
+  return out;
+}
+const wordFor = c => (c === 0 ? "Clear" : c === 1 ? "Mostly clear" : c === 2 ? "Partly cloudy" : c === 3 ? "Overcast" : c <= 48 ? "Fog" : [56, 57, 66, 67].includes(c) ? "Freezing rain" : c <= 57 ? "Drizzle" : c === 61 ? "Light rain" : c === 65 ? "Heavy rain" : c <= 67 ? "Rain" : c === 71 ? "Light snow" : c === 75 ? "Heavy snow" : c <= 77 ? "Snow" : c <= 82 ? "Showers" : c <= 86 ? "Snow showers" : "Thunderstorm");
 
 const $ = id => document.getElementById(id), read = (k, f) => { try { return JSON.parse(localStorage.getItem("wear." + k)) ?? f; } catch { return f; } }, save = (k, v) => { try { localStorage.setItem("wear." + k, JSON.stringify(v)); } catch {} };
-const S = { place: read("place", null), tune: read("tune", 0), unit: read("unit", /-(US|LR|KY|BS|BZ|PW|FM|MH)\b/.test(navigator.language) ? "F" : "C"), w: read("w", null) };
-const twelve = new Intl.DateTimeFormat(navigator.language, { hour: "numeric" }).resolvedOptions().hour12, deg = c => Math.round(S.unit === "F" ? c * 1.8 + 32 : c) + "°", RANK = Object.keys(NAMES);
+const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";"), lang = navigator.language.slice(0, 2);
+const S = { place: read("place", null), unit: read("unit", /-(US|LR|KY|BS|BZ|PW|FM|MH)\b/.test(navigator.language) ? "F" : "C"), w: read("w3", null) };
+try { localStorage.removeItem("wear.w"); localStorage.removeItem("wear.tune"); } catch {}   // of an older version
+const AIM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><path d="M12 1.5V5M12 19v3.5M1.5 12H5M19 12h3.5"/></svg>';
+$("here").innerHTML = AIM; $("here2").innerHTML = AIM + "Use my current location";
+$("credit").innerHTML = 'Weather: <a href="https://open-meteo.com/">Open-Meteo</a> and <a href="https://www.met.no/en">MET Norway</a> (CC BY 4.0). Places: Open-Meteo, <a href="https://photon.komoot.io/">Photon</a> (© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors) and <a href="https://www.bigdatacloud.com/">BigDataCloud</a>. They get only what you type and your place, rounded to about 1 km.';
+const twelve = new Intl.DateTimeFormat(navigator.language, { hour: "numeric" }).resolvedOptions().hour12, deg = c => Math.round(S.unit === "F" ? c * 1.8 + 32 : c) + "°";
+const clock = (h, bare) => (twelve ? (h % 12 || 12) + (bare ? "" : h % 24 < 12 ? " AM" : " PM") : h + (bare ? "" : ":00"));
+const span = (a, b) => clock(a, !twelve || a < 12 === b % 24 < 12) + "–" + clock(b);
+const when = (x, w) => { const h = ms => hourAt(w, ms); return x.off ? "Off " + span(h(x.off[0]), h(x.off[1])) : x.open && x.last ? "All day" : x.open ? "Till " + clock(h(x.till)) : x.last ? "From " + clock(h(x.from)) : span(h(x.from), h(x.till)); };
+const join = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a.at(-1), thing = key => (PLURAL.includes(key) ? "" : /^[aeiou]/i.test(NAMES[key]) ? "an " : "a ") + NAMES[key].replace(/^[A-Z](?!-)/, c => c.toLowerCase());
+
 const mirror = d => d.replace(/([MLQC])([^MLQCZ]*)/g, (_, c, v) => c + v.trim().split(/[\s,]+/).map((n, i) => (i % 2 ? n : +(100 - n).toFixed(2))).join(" "));
 const svg = key => `<svg viewBox="0 0 100 124" role="img" aria-label="${NAMES[key]}">` + ART[key].map(([p, d]) => { const [c, w, dash] = p.split(" "); if (d[0] === "=") d = d.slice(1) + mirror(d.slice(1));
   return w ? `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${dash ? ' stroke-dasharray="2.4 2.8"' : ""}/>` : `<path d="${d}" fill="${c}"/>`; }).join("") + "</svg>";
+const rail = (items, h) => `<div class="rail" style="--h:${h}px;--b:${Math.max(5, h * .05)}px">` + items.map(x => `<div class="item${x.worn ? " on" : ""}">${svg(x.key)}${x.bare ? "" : `<b>${NAMES[x.key]}</b>`}${x.time ? `<span>${x.time}</span>` : ""}</div>`).join("") + "</div>";
+function hang(items) { const W = document.documentElement.clientWidth, small = W < 700, cols = small ? (items.length <= 4 ? 2 : 3) : items.length, h = Math.min(W / cols * 0.96 * 1.24, small ? 178 : 290), out = []; for (let i = 0; i < items.length; i += cols) out.push(rail(items.slice(i, i + cols), h)); return out.join(""); }
 
-function hang(items, words) {   // the number of rails that draws the clothes largest
-  const W = innerWidth, H = $("rails").clientHeight - 12; let best = { h: 0, rows: 1 };
-  for (let rows = 1; rows <= Math.min(3, items.length); rows++) { const cols = Math.ceil(items.length / rows), h = Math.min((H / rows) - (words ? 62 : 14), W / cols * 0.98 * 1.24, 460); if (W / cols >= 104 && h > best.h) best = { h, rows }; }
-  const h = Math.max(70, best.h), cols = Math.ceil(items.length / best.rows), rails = Array.from({ length: best.rows }, (_, i) => items.slice(i * cols, (i + 1) * cols));
-  $("rails").style.cssText = `--h:${h}px;--b:${Math.max(7, h * .05)}px`;
-  $("rails").innerHTML = rails.map(r => '<div class="rail">' + r.map(x => `<div class="item${x.worn ? " on" : ""}">${svg(x.key)}${words ? `<b>${NAMES[x.key]}</b><span>${x.time}</span>` : ""}</div>`).join("") + "</div>").join("");
-}
 function draw(note) {
-  const p = S.w && plan(S.w, Date.now(), S.tune);
+  const w = S.w, p = w && plan(w, Date.now()), W = document.documentElement.clientWidth;
   if (document.activeElement !== $("town")) $("town").value = S.place?.name ?? "";
-  $("here").hidden = !navigator.geolocation || !!S.place?.here;
-  $("cold").disabled = !p || S.tune <= -MOST; $("warm").disabled = !p || S.tune >= MOST; $("rails").classList.toggle("wait", !p && !!S.place); document.body.classList.toggle("new", !S.place); $("temp").hidden = !p;
-  $("note").textContent = note ?? (p ? (S.tune ? "Tuned for you, " + Math.abs(S.tune) + (S.tune < 0 ? " warmer" : " lighter") : "") : "Finding your weather"); $("note").hidden = !$("note").textContent;
-  if (!p) { $("hours").innerHTML = ""; return hang(["coat", "sweater", "jeans", "umbrella", "scarf", "sunhat"].map(key => ({ key })), false); }
-  $("temp").textContent = (p.late ? "Tomorrow " : S.tune ? "For you " : "Feels ") + deg(p.feel) + S.unit;
-  const step = Math.max(1, Math.ceil(p.hours.length / Math.max(4, Math.min(16, Math.floor(innerWidth / 72)))));
-  $("hours").innerHTML = p.hours.filter((_, i) => i % step === 0).map(x => `<div>${clock(p.hourAt(x.at), twelve)}<b>${deg(x.t)}</b></div>`).join("");
-  hang(p.items.map(x => ({ ...x, time: when(x, p, twelve) })), true);
+  $("unit").innerHTML = S.unit === "C" ? "<b>°C</b> / °F" : "°C / <b>°F</b>";
+  $("here2").hidden = !!S.place || !navigator.geolocation; $("here").hidden = !navigator.geolocation; $("day").hidden = $("hours").hidden = $("cond").hidden = !p;
+  const wide = S.place?.kind === "country" || S.place?.kind === "region" ? `This is the weather in the middle of ${S.place.name}. Pick a city for a closer match.` : "";
+  $("note").textContent = note ?? wide; $("note").hidden = !$("note").textContent;
+  if (!p) { $("where").textContent = S.place ? [S.place.name, S.place.area].filter(Boolean).join(", ") : ""; $("say").textContent = S.place ? (note ? "No outfit yet" : "Finding your outfit") : "What should you wear today?"; $("rails").innerHTML = hang(["coat", "sweater", "jeans", "umbrella", "scarf", "sunhat"].map(key => ({ key, bare: true }))); $("rails").style.opacity = S.place ? 0.4 : 1; return; }
+  $("rails").style.opacity = 1; $("where").textContent = [S.place.name, S.place.area].filter(Boolean).join(", ");
+  const first = p.items.filter(x => x.open), later = p.items.filter(x => !x.open);
+  const worn = first.filter(x => x.key !== "umbrella");
+  $("say").textContent = (p.late ? "Tomorrow, wear " : "Wear ") + join(worn.map(x => thing(x.key))) + "." + (worn.length < first.length ? " Take an umbrella." : "") + (later.length ? " Later, add " + join(later.map(x => thing(x.key))) + "." : "");
+  const n = w.now; $("cond").innerHTML = `<b>${deg(n.t)}${S.unit}</b> now, feels like ${deg(n.f)}. ${wordFor(n.c)}. Updated ${new Intl.DateTimeFormat(navigator.language, { hour: "numeric", minute: "2-digit" }).format(w.got)}.`;
+  $("rails").innerHTML = hang(p.items.map(x => ({ ...x, time: when(x, w) })));
+  const step = Math.max(1, Math.ceil(p.hours.length / Math.max(4, Math.min(17, Math.floor(W / 66)))));
+  $("hours").innerHTML = p.hours.filter((_, i) => i % step === 0).map(x => `<div>${clock(hourAt(w, x.at))}<b>${deg(x.f)}</b></div>`).join("");
+  const col = W > 860 ? W / 3 : W;
+  const parts = dayParts(w, Date.now()), most = W > 860 ? Math.max(...parts.map(q => q.keys.length)) : 0;   // side by side, their rails are at one height
+  $("parts").innerHTML = parts.map(q => { const f = q.hours.map(x => x.f), lo = deg(Math.min(...f)), hi = deg(Math.max(...f)), wet = q.hours.find(x => x.s) ?? q.hours.find(x => x.r), mid = wet ?? q.hours[q.hours.length >> 1];
+    return `<div class="part"><h3>${q.name}</h3><p>Feels ${lo === hi ? lo : lo + " to " + hi}. ${wet && wet.c < 51 ? "Rain likely" : wordFor(mid.c)}.</p>${rail(q.keys.map(key => ({ key })), Math.min((col - 20) / Math.max(most, q.keys.length) * 1.2, 128))}</div>`; }).join("");
 }
-const get = async url => { const r = await fetch(url); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
+
+const get = async (url, signal) => { const r = await fetch(url, { signal }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
+const isSnow = c => (c >= 71 && c <= 77) || c === 85 || c === 86;
+async function openMeteo(p) {
+  const d = await get(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat.toFixed(2)}&longitude=${p.lon.toFixed(2)}&current=temperature_2m,apparent_temperature,weather_code&hourly=apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,uv_index&forecast_days=3&timezone=auto&timeformat=unixtime`), q = d.hourly, c = d.current;
+  // Rain and its chance are given for the hour before each time: read them at i + 1.
+  return { off: d.utc_offset_seconds, now: { t: c.temperature_2m, f: c.apparent_temperature, c: c.weather_code },
+    hours: q.time.map((s, i) => { const wet = (q.precipitation_probability[i + 1] ?? 0) >= 50 || (q.precipitation[i + 1] ?? 0) >= 0.3, snow = isSnow(q.weather_code[i]); return { at: s * 1000, f: q.apparent_temperature[i], c: q.weather_code[i], r: wet && !snow, s: snow, u: q.uv_index[i] ?? 0, v: q.wind_speed_10m[i] ?? 0 }; }) };
+}
+async function metNorway(p) {   // the second source. How warm it feels is worked out from the air, its damp and the wind
+  const d = await get(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${p.lat.toFixed(2)}&lon=${p.lon.toFixed(2)}`), now = Date.now();
+  const code = s => /thunder/.test(s) ? 95 : /snow/.test(s) ? (/light/.test(s) ? 71 : /heavy/.test(s) ? 75 : 73) : /sleet/.test(s) ? 67 : /rain/.test(s) ? (/light/.test(s) ? 61 : /heavy/.test(s) ? 65 : 63) : /fog/.test(s) ? 45 : /partly/.test(s) ? 2 : /fair/.test(s) ? 1 : /clear/.test(s) ? 0 : 3;
+  const all = d.properties.timeseries.map(x => { const a = x.data.instant.details, t = a.air_temperature, v = a.wind_speed ?? 0, n = x.data.next_1_hours ?? x.data.next_6_hours, c = code(n?.summary?.symbol_code ?? ""), damp = (a.relative_humidity ?? 60) / 100 * 6.105 * Math.exp(17.27 * t / (237.7 + t));
+    return { at: Date.parse(x.time), t, f: t + 0.33 * damp - 0.7 * v - 4, c, r: (n?.details?.precipitation_amount ?? 0) >= 0.3 && !isSnow(c), s: isSnow(c), u: 0, v: v * 3.6 }; });
+  const zone = p.zone ?? (p.here ? Intl.DateTimeFormat().resolvedOptions().timeZone : null), off = zone ? Math.round((Date.parse(new Date(now).toLocaleString("en-US", { timeZone: zone }) + " UTC") - now) / 60000) * 60 : Math.round(p.lon / 15) * 3600;
+  return { off, now: all.filter(x => x.at <= now).at(-1) ?? all[0], hours: all };
+}
 async function load() {
-  const p = S.place; if (!p) return draw("What should you wear today?");
-  const lat = p.lat.toFixed(2), lon = p.lon.toFixed(2); let hours, off;
-  try {
-    try { const d = await get(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,uv_index&forecast_days=3&timezone=auto&timeformat=unixtime`), q = d.hourly, snow = c => (c >= 71 && c <= 77) || c === 85 || c === 86; off = d.utc_offset_seconds;
-      // Rain and its chance are given for the hour before each time: read them at i + 1.
-      hours = q.time.map((s, i) => ({ at: s * 1000, f: q.apparent_temperature[i], r: !snow(q.weather_code[i]) && ((q.precipitation_probability[i + 1] ?? 0) >= 50 || (q.precipitation[i + 1] ?? 0) >= 0.3), u: q.uv_index[i] ?? 0, v: q.wind_speed_10m[i] ?? 0 })); }
-    catch { const d = await get(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat}&lon=${lon}`), now = Date.now(); off = p.zone ? Math.round((Date.parse(new Date(now).toLocaleString("en-US", { timeZone: p.zone }) + " UTC") - now) / 60000) * 60 : -new Date().getTimezoneOffset() * 60;   // the second source, MET Norway
-      hours = d.properties.timeseries.map(x => { const a = x.data.instant.details, c = a.air_temperature, v = a.wind_speed ?? 0, n = x.data.next_1_hours, damp = (a.relative_humidity ?? 60) / 100 * 6.105 * Math.exp(17.27 * c / (237.7 + c));
-        return { at: Date.parse(x.time), f: c + 0.33 * damp - 0.7 * v - 4, r: (n?.details?.precipitation_amount ?? 0) >= 0.3 && !/snow/.test(n?.summary?.symbol_code ?? ""), u: 0, v: v * 3.6 }; }); }
-    if (S.place !== p) return;   // another place was chosen meanwhile
-    S.w = { off, hours: hours.filter(x => typeof x.f === "number").slice(0, 60) }; save("w", S.w); draw();
-  } catch { if (S.place === p) draw(S.w ? undefined : "No weather yet. Check your connection."); }
+  const p = S.place; if (!p) return draw();
+  try { let w; try { w = await openMeteo(p); } catch { w = await metNorway(p); } if (S.place !== p) return;   // another place was chosen meanwhile
+    S.w = { ...w, got: Date.now(), hours: w.hours.filter(x => typeof x.f === "number").slice(0, 72) }; save("w3", S.w); draw(); }
+  catch { if (S.place === p) draw(S.w ? undefined : "The weather services did not answer. Check your connection."); }
 }
-// The outfit follows the visitor: the location is read at each opening and return, unless they typed a town.
+function choosePlace(place) { const near = S.place && Math.hypot(place.lat - S.place.lat, place.lon - S.place.lon) < 0.2; if (!near) S.w = null; S.place = place; save("place", place); shut(); $("town").blur(); draw(); return load(); }
+
+// The current location: after a tap on the icon, and again at each return while it is the chosen place.
 let asking = false, locatedAt = 0;
 function locate() {
-  if (asking) return; if (!navigator.geolocation) return S.place ? load() : draw("Type your town to see what to wear.");
-  asking = true; if (!S.w || !S.place?.here) draw("Allow your location to see what to wear there.");
-  navigator.geolocation.getCurrentPosition(async g => {
-    asking = false; locatedAt = Date.now();
-    const lat = +g.coords.latitude.toFixed(2), lon = +g.coords.longitude.toFixed(2), old = S.place, near = old?.here && Math.hypot(lat - old.lat, lon - old.lon) < 0.2;
-    if (!near) S.w = null;   // the forecast of another place
-    const place = S.place = { name: near ? old.name : "Where you are", lat, lon, here: true }; save("place", place); load();
-    try { const d = await get(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=${navigator.language.slice(0, 2)}`), name = d.city || d.locality || d.principalSubdivision; if (name && S.place === place) { place.name = name; save("place", place); if (document.activeElement !== $("town")) $("town").value = name; } } catch {}   // with no name the forecast still shows
-  }, e => { asking = false; if (S.place) return load().then(() => e.code === 1 && draw("Location is off for this site. Allow it in your browser's settings.")); draw(e.code === 1 ? "Location is off for this site. Allow it in your browser's settings, or type your town." : "Your location could not be found. Try again, or type your town."); }, { maximumAge: 300000, timeout: 20000 });
+  if (asking || !navigator.geolocation) return; asking = true; $("here").classList.add("busy"); if (!S.w) draw("Allow your location to see your outfit.");
+  const done = () => { asking = false; $("here").classList.remove("busy"); };
+  navigator.geolocation.getCurrentPosition(async g => { done(); locatedAt = Date.now();
+    const lat = +g.coords.latitude.toFixed(2), lon = +g.coords.longitude.toFixed(2), old = S.place, near = old?.here && Math.hypot(lat - old.lat, lon - old.lon) < 0.2, place = { name: near ? old.name : "Your location", area: near ? old.area : "", lat, lon, here: true }; choosePlace(place);
+    try { const d = await get(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=${lang}`), name = d.city || d.locality || d.principalSubdivision; if (name && S.place === place) { place.name = name; place.area = d.countryName ?? ""; save("place", place); draw(); } } catch {}   // with no name the forecast still shows
+  }, e => { done(); const why = e.code === 1 ? "Location is off for this site. Allow it in your browser's settings, or search for your place." : "Your location could not be found. Try again, or search for your place."; S.place ? load().then(() => draw(why)) : draw(why); }, { maximumAge: 300000, timeout: 20000 });
 }
-const refresh = () => S.place && !S.place.here ? load() : locate();
-$("place").onsubmit = async e => { e.preventDefault(); const name = $("town").value.trim(); if (!name) return;
-  try { const hit = (await get("https://geocoding-api.open-meteo.com/v1/search?count=1&format=json&language=" + navigator.language.slice(0, 2) + "&name=" + encodeURIComponent(name))).results?.[0]; if (!hit) return draw("No town of that name.");
-    S.place = { name: hit.name, lat: hit.latitude, lon: hit.longitude, zone: hit.timezone }; save("place", S.place); $("town").blur(); S.w = null; load(); } catch { draw("The town search did not answer."); } };
-$("town").onfocus = () => $("town").select(); $("here").onclick = locate;
-$("temp").onclick = () => { S.unit = S.unit === "F" ? "C" : "F"; save("unit", S.unit); draw(); };
-for (const [id, by] of [["cold", -1], ["warm", 1]]) $(id).onclick = () => { S.tune = Math.max(-MOST, Math.min(MOST, S.tune + by)); save("tune", S.tune); draw(); };
-addEventListener("resize", () => draw()); setInterval(refresh, 1800000); setInterval(() => S.w && draw(), 300000);
-draw(S.place ? undefined : "What should you wear today?"); refresh();
+const refresh = () => S.place?.here ? locate() : load();
+
+// The search: places appear as the visitor types. Open-Meteo knows cities and countries, Photon adds provinces and other alphabets.
+let found = [], active = -1, timer, stop;
+const plain = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const shut = () => { clearTimeout(timer); stop?.abort(); found = []; active = -1; $("list").hidden = true; $("town").setAttribute("aria-expanded", "false"); $("town").removeAttribute("aria-activedescendant"); };
+function show(text) {
+  $("list").innerHTML = found.length ? found.map((x, i) => `<li role="option" id="opt${i}" data-i="${i}" aria-selected="${i === active}"><b>${esc(x.name)}</b><span>${esc(x.kind === "country" ? "Country" : x.kind === "region" ? ["Province or state", x.area].filter(Boolean).join(", ") : x.area)}</span></li>`).join("") : `<li class="none">${text}</li>`;
+  $("list").hidden = false; $("town").setAttribute("aria-expanded", "true"); active >= 0 ? $("town").setAttribute("aria-activedescendant", "opt" + active) : $("town").removeAttribute("aria-activedescendant");
+}
+async function search(q) {
+  stop?.abort(); const { signal } = stop = new AbortController(), all = []; let failed = 0;
+  const add = list => { if (signal.aborted) return; for (const x of list) if (!all.some(y => y.kind === x.kind && (plain(y.name) === plain(x.name) && y.country === x.country && (x.kind !== "city" || Math.hypot(x.lat - y.lat, x.lon - y.lon) < 0.6)))) all.push(x);
+    const chosen = found[active], score = x => x.rank - (plain(x.name).startsWith(plain(q)) || x.other ? 0 : 3); found = [...all].sort((a, b) => score(b) - score(a)).slice(0, 7); active = chosen ? found.indexOf(chosen) : -1; if (found.length) show(); };
+  const latin = !/[^\u0000-\u024f]/.test(q);
+  await Promise.all([
+    get(`https://geocoding-api.open-meteo.com/v1/search?count=10&format=json&language=${lang}&name=${encodeURIComponent(q)}`, signal).then(d => add((d.results ?? []).filter(x => /^(PPL|PCL|ADM1)/.test(x.feature_code)).map(x => { const kind = /^PCL/.test(x.feature_code) ? "country" : x.feature_code === "ADM1" ? "region" : "city";
+      return { name: x.name, area: kind === "country" ? "" : [kind === "city" && x.admin1 !== x.name ? x.admin1 : "", x.country].filter(Boolean).join(", "), country: x.country ?? "", kind, lat: x.latitude, lon: x.longitude, zone: x.timezone, rank: kind === "country" ? 8.5 : kind === "region" ? 6.8 : x.population ? Math.log10(x.population) : 2 }; }))).catch(() => failed++),
+    get(`https://photon.komoot.io/api/?limit=8&lang=${["de", "fr"].includes(lang) ? lang : "en"}&layer=city&layer=state&layer=country&q=${encodeURIComponent(q)}`, signal).then(d => add(d.features.map(({ properties: x, geometry: g }) => { const kind = x.type === "country" ? "country" : x.type === "state" ? "region" : "city";
+      return { name: x.name, area: kind === "country" ? "" : [kind === "city" && x.state !== x.name ? x.state : "", x.country].filter(Boolean).join(", "), country: x.country ?? "", kind, lat: g.coordinates[1], lon: g.coordinates[0], other: !latin, rank: kind === "country" ? 8.5 : kind === "region" ? 6.8 : 3 }; }).filter(x => x.name))).catch(() => failed++)]);
+  if (!signal.aborted && !found.length) show(failed === 2 ? "The search did not answer. Try again." : "No place of that name");
+}
+$("town").oninput = () => { clearTimeout(timer); const q = $("town").value.trim(); if (q.length < 2) return shut(); active = -1; timer = setTimeout(search, 220, q); };
+$("town").onfocus = () => $("town").select(); $("town").onblur = () => setTimeout(() => { if (document.activeElement !== $("town")) { shut(); $("town").value = S.place?.name ?? ""; } }, 150);
+$("town").onkeydown = e => { if (e.key === "Escape") return shut(); if (!found.length || !["ArrowDown", "ArrowUp"].includes(e.key)) return; e.preventDefault(); active = (active + (e.key === "ArrowDown" ? 1 : active < 0 ? 0 : -1) + found.length) % found.length; show(); };
+$("list").onpointerdown = e => e.preventDefault(); $("list").onclick = e => { const li = e.target.closest("[data-i]"); if (li) pick(found[li.dataset.i]); };
+const pick = ({ name, area, kind, lat, lon, zone }) => choosePlace({ name, area, kind, lat, lon, zone });
+$("search").onsubmit = async e => { e.preventDefault(); const q = $("town").value.trim(); if (q.length < 2) return; if (!found.length) { clearTimeout(timer); await search(q); } if (found.length) pick(found[Math.max(0, active)]); };
+$("here").onclick = $("here2").onclick = locate;
+$("unit").onclick = () => { S.unit = S.unit === "F" ? "C" : "F"; save("unit", S.unit); draw(); };
+
+let width = innerWidth; addEventListener("resize", () => { if (innerWidth !== width) { width = innerWidth; draw(); } });
+draw(); if (S.place) refresh(); setInterval(() => S.place && refresh(), 600000);
 addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.place) S.place.here && Date.now() - locatedAt < 600000 ? load() : refresh(); });
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
 </script></body></html>
