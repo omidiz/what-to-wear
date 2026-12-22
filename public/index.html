@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>What to wear</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="What to wear today, from your own wardrobe and the live weather in your place."><meta name="theme-color" content="#0B4A4F">
+<meta property="og:title" content="What to wear"><meta property="og:description" content="Today's outfit from your own wardrobe and the weather where you are.">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="What to wear">
+<link rel="preload" href="/nunito.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/style.css"></head>
+<body>
+<div id="sky" aria-hidden="true"></div>
+
+<section class="screen" id="wait"><noscript><h1>What to wear needs JavaScript.</h1></noscript></section>
+
+<section class="screen" id="gate" hidden>
+  <div><h1>What should you wear today?</h1><p id="lead"></p>
+    <form class="card" id="enter" novalidate>
+      <div class="field"><label for="email">Email</label><div><input id="email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></div></div>
+      <div class="field" id="codebox" hidden><label for="recovery">Recovery code</label><div><input id="recovery" name="recovery" autocomplete="off" autocapitalize="characters" spellcheck="false"></div><small>You got it when you made the account.</small></div>
+      <div class="field"><label for="password" id="passname">Password</label><div><input id="password" name="password" type="password" required><button class="link" type="button" id="peek" aria-controls="password">Show</button></div><small id="passhelp">At least 8 characters.</small></div>
+      <p class="error" id="wrong" role="alert" hidden></p><button class="big" id="go"></button>
+    </form><div class="under"><button class="link" type="button" id="swap"></button><button class="link" type="button" id="forgot">Forgot your password?</button></div></div>
+  <div class="rails" id="shop" aria-hidden="true"></div>
+</section>
+
+<section class="screen" id="code" hidden><h1>Keep this code.</h1><p>It is the only way back into your account if you forget your password.</p><strong id="secret"></strong><div class="row" style="margin:0"><button class="big" type="button" id="kept">I saved it</button><button class="pill" type="button" id="copy" style="margin-top:20px">Copy the code</button></div></section>
+
+<section class="screen" id="setup" hidden><div><div id="bar" role="progressbar" aria-label="Kinds chosen" aria-valuemin="0"><i></i></div><h1 id="step" tabindex="-1"></h1><p id="count"></p></div><div id="pickers"></div><nav><button class="link" type="button" id="back">Back</button><button class="link" type="button" id="rest">Choose the rest for me</button></nav></section>
+
+<section class="screen" id="home" hidden>
+  <header><form id="search" role="search"><input id="town" role="combobox" aria-label="City, province or country" aria-expanded="false" aria-controls="list" aria-autocomplete="list" placeholder="City, province or country" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button id="here" type="button" aria-label="Use my current location" title="Use my current location"></button><ul id="list" role="listbox" aria-label="Places" hidden></ul></form><button id="me" type="button" aria-label="Profile and clothes" title="Profile and clothes" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.3"/><path d="M3.8 20.5C4.3 16 7.600 14 12 14C16.4 14 19.7 16 20.2 20.5Z"/></svg></button></header>
+  <div id="now" aria-live="polite"><h1 id="say"></h1><p id="cond"></p><p id="note"></p><button class="big" id="here2" type="button"></button></div>
+  <main><div id="rails" style="display:contents"></div></main>
+  <div id="times" role="group" aria-label="Time of day"></div>
+  <p id="credit"></p>
+</section>
+
+<dialog id="profile" aria-labelledby="hello"><div class="top"><h2 id="hello">Profile</h2><button class="link" type="button" data-close>Done</button></div><p id="mail"></p>
+  <h3>Your clothes</h3><p style="margin:4px 24px 0;color:var(--soft)">Tap one to choose another design.</p><div id="mine"></div>
+  <h3>Temperature</h3><div class="row" id="units"><button class="pill" type="button" data-unit="C">Celsius</button><button class="pill" type="button" data-unit="F">Fahrenheit</button></div>
+  <h3>Account</h3><div class="row"><button class="pill" type="button" id="leave">Log out</button><button class="link" type="button" id="wipe" aria-expanded="false" aria-controls="erase">Delete account</button></div>
+  <form class="card" id="erase" hidden><p style="margin:0">This deletes your account and choices for good.</p><input type="text" name="username" autocomplete="username" id="who" hidden><div class="field"><label for="sure">Password</label><div><input id="sure" type="password" autocomplete="current-password" required></div></div><p class="error" id="kept2" role="alert" hidden></p><button class="pill">Delete my account</button></form>
+</dialog>
+<dialog id="pick" aria-labelledby="kind"><div class="top"><h2 id="kind"></h2><button class="link" type="button" data-close>Close</button></div><div id="options"></div></dialog>
+
+<script src="/clothes.js"></script><script src="/sky.js"></script><script src="/app.js"></script>
+</body></html>

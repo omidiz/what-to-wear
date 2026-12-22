@@ -1,20 +1,41 @@
 # What to wear
 
-A web page that draws today's outfit from the live weather in your place: one line of advice, the clothes on a rail, and a switch for the whole day, the morning, the afternoon and the evening.
+A web app that draws today's outfit from your own wardrobe and the live weather in your place.
 
-- Type a city, province or country and pick it from the list, or tap the location icon.
-- Tap a garment to change its design, or open the wardrobe: 15 kinds of garment with 4 designs each.
-- No account, no server, no build step. Host the folder on any static host with HTTPS.
-- It installs from the browser on iPhone, iPad, Android, Mac, Windows and Linux, and opens offline with the last forecast.
-- The chosen place, the chosen designs and the last forecast stay in the visitor's browser. What they type in the search goes to the place services, and the place, rounded to about 1 km, to the weather services.
+Live at https://what-to-wear.hosseinomidi-cv.workers.dev/
 
-`index.html` is the page and `clothes.js` has the drawings. The first design of each kind in `WARDROBE` is the one that hangs until the visitor chooses another.
+- Create an account, then choose one of 5 designs for each of 15 kinds of garment. The app dresses you in those.
+- Type a city, province or country, or tap the location icon. A switch shows the whole day, the morning, the afternoon and the evening.
+- The background is the weather: sun, moon, clouds, fog, rain, snow or lightning. Add `?sky=95` to the address to see the one for a [weather code](https://open-meteo.com/en/docs#weather_variable_documentation) (0, 2, 3, 45, 51, 63, 65, 75, 95).
+- The profile icon opens your clothes, the temperature unit, log out and account deletion.
 
-Services, all without a key:
+## How it is made
+
+| Part | Where |
+|---|---|
+| Hosting, HTTPS | Cloudflare Workers, on the `workers.dev` address |
+| Frontend | `public/`, plain HTML, CSS and JavaScript with no build step: `app.js`, `clothes.js` (drawings), `sky.js` (background) |
+| Backend | `src/worker.js`, under `/api/` |
+| Database | Cloudflare D1, tables in `migrations/` |
+| Old address | `index.html` and `sw.js` in the root send visitors of the GitHub Pages address to the new one |
+
+The browser turns the password into a key (PBKDF2, 600,000 rounds) and sends only the key. The server keeps a salted hash of it, made with the secret `PEPPER`. Sessions are HttpOnly cookies, kept as hashes. Repeated tries are limited. The database has the email, those hashes and the chosen designs. The place and the forecast stay in the browser.
+
+There is no email service, so addresses are not verified, and a forgotten password needs the recovery code shown at sign-up.
+
+## Work on it
+
+```bash
+npm install
+npm run dev
+npm test
+```
+
+`npm test` checks the API of the running copy on port 8787. To publish, with a Cloudflare login: `npm run deploy`. A new Cloudflare account also needs its own D1 database (put its id in `wrangler.jsonc`) and `npx wrangler secret put PEPPER`.
+
+## Services, all without a key
 
 - Weather: [Open-Meteo](https://open-meteo.com/), with [MET Norway](https://www.met.no/en) as the second source, both CC BY 4.0. Open-Meteo's free service is for non-commercial use.
-- Places: `places.json` in this repository has the countries, provinces and larger cities, and `places-alphabets.json` their names in other alphabets, both made from [Natural Earth](https://www.naturalearthdata.com/) (public domain). Open-Meteo adds the smaller towns. [BigDataCloud](https://www.bigdatacloud.com/) names the current location.
+- Places: `places.json` has the countries, provinces and larger cities, and `places-alphabets.json` their names in other alphabets, both made from [Natural Earth](https://www.naturalearthdata.com/) (public domain). Open-Meteo adds the smaller towns. [BigDataCloud](https://www.bigdatacloud.com/) names the current location.
 
-The typeface is [Nunito](https://github.com/googlefonts/nunito), under the SIL Open Font License (`nunito-license.txt`).
-
-Live at https://omidiz.github.io/what-to-wear/
+The typeface is [Nunito](https://github.com/googlefonts/nunito), under the SIL Open Font License.

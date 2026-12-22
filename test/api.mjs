@@ -1,0 +1,24 @@
+// Checks the API of a running copy: node test/api.mjs [address]. It makes one account and deletes it at the end.
+const BASE = process.argv[2] ?? "http://localhost:8787", mail = `test-${Date.now()}@example.com`, K = c => c.repeat(64); let bad = 0, n = 0;
+const call = async (method, path, data, cookie, more = {}) => { const r = await fetch(BASE + path, { method, headers: { ...(data ? { "content-type": "application/json" } : {}), origin: BASE, ...(cookie ? { cookie } : {}), ...more }, body: data ? JSON.stringify(data) : undefined }); return { s: r.status, d: await r.json().catch(() => null), c: r.headers.get("set-cookie") }; };
+const is = (what, got, want) => { n++; if (JSON.stringify(got) !== JSON.stringify(want)) { bad++; console.log("FAIL", what, "got", JSON.stringify(got), "want", JSON.stringify(want)); } };
+const jar = r => r.c?.split(";")[0];
+is("no session", (await call("GET", "/api/me")).s, 401);
+is("bad email", (await call("POST", "/api/signup", { email: "x", key: K("a") })).s, 400);
+is("a password in place of a key", (await call("POST", "/api/signup", { email: mail, key: "hello" })).s, 400);
+is("another site", (await call("POST", "/api/signup", { email: mail, key: K("a") }, null, { origin: "https://evil.example" })).s, 403);
+const up = await call("POST", "/api/signup", { email: " " + mail.toUpperCase(), key: K("a") }), a = jar(up);
+is("sign up", [up.s, up.d?.email, /^([A-Z0-9]{4}-){3}[A-Z0-9]{4}$/.test(up.d?.recovery)], [201, mail, true]); is("cookie", /HttpOnly/.test(up.c) && /Secure/.test(up.c) && /SameSite=Lax/.test(up.c), true);
+is("same email again", (await call("POST", "/api/signup", { email: mail, key: K("b") })).s, 409);
+is("choose", (await call("PUT", "/api/choices", { coat: "puffer", tee: "tank" }, a)).s, 200); is("choose again", (await call("PUT", "/api/choices", { coat: "parka" }, a)).s, 200);
+is("unknown kind", (await call("PUT", "/api/choices", { sock: "red" }, a)).s, 400); is("bad design", (await call("PUT", "/api/choices", { coat: "<b>" }, a)).s, 400); is("choose with no session", (await call("PUT", "/api/choices", { coat: "parka" })).s, 401);
+is("me", (await call("GET", "/api/me", null, a)).d, { email: mail, choices: { coat: "parka", tee: "tank" } });
+is("wrong password", (await call("POST", "/api/login", { email: mail, key: K("b") })).s, 401); const inn = await call("POST", "/api/login", { email: mail, key: K("a") }), b = jar(inn); is("log in", [inn.s, inn.d?.choices?.coat], [200, "parka"]);
+is("log out", (await call("POST", "/api/logout", {}, b)).s, 200); is("after log out", (await call("GET", "/api/me", null, b)).s, 401); is("the other session stays", (await call("GET", "/api/me", null, a)).s, 200);
+is("wrong code", (await call("POST", "/api/recover", { email: mail, key: K("c"), recovery: "AAAA-AAAA-AAAA-AAAA" })).s, 401);
+const re = await call("POST", "/api/recover", { email: mail, key: K("c"), recovery: up.d.recovery.toLowerCase().replaceAll("-", " ") }), c = jar(re); is("recover", [re.s, re.d?.choices?.coat, re.d?.recovery !== up.d.recovery], [200, "parka", true]);
+is("older sessions end", (await call("GET", "/api/me", null, a)).s, 401); is("old password", (await call("POST", "/api/login", { email: mail, key: K("a") })).s, 401); is("used code", (await call("POST", "/api/recover", { email: mail, key: K("d"), recovery: up.d.recovery })).s, 401);
+is("delete, wrong password", (await call("DELETE", "/api/me", { key: K("a") }, c)).s, 401); is("delete", (await call("DELETE", "/api/me", { key: K("c") }, c)).s, 200); is("deleted", (await call("POST", "/api/login", { email: mail, key: K("c") })).s, 401);
+let s; for (let i = 0; i < 31 && s !== 429; i++) s = (await call("POST", "/api/login", { email: "limit-" + mail, key: K("a") })).s; is("too many tries", s, 429);
+is("unknown path", (await call("GET", "/api/none")).s, 404);
+console.log(bad ? `${bad} of ${n} failed` : `all ${n} passed`); process.exit(bad ? 1 : 0);
