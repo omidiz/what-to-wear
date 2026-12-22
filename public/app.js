@@ -94,19 +94,20 @@ $("times").onclick = e => { const b = e.target.closest("[data-view]"); if (!b) r
 const get = async (url, signal) => { const r = await fetch(url, { signal }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
 const isSnow = c => (c >= 71 && c <= 77) || c === 85 || c === 86;
 async function openMeteo(p) {
-  const d = await get(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat.toFixed(2)}&longitude=${p.lon.toFixed(2)}&current=temperature_2m,apparent_temperature,weather_code&hourly=apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,uv_index&forecast_days=3&timezone=auto&timeformat=unixtime`), q = d.hourly, c = d.current;
+  const d = await get(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat.toFixed(2)}&longitude=${p.lon.toFixed(2)}&current=temperature_2m,apparent_temperature,weather_code&hourly=apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,uv_index&forecast_days=3&timezone=auto&timeformat=unixtime`, AbortSignal.timeout(7000)), q = d.hourly, c = d.current;
   // Rain and its chance are given for the hour before each time: read them at i + 1.
   return { off: d.utc_offset_seconds, now: { t: c.temperature_2m, f: c.apparent_temperature, c: c.weather_code },
     hours: q.time.map((s, i) => { const wet = (q.precipitation_probability[i + 1] ?? 0) >= 50 || (q.precipitation[i + 1] ?? 0) >= 0.3, snow = isSnow(q.weather_code[i]); return { at: s * 1000, f: q.apparent_temperature[i], c: q.weather_code[i], r: wet && !snow, s: snow, u: q.uv_index[i] ?? 0, v: q.wind_speed_10m[i] ?? 0 }; }) };
 }
 async function metNorway(p) {   // the second source. How warm it feels is worked out from the air, its damp and the wind
-  const d = await get(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${p.lat.toFixed(2)}&lon=${p.lon.toFixed(2)}`), now = Date.now();
+  const d = await get(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${p.lat.toFixed(2)}&lon=${p.lon.toFixed(2)}`, AbortSignal.timeout(7000)), now = Date.now();
   const code = s => /thunder/.test(s) ? 95 : /snow/.test(s) ? (/light/.test(s) ? 71 : /heavy/.test(s) ? 75 : 73) : /sleet/.test(s) ? 67 : /rain/.test(s) ? (/light/.test(s) ? 61 : /heavy/.test(s) ? 65 : 63) : /fog/.test(s) ? 45 : /partly/.test(s) ? 2 : /fair/.test(s) ? 1 : /clear/.test(s) ? 0 : 3;
   const all = d.properties.timeseries.map(x => { const a = x.data.instant.details, t = a.air_temperature, v = a.wind_speed ?? 0, n = x.data.next_1_hours ?? x.data.next_6_hours, c = code(n?.summary?.symbol_code ?? ""), damp = (a.relative_humidity ?? 60) / 100 * 6.105 * Math.exp(17.27 * t / (237.7 + t));
     return { at: Date.parse(x.time), t, f: t + 0.33 * damp - 0.7 * v - 4, c, r: (n?.details?.precipitation_amount ?? 0) >= 0.3 && !isSnow(c), s: isSnow(c), u: 0, v: v * 3.6 }; });
   const zone = p.zone ?? (p.here ? Intl.DateTimeFormat().resolvedOptions().timeZone : null), off = zone ? Math.round((Date.parse(new Date(now).toLocaleString("en-US", { timeZone: zone }) + " UTC") - now) / 60000) * 60 : Math.round(p.lon / 15) * 3600;
   return { off, now: all.filter(x => x.at <= now).at(-1) ?? all[0], hours: all };
 }
+// A source that does not answer in 7 seconds counts as failed, so the second one gets its turn.
 async function load() {
   const p = S.place; if (!p) return draw();
   try { let w; try { w = await openMeteo(p); } catch { w = await metNorway(p); } if (S.place !== p) return;   // another place was chosen meanwhile
