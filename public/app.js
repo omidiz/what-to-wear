@@ -88,7 +88,7 @@ function draw(note) {
     $("times").innerHTML = all.map(x => `<button type="button" aria-pressed="${x === v}" data-view="${x.name}"><b>${x.name}</b>${range(x.hours)}</button>`).join(""); for (const [i, b] of [...$("times").children].entries()) b.setAttribute("aria-label", `${all[i].name}, feels like ${range(all[i].hours)}`); }
   else $("say").textContent = p ? (note ? "No outfit yet" : "Finding your outfit") : "What should you wear today?";
   const items = dress(v ? v.items : ["coat", "sweater", "jeans", "boots", "umbrella", "scarf"].map(key => ({ key })));
-  hang(items, H - $("now").offsetTop - $("now").offsetHeight - $("times").offsetHeight - Math.min(44, $("credit").offsetHeight) - 50); $("rails").style.opacity = v || !p ? 1 : .4;
+  hang(items, H - $("now").offsetTop - $("now").offsetHeight - $("times").offsetHeight - 50); $("rails").style.opacity = v || !p ? 1 : .4;
 }
 $("times").onclick = e => { const b = e.target.closest("[data-view]"); if (!b) return; view = b.dataset.view; draw(); $("times").querySelector("[aria-pressed=true]").focus({ preventScroll: true }); };
 

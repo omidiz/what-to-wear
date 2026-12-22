@@ -34,7 +34,6 @@
   <div id="now" aria-live="polite"><h1 id="say"></h1><p id="cond"></p><p id="note"></p><button class="big" id="here2" type="button"></button></div>
   <main><div id="rails" style="display:contents"></div></main>
   <div id="times" role="group" aria-label="Time of day"></div>
-  <p id="credit"></p>
 </section>
 
 <dialog id="profile" aria-labelledby="hello"><div class="top"><h2 id="hello">Profile</h2><button class="link" type="button" data-close>Done</button></div><p id="mail"></p>
@@ -42,6 +41,7 @@
   <h3>Your clothes</h3><p style="margin:4px 24px 0;color:var(--soft)">Tap one to choose another design.</p><div id="mine"></div>
   <h3>Account</h3><form id="rename" novalidate><div class="field"><label for="newname">Name</label><div><input id="newname" name="name" autocomplete="name" maxlength="40" spellcheck="false"><button class="link">Save</button></div><small id="renamed" role="status"></small></div></form><div class="row"><button class="pill" type="button" id="leave">Log out</button><button class="link" type="button" id="wipe" aria-expanded="false" aria-controls="erase">Delete account</button></div>
   <form class="card" id="erase" hidden><p style="margin:0">This deletes your account and choices for good.</p><input type="text" name="username" autocomplete="username" id="who" hidden><div class="field"><label for="sure">Password</label><div><input id="sure" type="password" autocomplete="current-password" required></div></div><p class="error" id="kept2" role="alert" hidden></p><button class="pill">Delete my account</button></form>
+  <h3>Weather and places</h3><p id="credit"></p>
 </dialog>
 <dialog id="pick" aria-labelledby="kind"><div class="top"><h2 id="kind"></h2><button class="link" type="button" data-close>Close</button></div><div id="options"></div></dialog>
 

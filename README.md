@@ -7,7 +7,7 @@ Live at https://what-to-wear.hosseinomidi-cv.workers.dev/
 - Create an account with your name, choose the women's or the men's wardrobe, then one of 5 designs for each of 15 kinds of garment. The app dresses you in those. Both wardrobes keep their choices.
 - Type a city, province or country, or tap the location icon. A switch shows the whole day, the morning, the afternoon and the evening.
 - The background is the weather: sun, moon, clouds, fog, rain, snow or lightning. Add `?sky=95` to the address to see the one for a [weather code](https://open-meteo.com/en/docs#weather_variable_documentation) (0, 2, 3, 45, 51, 63, 65, 75, 95).
-- °C °F at the top changes the temperature unit. The profile icon opens your wardrobe, your clothes, your name, log out and account deletion.
+- °C °F at the top changes the temperature unit. The profile icon opens your wardrobe, your clothes, your name, log out, account deletion and the credits of the weather and place services.
 
 ## How it is made
 
