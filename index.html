@@ -3,105 +3,76 @@
 <meta name="description" content="What to wear today, drawn from the live weather in your place: the clothes to put on, and outfits for the morning, afternoon and evening.">
 <meta name="theme-color" content="#0B4A4F"><meta property="og:title" content="What to wear"><meta property="og:description" content="Today's outfit, drawn from the weather where you are."><meta property="og:image" content="https://omidiz.github.io/what-to-wear/icon-512.png">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="What to wear">
+<link rel="preload" href="nunito.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-:root{color-scheme:dark;--ground:#0B4A4F;--deep:#083B40;--ink:#FFF6E3;--soft:#C3DDD6;--sun:#FFD271}
-@media(prefers-color-scheme:dark){:root{--ground:#07363A;--deep:#052A2E}}
+@font-face{font-family:Nunito;src:url(nunito.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+:root{color-scheme:dark;--ground:#0B4A4F;--lift:#175A5F;--ink:#FFF6E3;--soft:#BBD8D1;--sun:#FFD271;--gap:clamp(20px,4vw,56px)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0;min-height:100dvh;display:flex;flex-direction:column;background:var(--ground);color:var(--ink);font:16px/1.35 ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif;overflow-x:hidden}
-header{display:flex;gap:12px;align-items:center;padding:max(16px,env(safe-area-inset-top)) 24px 0;position:relative;z-index:2}
-#search{position:relative;flex:1;max-width:520px;display:flex;background:var(--ink);border-radius:16px;color:#123638}
-button,input{font:inherit;color:inherit;border:0;background:none}button{cursor:pointer}
-#town{flex:1;padding:0 4px 0 18px;height:52px;border-radius:16px}#town:focus{outline:none}#town::placeholder{color:#4D6B6A}
-#search:focus-within{outline:3px solid var(--sun);outline-offset:2px}
-#here{flex:0 0 52px;height:52px;display:grid;place-items:center;border-radius:16px;color:#0B5A60}#here:hover{background:#E9DCBF}#here svg{width:26px;height:26px}#here.busy svg{animation:spin 1.2s linear infinite}
+html{background:var(--ground)}
+body{margin:0;min-height:100dvh;display:flex;flex-direction:column;background:var(--ground);color:var(--ink);font:500 17px/1.4 Nunito,ui-rounded,system-ui,sans-serif;overflow-x:hidden}
+button,input{font:inherit;color:inherit;border:0;background:none;padding:0}button{cursor:pointer}a{color:inherit}
+header{display:flex;gap:8px clamp(14px,2.4vw,30px);align-items:center;padding:max(18px,env(safe-area-inset-top)) var(--gap) 0;position:relative;z-index:3}
+#search{position:relative;flex:1;max-width:420px;display:flex;background:var(--lift);border-radius:26px}
+#town{flex:1;padding:0 4px 0 22px;height:52px;border-radius:26px;text-overflow:ellipsis}#town:focus{outline:none}#town::placeholder{color:var(--soft);opacity:1}
+#search:focus-within{outline:2.5px solid var(--sun)}
+#here{flex:0 0 52px;height:52px;display:grid;place-items:center;border-radius:26px;color:var(--sun)}#here:hover{color:var(--ink)}#here svg{width:24px;height:24px}#here.busy svg{animation:spin 1.2s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
-#list{position:absolute;top:58px;left:0;right:0;margin:0;padding:6px;list-style:none;background:var(--ink);border-radius:16px;box-shadow:0 12px 30px #0006}
-#list li{padding:9px 12px;border-radius:11px;cursor:pointer}#list li[aria-selected=true],#list li:hover{background:#F2D9A0}#list b{display:block}#list span{font-size:14px;color:#46605F}#list .none{cursor:default;background:none}
-#unit{height:44px;min-width:64px;border-radius:14px;color:var(--soft)}#unit b{color:var(--ink)}
-#now{padding:24px 24px 8px;max-width:900px}
-h1{font-size:clamp(26px,4.4vw,42px);line-height:1.12;margin:4px 0 6px;text-wrap:balance}#now p{margin:0;color:var(--soft)}#cond{font-size:18px}#cond b{color:var(--ink)}#note{margin-top:6px!important}
-.big{font-weight:650;background:var(--sun);color:#3B2600;border-radius:14px;min-height:50px;padding:0 20px;margin-top:14px;display:inline-flex;gap:10px;align-items:center}.big svg{width:22px;height:22px}
-.rail{position:relative;display:flex;margin-top:14px}
-.rail::before{content:"";position:absolute;left:0;right:0;top:calc(var(--h)*.044 - var(--b)/2);height:var(--b);background:linear-gradient(#F0CB86 45%,#C98A4B 45%)}
-.item{position:relative;flex:1;text-align:center;line-height:1.25}
-.item svg{display:block;margin:0 auto 4px;height:var(--h);width:calc(var(--h)*100/124);overflow:visible;transform-origin:52% 4%}
-.item:hover svg{animation:sway 1.4s ease-in-out}
-@keyframes sway{20%{transform:rotate(3deg)}50%{transform:rotate(-2.4deg)}80%{transform:rotate(1deg)}}
-.item b{display:block;font-size:17px}.item span{color:var(--soft);font-size:15px}.item.on span{color:var(--sun)}
-#hours{display:flex;padding:22px 20px 24px;text-align:center}#hours div{flex:1;color:var(--soft);font-size:14px}#hours b{display:block;color:var(--ink);font-size:17px}
-#day{background:var(--deep);padding:22px 0 28px;flex:1}#day h2{margin:0 24px 2px;font-size:24px}#parts{display:grid;grid-template-columns:repeat(3,1fr)}
-.part{padding-top:12px}.part h3{margin:0 24px;font-size:19px}.part p{margin:2px 24px 0;color:var(--soft)}.part .item b{font-size:14px;font-weight:600}.part .rail{padding:0 10px}
-@media(max-width:860px){#parts{grid-template-columns:1fr;gap:16px}}
-#credit{margin:auto 0 0;padding:14px 24px max(16px,env(safe-area-inset-bottom));color:var(--soft);font-size:13px;background:var(--deep)}#credit a{color:inherit}
-:focus-visible{outline:3px solid var(--sun);outline-offset:3px;border-radius:6px}
-@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+#list{position:absolute;top:60px;left:0;right:0;margin:0;padding:8px;list-style:none;background:var(--ink);color:#123638;border-radius:22px;box-shadow:0 16px 40px #0007}
+#list li{padding:8px 14px;border-radius:15px;cursor:pointer;line-height:1.3}#list li[aria-selected=true],#list li:hover{background:#F6DFAE}#list b{display:block;font-weight:750}#list span{font-size:14.5px;color:#46605F}#list .none{cursor:default;background:none}
+.link{border-radius:10px;font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;white-space:nowrap}.link:hover{color:var(--sun)}#unit{gap:9px;color:var(--soft);font-weight:600}#unit b{color:var(--ink);font-weight:800}header a.link{margin-left:auto}
+#now{padding:clamp(22px,5vh,54px) var(--gap) 0;position:relative;z-index:1}
+h1{font-weight:850;font-size:clamp(36px,6.2vw,76px);line-height:1.02;letter-spacing:-.022em;margin:0;text-wrap:balance;max-width:14em}
+#now p{margin:12px 0 0;color:var(--soft);font-size:clamp(17px,1.6vw,21px);max-width:38em}#now p b{color:var(--ink);font-weight:800}
+.big{font-weight:800;background:var(--sun);color:#3B2600;border-radius:28px;min-height:56px;padding:0 26px;margin-top:20px;display:inline-flex;gap:11px;align-items:center}.big svg{width:22px;height:22px}.big:hover{background:var(--ink)}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:22px 0 14px;position:relative;z-index:1}
+.rail{position:relative;display:flex;justify-content:center;padding:0 calc(var(--gap)*.5)}
+.rail::before{content:"";position:absolute;left:0;right:0;top:calc(var(--h)*.044 - var(--b)/2);height:var(--b);background:#D99A58}
+.item{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;max-width:calc(var(--h)*1.02);text-align:center;line-height:1.25;border-radius:20px;-webkit-tap-highlight-color:transparent}
+.item svg{display:block;margin:0 0 6px;flex:none;height:var(--h);width:calc(var(--h)*100/124);max-width:100%;overflow:visible;transform-origin:52% 4%}
+.item b{display:block;font-weight:750;font-size:var(--t,17px)}.item span{color:var(--soft);font-size:15px;display:block}
+.item.fresh svg{animation:hang .9s calc(var(--i)*55ms) cubic-bezier(.2,.8,.3,1) both}
+@keyframes hang{0%{transform:translateX(70px) rotate(-13deg);opacity:0}45%{transform:none;transform:rotate(7deg);opacity:1}70%{transform:rotate(-3deg)}88%{transform:rotate(1.2deg)}100%{transform:none}}
+@media(hover:hover){.item:hover svg{animation:sway 1.2s ease-in-out}.item:hover b{color:var(--sun)}}
+@keyframes sway{20%{transform:rotate(4deg)}50%{transform:rotate(-3deg)}80%{transform:rotate(1.2deg)}}
+#hint{text-align:center;color:var(--soft);font-size:15.5px;margin:0 var(--gap)}
+#times{position:sticky;bottom:max(12px,env(safe-area-inset-bottom));z-index:2;display:flex;align-self:center;width:min(660px,100% - 24px);margin:4px 12px 14px;padding:5px;background:var(--lift);border-radius:32px;box-shadow:0 6px 22px #0004}
+#times button{flex:1;padding:8px 6px;border-radius:27px;line-height:1.2;color:var(--soft);font-size:14.5px}#times b{display:block;color:var(--ink);font-weight:750;font-size:15.5px}
+#times button[aria-pressed=true]{background:var(--ink);color:#3F5C5B}#times button[aria-pressed=true] b{color:#123638}
+#credit{margin:0;padding:0 var(--gap) max(18px,env(safe-area-inset-bottom));color:var(--soft);font-size:13px;text-align:center;position:relative;z-index:1}
+#sky{position:fixed;inset:0;pointer-events:none;overflow:hidden}#sky i{position:absolute;top:-8%;left:var(--x)}
+#sky.rain i{width:2px;height:26px;border-radius:2px;background:#8CC7D6;opacity:.34;animation:fall var(--s) var(--d) linear infinite}
+#sky.snow i{width:7px;height:7px;border-radius:50%;background:#fff;opacity:.42;animation:fall calc(var(--s)*8) calc(var(--d)*8) linear infinite}
+@keyframes fall{to{transform:translateY(118vh)}}
+#sky.sun::before{content:"";position:absolute;width:min(74vh,96vw);aspect-ratio:1;border-radius:50%;background:#11535A;right:-6vh;top:-14vh;animation:rise 1.4s cubic-bezier(.2,.8,.3,1)}
+@keyframes rise{from{transform:translateY(14vh);opacity:0}}
+dialog{border:0;padding:0;color:var(--ink);background:var(--ground)}dialog::backdrop{background:#04262ACC}
+dialog h2{font-weight:850;letter-spacing:-.015em;margin:0}
+#pick{width:min(980px,100%);max-width:none;margin:auto auto 0;border-radius:32px 32px 0 0;padding:24px 0 max(22px,env(safe-area-inset-bottom));max-height:94dvh;overflow:auto}
+#pick[open]{animation:up .35s cubic-bezier(.2,.8,.3,1)}@keyframes up{from{transform:translateY(60px);opacity:0}}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:0 24px 14px}.top h2{font-size:28px}
+#options{display:grid;gap:14px}
+@media(min-width:760px){#pick{margin:auto;border-radius:32px}}
+#wardrobe{width:100%;height:100%;max-width:none;max-height:none;margin:0;overflow:auto}
+#wardrobe .top{position:sticky;top:0;z-index:2;background:var(--ground);padding:max(16px,env(safe-area-inset-top)) var(--gap) 12px}#wardrobe .top h2{font-size:clamp(30px,4vw,48px)}
+#wardrobe>p{margin:0 var(--gap) 14px;color:var(--soft);max-width:40em}
+#kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:34px 0;padding-bottom:50px}#kinds h3{margin:0 var(--gap) 12px;font-size:21px;font-weight:800}
+.choice b{display:inline-block;padding:3px 11px;border-radius:16px}.choice[aria-pressed=true] b{background:var(--sun);color:#3B2600!important}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+@media(max-width:560px){header{flex-wrap:wrap}#search{flex:1 0 100%}header a.link{margin-left:2px}#unit{margin-left:auto}#now{padding-top:14px}.item span{font-size:14px}}
+@media(max-height:560px){#times{position:relative;bottom:0}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important}#sky i{display:none}}
 </style></head><body>
-<header><form id="search" role="search"><input id="town" role="combobox" aria-label="City, province or country" aria-expanded="false" aria-controls="list" aria-autocomplete="list" placeholder="City, province or country" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button id="here" type="button" aria-label="Use my current location" title="Use my current location"></button><ul id="list" role="listbox" aria-label="Places" hidden></ul></form><button id="unit" type="button" aria-label="Switch between Celsius and Fahrenheit"></button></header>
-<section id="now" aria-live="polite"><p id="where"></p><h1 id="say"></h1><p id="cond"></p><p id="note"></p><button class="big" id="here2" type="button"></button></section>
-<main id="rails"></main><div id="hours"></div>
-<section id="day" hidden><h2>Through the day</h2><div id="parts"></div></section>
+<div id="sky" aria-hidden="true"></div>
+<header><form id="search" role="search"><input id="town" role="combobox" aria-label="City, province or country" aria-expanded="false" aria-controls="list" aria-autocomplete="list" placeholder="City, province or country" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button id="here" type="button" aria-label="Use my current location" title="Use my current location"></button><ul id="list" role="listbox" aria-label="Places" hidden></ul></form><a class="link" href="#wardrobe">Wardrobe</a><button class="link" id="unit" type="button"></button></header>
+<section id="now" aria-live="polite"><h1 id="say"></h1><p id="cond"></p><p id="note"></p><button class="big" id="here2" type="button"></button></section>
+<main><div id="rails" style="display:contents"></div><p id="hint">Tap a garment to change its design.</p></main>
+<div id="times" role="group" aria-label="Time of day"></div>
 <p id="credit"></p>
+<dialog id="pick" aria-labelledby="kind"><div class="top"><h2 id="kind"></h2><button class="link" type="button" data-close>Close</button></div><div id="options"></div></dialog>
+<dialog id="wardrobe" aria-labelledby="all"><div class="top"><h2 id="all">Wardrobe</h2><button class="link" type="button" data-close>Done</button></div><p>Choose one design of each kind. Your choices hang on the rail when the weather calls for them.</p><div id="kinds"></div></dialog>
+<script src="clothes.js"></script>
 <script>
-// THE CLOTHES. Each hangs in a box of 100 x 124, the rail at y 5. A layer is [paint, path]: "#fill", "#line width", or "#line width d" for stitches. "=" before a path adds its mirror image.
-const HANGER = [["#E4D6BC 2.4", "M50 18L50 13C50 10 55 10 55 5.5C55 0.5 46 0 45 4.5"], ["#C98A4B", "M50 15C55 15 58 19 62 21L80 29C84 32 82 35 78 34L50 27L22 34C18 35 16 32 20 29L38 21C42 19 45 15 50 15Z"]];
-const CLIPS = [["#E4D6BC 2.4", "M50 20L50 13C50 10 55 10 55 5.5C55 0.5 46 0 45 4.5"], ["#C98A4B 4.4", "M22 21L78 21"], ["#F3C46B", "=M27 18L35 18L36 29L26 29Z"]];
-const ART = {
-  coat: [...HANGER,
-    ["#7E231F", "M35 25C42 18 58 18 65 25L50 46Z"], ["#B8372D", "=M28 30C19 34 14 46 11 64L7 90C7 95 18 97 20 92L31 62Z"], ["#F6E7C8", "=M6 88C10 92 16 93 21 90L20 97C15 101 8 100 5 96Z"],
-    ["#E2503F", "M37 25C30 27 26 30 24 34L26 62L19 113C30 120 70 120 81 113L74 62L76 34C74 30 70 27 63 25L50 45Z"], ["#C73F32", "M63 25C70 27 74 30 76 34L74 62L81 113C74 117 66 118 58 118C66 92 68 60 63 25Z"],
-    ["#F08A72 1.3", "M24 58L71 60M22 88L68 90M37 40L33 117M43 46L42 118"], ["#9E2C24 1.6", "M50 45L50 118"], ["#A9322A", "=M27 78L43 80L42 98L25 96Z"], ["#F6E7C8 1.2 d", "=M28 84L42 86"],
-    ["#F6E7C8", "=M39 19C32 20 27 27 30 33C30 38 36 39 38 43C43 44 45 49 50 49L50 42C46 40 42 32 41 22Z"], ["#D9C29A 1.2", "=M34 25C32 28 33 31 35 33M39 36C40 39 42 41 45 42"],
-    ["#F6E7C8 1.8", "M40 58L60 58M40 71L60 71M40 104L60 104M45 85L55 85"], ["#7A4A22 4.6", "M46 58L54 58M46 71L54 71M46 85L54 85M46 104L54 104"]],
-  sweater: [...HANGER,
-    ["#8C5510", "M37 24C43 19 57 19 63 24L50 34Z"], ["#D18C26", "=M29 30C20 34 15 46 12 63L8 88L20 91L31 62Z"], ["#B0701A", "=M8 86L21 89L19 99L6 96Z"], ["#F3BE62 1.1", "=M10 88L9 96M14 89L13 97M18 90L16 98"],
-    ["#F0AC42", "M37 24C31 26 27 28 25 33L27 100C40 104 60 104 73 100L75 33C73 28 69 26 63 24C58 34 42 34 37 24Z"], ["#D99530", "M66 25C70 27 74 29 75 33L73 100C69 101 65 102 61 102C67 80 69 50 66 25Z"],
-    ["#B0701A", "M27 98C40 102 60 102 73 98L73 109C60 113 40 113 27 109Z"], ["#F3BE62 1.1", "M32 101L32 109M37 102L37 110M42 103L42 111M47 103L47 111M52 103L52 111M57 103L57 111M62 102L62 110M67 101L67 109"],
-    ["#0E6A6C", "M26 45C40 49 60 49 74 45L74 60C60 64 40 64 26 60Z"], ["#FFF1D6 2", "M27 56L31 50L35 57L39 51L43 58L47 52L51 58L55 52L59 58L63 51L67 57L71 50L74 55"], ["#E2503F 3.4", "M31 41L31 41.1M39 43L39 43.1M47 44L47 44.1M55 44L55 44.1M63 43L63 43.1M70 41L70 41.1M31 65L31 65.1M39 67L39 67.1M47 68L47 68.1M55 68L55 68.1M63 67L63 67.1M70 65L70 65.1"],
-    ["#C27E1E 1.3", "M34 77L37 80L40 77M46 83L49 86L52 83M58 77L61 80L64 77M34 89L37 92L40 89M58 89L61 92L64 89"], ["#B0701A", "M36 25C41 37 59 37 64 25L60 21C56 30 44 30 40 21Z"], ["#F3BE62 1.1", "M41 26L39 30M46 29L45 33M54 29L55 33M59 26L61 30"]],
-  jacket: [...HANGER,
-    ["#F6E7C8", "M36 24C42 18 58 18 64 24L50 44Z"], ["#4B7FC4", "=M28 30C19 34 14 46 11 62L8 86L20 89L31 60Z"], ["#345F9C", "=M8 84L21 87L19 95L6 92Z"], ["#F7B65A 3", "=M13 90L13 90.1"],
-    ["#6B9EDF", "M37 24C31 26 27 28 25 33L27 92C35 95 65 95 73 92L75 33C73 28 69 26 63 24L50 44Z"], ["#4B7FC4", "M64 25C70 27 74 29 75 33L73 92C68 94 60 94.5 54 94.5C64 76 67 50 64 25Z"], ["#345F9C", "M26 90C40 94 60 94 74 90L74 100C60 104 40 104 26 100Z"],
-    ["#F7B65A 1.2 d", "=M27 44C33 47 40 47 47 46M36 60L39 90M27 93C35 96 42 97 48 97"], ["#4B7FC4", "=M31 47L44 48L44 62L37.5 66L31 61Z"], ["#345F9C", "=M30 46L45 47L44 53L37.5 57L31 52Z"], ["#345F9C 1.4", "M50 44L50 101"],
-    ["#8DB8EE", "=M38 20C32 22 29 28 31 34L43 42L50 45L42 24Z"], ["#345F9C 1.1", "=M31 34L43 42L50 45"], ["#F7B65A 3.6", "M53.5 52L53.5 52.1M53.5 64L53.5 64.1M53.5 76L53.5 76.1M53.5 87L53.5 87.1M53.5 97L53.5 97.1M37.5 53L37.5 53.1M62.5 53L62.5 53.1"], ["#E2503F", "M29 72C29 68 34 68 34.5 71.5C35 68 40 68 40 72C40 76 36 78 34.5 80C33 78 29 76 29 72Z"]],
-  raincoat: [...HANGER,
-    ["#E2A21A", "M31 30C27 14 40 10 50 10C60 10 73 14 69 30L50 47Z"], ["#2F6FA8", "M36 29C34 18 42 15 50 15C58 15 66 18 64 29L50 45Z"], ["#FFF1D6 1.5", "M37 23L63 23M37 28L63 28M42 34L58 34M46 39L54 39"], ["#EDB022", "=M28 31C19 35 14 48 10 66L5 92L19 96L31 64Z"], ["#FFF1D6 2.2", "=M7 84L20 88"],
-    ["#FFD044", "M36 28C30 28 26 31 24 35L26 62L16 112C30 119 70 119 84 112L74 62L76 35C74 31 70 28 64 28L50 45Z"], ["#EDB022", "M64 28C70 28 74 31 76 35L74 62L84 112C77 116 68 117 58 117.5C67 92 69 58 64 28Z"], ["#FFF1D6 2.6", "M18 103C32 110 68 110 82 103"],
-    ["#C98A14 1.5", "M50 45L50 117"], ["#FFE48A", "=M26 78L42 81L41 86L25 83Z"], ["#C98A14 1.2", "=M25 83L41 86M25 84L23 97L39 100L41 86"], ["#2F6FA8 5", "M54.5 54L54.5 54.1M54.5 68L54.5 68.1M54.5 82L54.5 82.1M54.5 96L54.5 96.1"], ["#FFE48A 2.4", "M31 38L32 60"]],
-  longtee: [...HANGER,
-    ["#CDB48A", "M36 25C43 20 57 20 64 25L50 34Z"], ["#EBD8B2", "=M28 30C20 34 15 46 12 63L8 92L19 94L31 62Z"], ["#D9483B 3.4", "=M19 42L30 47M16 50L30 56M14 58L29 65M12.5 67L26 72M11 76L23.5 80M9.5 85L21.5 88"], ["#FFF3DA", "M36 25C31 26 27 28 25 33L27 106C40 110 60 110 73 106L75 33C73 28 69 26 64 25C58 35 42 35 36 25Z"],
-    ["#D9483B 3.6", "M25.5 44C40 48 60 48 74.5 44M26 54C40 58 60 58 74.5 54M26 64C40 68 60 68 74 64M26.5 74C40 78 60 78 74 74M27 84C40 88 60 88 73.5 84M27 94C40 98 60 98 73.5 94"], ["#7A4A22 1", "M27 102C40 106 60 106 73 102"], ["#D9483B", "M35 25C41 38 59 38 65 25L62 23C57 33 43 33 38 23Z"],
-    ["#2F6FA8", "M57 48L69 47L68 60L63 63L58 61Z"], ["#FFF3DA 1.4", "M63 50L63 59M60 53L66 53M59.5 56C60 60 66 60 66.5 56"]],
-  tee: [...HANGER,
-    ["#C9523A", "M36 25C43 20 57 20 64 25L50 34Z"], ["#EE7657", "=M29 28C20 31 13 42 8 54L22 63L31 50Z"], ["#FFF1D6 2", "=M10 51L24 59.5"], ["#FF9477", "M36 25C31 26 27 28 25 32L28 106C40 110 60 110 72 106L75 32C73 28 69 26 64 25C58 35 42 35 36 25Z"], ["#EE7657", "M66 26C70 27 74 29 75 32L72 106C68 107.5 64 108 60 108.5C67 84 69 52 66 26Z"],
-    ["#C9523A", "M35 25C41 38 59 38 65 25L62 23C57 33 43 33 38 23Z"], ["#4FA36B", "M37 47C40 43 44 43 46 46C43 49 40 50 37 47ZM59 47C62 44 66 44 68 47C65 50 61 50 59 47ZM46 69C49 65 53 65 56 68C52 71 49 72 46 69ZM35 88C38 84 42 84 44 87C41 90 38 91 35 88ZM60 89C63 85 67 85 69 88C66 91 63 92 60 89Z"],
-    ["#FFD95C", "M33 53C35 48 43 48 45 53C46 58 41 61 38 60C34 60 32 57 33 53ZM56 53C58 49 65 49 67 53C68 58 63 61 61 60C57 60 55 57 56 53ZM44 75C46 70 54 70 56 75C57 80 52 83 50 82C45 82 43 79 44 75ZM32 94C34 89 42 89 44 94C45 99 40 102 37 101C33 101 31 98 32 94ZM57 95C59 90 66 90 68 95C69 100 64 102 62 101C58 101 56 99 57 95Z"], ["#FFF6CF 1.6", "M36 54C36.5 52 38 51 40 51M59 54C59.5 52 61 51 62.5 51.5M47 76C47.5 74 49 73 51 73M35 95C35.5 93 37 92 39 92M60 96C60.5 94 62 93 63.5 93"]],
-  jeans: [...CLIPS,
-    ["#35539B", "M27 25L73 25L76 60L80 118L56 119L50 62L44 119L20 118L24 60Z"], ["#5C82D6", "M27 25L73 25L74 40L54 60L50 62L44 119L20 118L24 60Z"], ["#5C82D6", "M52 60L75 40L77 70L80 118L56 119Z"], ["#4369BC", "M70 34L74 40L80 118L69 118.5C73 92 73 62 70 34ZM41 60L48 62L44 119L36 119C41 98 42 80 41 60Z"],
-    ["#7FA3EC", "M30 68L36 68L33 108L27 108ZM60 68L65 68L69 108L63 108Z"], ["#35539B", "M26 25L74 25L74.5 33L25.5 33Z"], ["#5C82D6", "=M33 24L37 24L37 35L33 35Z"], ["#F7B65A 1.2 d", "=M26 36C30 46 36 47 42 36M24 62L22 106"], ["#F7B65A 1.2 d", "M50 34L50 60M54 35C55 46 54 52 50 55"], ["#F7B65A 4", "M50 29L50 29.1"],
-    ["#C9DAF7", "M19 108L45 109L44 120L18 119ZM55 109L81 108L82 119L56 120Z"], ["#8EABDF 1.3", "M19 113L45 114M55 114L81 113"], ["#E2503F", "M62 74L74 73L75 87L63 88Z"], ["#FFF1D6 1.3 d", "M64 76L72.5 75L73.5 85L65 86Z"]],
-  shorts: [...CLIPS,
-    ["#C44E78", "M27 26L73 26L82 82L54 86L50 60L46 86L18 82Z"], ["#F58CAE", "M27 26L73 26L74 44L52 58L46 86L18 82Z"], ["#F58CAE", "M51 58L73 40L82 82L54 86Z"], ["#E06E95", "M70 34L74 40L82 82L70 84C74 66 73 50 70 34ZM42 56L49 59L46 86L36 85C41 75 43 66 42 56Z"], ["#FFF1D6", "M26 26L74 26L75 34L25 34Z"], ["#E06E95 1.2", "M31 27L31 33M37 27L37 33M43 27L43 33M57 27L57 33M63 27L63 33M69 27L69 33"],
-    ["#FFF1D6 2", "M48 33C44 42 45 46 43 50M52 33C55 42 54 46 57 50"], ["#FFF1D6 3.6", "M30 46L30 46.1M34 46L34 46.1M32 43L32 43.1M32 49L32 49.1M26 68L26 68.1M30 68L30 68.1M28 65L28 65.1M28 71L28 71.1M37 74L37 74.1M41 74L41 74.1M39 71L39 71.1M39 77L39 77.1M62 52L62 52.1M66 52L66 52.1M64 49L64 49.1M64 55L64 55.1M60 74L60 74.1M64 74L64 74.1M62 71L62 71.1M62 77L62 77.1M73 66L73 66.1M77 66L77 66.1M75 63L75 63.1M75 69L75 69.1"], ["#FFC94D 3", "M32 46L32 46.1M28 68L28 68.1M39 74L39 74.1M64 52L64 52.1M62 74L62 74.1M75 66L75 66.1"], ["#C44E78 1.2 d", "M19 77L46 81M54 81L81 77"]],
-  scarf: [...HANGER,
-    ["#8F2D62", "M31 26C40 20 60 20 69 26L66 40L34 40Z"], ["#A93A74", "M50 27L69 26C72 52 71 74 75 96L54 98C52 70 53 50 50 27Z"], ["#D4538F", "M31 26C36 22 46 22 52 26C55 54 50 80 52 108L25 107C29 78 27 52 31 26Z"],
-    ["#FFC94D", "M29.5 44L53 45L52.6 52L29.2 51ZM27.6 76L51 77L51 84L27 83Z"], ["#FFF1D6 2.2", "M29.5 58L52.3 59M28.5 69L51.5 70M26.5 90L51.3 91M30.5 37L53 38"], ["#F5B23D", "M54 52L71.5 51L72 58L54 59ZM54 79L73.5 78L74 85L54 86Z"], ["#F3DDB8 2.2", "M54 65L72.5 64M54 72L73 71M54 44L71 43"], ["#8F2D62 1.2", "M37 28L33 105M44 28L43 106M61 30L64 96"],
-    ["#D4538F 2.6", "M27 106L25 117M32 107L31 118M37 107L36.5 118M42 107L42 118M47 107L48 118M51 107L52 117"], ["#A93A74 2.6", "M56 97L56 108M61 97L62 108M66 96L67 107M71 96L73 106"], ["#EF8DB8 2", "M34 30C33 34 33 38 32.5 42"]],
-  woolhat: [["#E4D6BC 2.4", "M50 26L50 13C50 10 55 10 55 5.5C55 0.5 46 0 45 4.5"],
-    ["#FFF1D6", "M50 20C56 17 62 21 62 27C67 31 65 40 58 41C54 46 45 46 42 41C35 40 33 31 38 27C38 21 44 17 50 20Z"], ["#D9C29A 1.4", "M44 27C46 25 49 26 50 28M53 32C55 30 58 31 58 34M43 35C45 34 48 35 48 38"], ["#7B4AA6", "M18 86C16 58 30 40 50 40C70 40 84 58 82 86Z"], ["#9A66C8", "M18 86C16 58 30 40 50 40C62 42 68 60 67 86Z"], ["#B98BE0 1.8", "M30 82C30 66 35 52 43 45M42 82C42 66 45 52 50 44M55 82C56 66 55 54 53 46"],
-    ["#FFC94D", "M17 66C38 72 62 72 83 66L83 77C62 83 38 83 17 77Z"], ["#E2503F 2.2", "M20 74L25 69L30 76L35 70L40 77L45 71L50 78L55 71L60 77L65 70L70 76L75 69L80 74"], ["#5E3585", "M14 84C36 91 64 91 86 84C89 92 89 98 86 104C64 111 36 111 14 104C11 98 11 92 14 84Z"], ["#9A66C8 2.4", "M21 90L21 104M29 92L29 106M37 93L37 107M46 94L46 108M54 94L54 108M63 93L63 107M71 92L71 106M79 90L79 104"]],
-  umbrella: [["#C98A4B 5", "M50 40L50 14C50 3 34 3 34 13L34 18"], ["#8A5A2B 5", "M34 15L34 19"], ["#F6E7C8 5.4", "M50 33L50 37"],
-    ["#B5402C", "M50 36C64 40 70 58 69 78C64 92 56 106 50 114C44 106 36 92 31 78C30 58 36 40 50 36Z"], ["#F2694A", "M50 36C40 42 36 58 38 80C42 92 46 104 50 114C44 106 36 92 31 78C30 58 36 40 50 36Z"], ["#FF8A66", "M50 36C46 50 44 66 45 84C46 96 48 106 50 114C46 104 42 92 38 80C36 58 40 42 50 36Z"], ["#DB5638", "M50 36C58 46 61 62 59 82C57 94 53 106 50 114C48 106 46 96 45 84C44 66 46 50 50 36Z"],
-    ["#FFF1D6 4.6", "M35 66L35 66.1M42 56L42 56.1M41 76L41 76.1M52 52L52 52.1M52 70L52 70.1M51 88L51 88.1M63 60L63 60.1M64 76L64 76.1M58 94L58 94.1M42 91L42 91.1"], ["#FFC94D", "M30 80C42 86 58 86 70 80L69 88C58 93 42 93 32 88Z"], ["#8A5A2B 3.4", "M60 87L60 87.1"], ["#E4D6BC 3.4", "M50 112L50 121"]],
-  sunhat: [["#E2503F 2.2", "M42 40L49 14C50 8 55 10 55 5.5C55 0.5 46 0 45 4.5M58 40L51 14"],
-    ["#C98F35", "M4 80C4 66 28 60 50 60C72 60 96 66 96 80C96 94 72 102 50 102C28 102 4 94 4 80Z"], ["#F7CF77", "M4 76C4 62 28 56 50 56C72 56 96 62 96 76C96 90 72 97 50 97C28 97 4 90 4 76Z"], ["#D9A443 1.3", "M11 76C13 67 30 62 50 62C70 62 87 67 89 76C87 85 70 91 50 91C30 91 13 85 11 76M20 77C22 71 34 68 50 68C66 68 78 71 80 77C78 83 66 87 50 87C34 87 22 83 20 77"],
-    ["#EDBE5D", "M25 74C24 50 32 34 50 34C68 34 76 50 75 74C68 80 32 80 25 74Z"], ["#FBE0A0", "M30 70C30 52 36 40 48 38C42 48 41 62 42 74C37 73 32 72 30 70Z"], ["#D9A443 1.2", "M31 52C42 56 58 56 69 52M34 45C44 48 56 48 66 45M40 39C46 41 54 41 60 39"], ["#E2503F", "M25 62C38 68 62 68 75 62L75 75C62 81 38 81 25 75Z"],
-    ["#FFF1D6 7", "M66 63L66 63.1M73 68L73 68.1M70 76L70 76.1M61 76L61 76.1M59 68L59 68.1"], ["#FFC94D 6", "M66 70L66 70.1"], ["#4FA36B", "M76 73C82 72 86 76 87 82C81 82 77 79 76 73Z"]],
-  boots: [
-    ["#8CCB5E", "=M23 28L45 28L46 100L10 100C6 96 8 90 14 88C21 86 24 80 24 72Z"], ["#6FAF45", "=M38 28L45 28L46 100L36 100C40 80 40 50 38 28Z"], ["#4A7A2E", "=M8 98L46 98L46 107L10 107C6 107 5 100 8 98Z"], ["#FFF1D6", "=M22 27L46 27L46 38L22.5 38Z"], ["#E2503F 2", "=M24 33L44 33"],
-    ["#C4EBA0 2.4", "=M28 45L28 70"], ["#FFD95C 4.4", "=M35 50L35 50.1M33 64L33 64.1M36 78L36 78.1M26 88L26 88.1M17 94L17 94.1"], ...CLIPS],
-};
-const NAMES = { coat: "Coat", raincoat: "Raincoat", jacket: "Jacket", umbrella: "Umbrella", sweater: "Sweater", tee: "T-shirt", longtee: "Long tee", shorts: "Shorts", sunhat: "Sun hat", jeans: "Jeans", boots: "Boots", scarf: "Scarf", woolhat: "Wool hat" };
-const HOUR = 3600000, PLURAL = ["jeans", "shorts", "boots"];
+const HOUR = 3600000;
 // An hour: at (ms), f (feels like, °C), c (weather code), r (rain), s (snow), u (UV index), v (wind, km/h).
 // The clothes for some hours, each with the test for the hours that need it.
 function choose(hours) {
@@ -110,8 +81,7 @@ function choose(hours) {
   if (rain && calm) wear.push(["umbrella", x => x.r]);
   if (cold < 13) wear.push(["sweater", x => x.f < 14]);
   if (hot >= 14) wear.push([hot >= 21 ? "tee" : "longtee", all]);
-  wear.push([hot >= 25 && cold >= 16 ? "shorts" : "jeans", all]);
-  if (snow || rain > 2) wear.push(["boots", all]);
+  const bare = hot >= 25 && cold >= 16; wear.push([bare ? "shorts" : "jeans", all], [snow || rain > 2 ? "boots" : bare ? "sandals" : "shoes", all]);
   if (hours.some(x => x.u >= 6)) wear.push(["sunhat", x => x.u >= 5]);
   if (cold < 5) wear.push(["scarf", x => x.f < 8]);
   if (cold < 1) wear.push(["woolhat", x => x.f < 4]);
@@ -122,7 +92,7 @@ const between = (w, now, day, from, to) => w.hours.filter(x => dayAt(w, x.at) ==
 // The rest of today, from 9 PM on tomorrow: each item with the hours to wear it.
 function plan(w, now) {
   const late = hourAt(w, now) >= 21, hours = between(w, now, dayAt(w, now) + (late ? 1 : 0), 6, 23); if (!hours.length) return null;
-  const items = choose(hours).slice(0, 7).map(([key, on]) => { const first = on.indexOf(true), last = on.lastIndexOf(true); let off = null;
+  const items = choose(hours).map(([key, on]) => { const first = on.indexOf(true), last = on.lastIndexOf(true); let off = null;
     if (first === 0) { const a = on.indexOf(false); let b = a; while (b < last && !on[b]) b++; if (a > 0 && a < last && b - a >= 3) off = [hours[a].at, hours[b].at]; }
     return { key, open: first === 0, last: last === hours.length - 1, from: hours[first].at, till: hours[last].at + HOUR, off, worn: first === 0 && hours[0].at <= now }; });
   return { late, hours, items: [...items.filter(x => x.open), ...items.filter(x => !x.open)] };
@@ -130,7 +100,7 @@ function plan(w, now) {
 // The next 3 parts of the day, each with those clothes of its day that are needed then.
 function dayParts(w, now) {
   const out = [], today = dayAt(w, now);
-  for (const day of [today, today + 1]) { const all = between(w, now, day, 6, 23); if (!all.length) continue; const worn = choose(all).slice(0, 7);
+  for (const day of [today, today + 1]) { const all = between(w, now, day, 6, 23); if (!all.length) continue; const worn = choose(all);
     for (const [name, from, to] of [["Morning", 6, 12], ["Afternoon", 12, 18], ["Evening", 18, 23]]) { const inPart = all.map(x => hourAt(w, x.at) >= from && hourAt(w, x.at) < to), hours = all.filter((_, i) => inPart[i]);
       if (hours.length && out.length < 3) out.push({ name: day > today ? "Tomorrow " + name.toLowerCase() : name, hours, keys: worn.filter(([, on]) => on.some((yes, i) => yes && inPart[i])).map(x => x[0]) }); } }
   return out;
@@ -139,44 +109,70 @@ const wordFor = c => (c === 0 ? "Clear" : c === 1 ? "Mostly clear" : c === 2 ? "
 
 const $ = id => document.getElementById(id), read = (k, f) => { try { return JSON.parse(localStorage.getItem("wear." + k)) ?? f; } catch { return f; } }, save = (k, v) => { try { localStorage.setItem("wear." + k, JSON.stringify(v)); } catch {} };
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";"), lang = navigator.language.slice(0, 2);
-const S = { place: read("place", null), unit: read("unit", /-(US|LR|KY|BS|BZ|PW|FM|MH)\b/.test(navigator.language) ? "F" : "C"), w: read("w3", null) };
+const S = { place: read("place", null), unit: read("unit", /-(US|LR|KY|BS|BZ|PW|FM|MH)\b/.test(navigator.language) ? "F" : "C"), w: read("w3", null), mine: read("mine", {}) };
 try { localStorage.removeItem("wear.w"); localStorage.removeItem("wear.tune"); } catch {}   // of an older version
 const AIM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><path d="M12 1.5V5M12 19v3.5M1.5 12H5M19 12h3.5"/></svg>';
 $("here").innerHTML = AIM; $("here2").innerHTML = AIM + "Use my current location";
-$("credit").innerHTML = 'Weather: <a href="https://open-meteo.com/">Open-Meteo</a> and <a href="https://www.met.no/en">MET Norway</a> (CC BY 4.0). Places: Open-Meteo, <a href="https://www.naturalearthdata.com/">Natural Earth</a> and <a href="https://www.bigdatacloud.com/">BigDataCloud</a>. They get only what you type and your place, rounded to about 1 km.';
+const CREDIT = 'Weather: <a href="https://open-meteo.com/">Open-Meteo</a> and <a href="https://www.met.no/en">MET Norway</a> (CC BY 4.0). Places: Open-Meteo, <a href="https://www.naturalearthdata.com/">Natural Earth</a> and <a href="https://www.bigdatacloud.com/">BigDataCloud</a>. They get only what you type and your place, rounded to about 1 km.';
 const twelve = new Intl.DateTimeFormat(navigator.language, { hour: "numeric" }).resolvedOptions().hour12, deg = c => Math.round(S.unit === "F" ? c * 1.8 + 32 : c) + "°";
 const clock = (h, bare) => (twelve ? (h % 12 || 12) + (bare ? "" : h % 24 < 12 ? " AM" : " PM") : h + (bare ? "" : ":00"));
 const span = (a, b) => clock(a, !twelve || a < 12 === b % 24 < 12) + "–" + clock(b);
 const when = (x, w) => { const h = ms => hourAt(w, ms); return x.off ? "Off " + span(h(x.off[0]), h(x.off[1])) : x.open && x.last ? "All day" : x.open ? "Till " + clock(h(x.till)) : x.last ? "From " + clock(h(x.from)) : span(h(x.from), h(x.till)); };
-const join = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a.at(-1), thing = key => (PLURAL.includes(key) ? "" : /^[aeiou]/i.test(NAMES[key]) ? "an " : "a ") + NAMES[key].replace(/^[A-Z](?!-)/, c => c.toLowerCase());
+// The chosen designs. A dress takes the place of trousers and shorts.
+const design = kind => WARDROBE[kind][1].find(x => x[0] === S.mine[kind]) ?? WARDROBE[kind][1][0], ORDER = ["raincoat", "coat", "jacket", "sweater", "longtee", "tee", "jeans", "shorts", "boots", "shoes", "sandals", "umbrella", "scarf", "woolhat", "sunhat"];
+const dress = items => items.filter(x => !["jeans", "shorts"].includes(x.key) || !items.some(y => design(y.key)[2] === "whole")).sort((a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key));
+let hung = new Set();   // what hangs already stays still, the rest slides in
+const rails = (items, make, top, most = 7) => { const W = Math.min(top.width, document.documentElement.clientWidth), n = items.length, cols = W / n >= 150 && n <= most ? n : n > 3 ? Math.ceil(n / 2) : n, lines = Math.ceil(n / cols), h = Math.max(128, Math.min(W * .97 / cols * 1.2, top.height / lines - 62, 350)); let out = "";
+  for (let i = 0; i < n; i += cols) out += `<div class="rail" style="--h:${h.toFixed()}px;--b:${Math.max(4, h * .032).toFixed(1)}px${W < 560 ? ";--t:15.5px" : ""}">${items.slice(i, i + cols).map((x, k) => make(x, i + k)).join("")}</div>`; return out; };
+let sign = "";
+function hang(items, height) { const now = new Set(), key = items.map(x => design(x.key)[0] + (x.time ?? "")).join() + document.documentElement.clientWidth + "x" + innerHeight; if (key === sign) return; sign = key;
+  $("rails").innerHTML = rails(items, (x, i) => { const [art, name] = design(x.key); now.add(art); return `<button class="item${hung.has(art) ? "" : " fresh"}" style="--i:${i}" data-kind="${x.key}" aria-haspopup="dialog">${svg(art)}<b>${name}</b>${x.time ? `<span>${x.time}</span>` : ""}</button>`; }, { width: 1500, height }); hung = now; }
+const choices = (kind, top) => rails(WARDROBE[kind][1], ([art, name]) => `<button class="item choice" data-kind="${kind}" data-art="${art}" aria-pressed="${art === design(kind)[0]}">${svg(art)}<b>${name}</b></button>`, top);
 
-const mirror = d => d.replace(/([MLQC])([^MLQCZ]*)/g, (_, c, v) => c + v.trim().split(/[\s,]+/).map((n, i) => (i % 2 ? n : +(100 - n).toFixed(2))).join(" "));
-const svg = key => `<svg viewBox="0 0 100 124" role="img" aria-label="${NAMES[key]}">` + ART[key].map(([p, d]) => { const [c, w, dash] = p.split(" "); if (d[0] === "=") d = d.slice(1) + mirror(d.slice(1));
-  return w ? `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${dash ? ' stroke-dasharray="2.4 2.8"' : ""}/>` : `<path d="${d}" fill="${c}"/>`; }).join("") + "</svg>";
-const rail = (items, h) => `<div class="rail" style="--h:${h}px;--b:${Math.max(5, h * .05)}px">` + items.map(x => `<div class="item${x.worn ? " on" : ""}">${svg(x.key)}${x.bare ? "" : `<b>${NAMES[x.key]}</b>`}${x.time ? `<span>${x.time}</span>` : ""}</div>`).join("") + "</div>";
-function hang(items) { const W = document.documentElement.clientWidth, small = W < 700, cols = small ? (items.length <= 4 ? 2 : 3) : items.length, h = Math.min(W / cols * 0.96 * 1.24, small ? 178 : 290), out = []; for (let i = 0; i < items.length; i += cols) out.push(rail(items.slice(i, i + cols), h)); return out.join(""); }
-
-function draw(note) {
-  const w = S.w, p = w && plan(w, Date.now()), W = document.documentElement.clientWidth;
-  if (document.activeElement !== $("town")) $("town").value = S.place?.name ?? "";
-  $("unit").innerHTML = S.unit === "C" ? "<b>°C</b> / °F" : "°C / <b>°F</b>";
-  $("here2").hidden = !!S.place || !navigator.geolocation; $("here").hidden = !navigator.geolocation; $("day").hidden = $("hours").hidden = $("cond").hidden = !p;
-  const wide = S.place?.kind === "country" || S.place?.kind === "region" ? `This is the weather in the middle of ${S.place.name}. Pick a city for a closer match.` : "";
-  $("note").textContent = note ?? wide; $("note").hidden = !$("note").textContent;
-  if (!p) { $("where").textContent = S.place ? [S.place.name, S.place.area].filter(Boolean).join(", ") : ""; $("say").textContent = S.place ? (note ? "No outfit yet" : "Finding your outfit") : "What should you wear today?"; $("rails").innerHTML = hang(["coat", "sweater", "jeans", "umbrella", "scarf", "sunhat"].map(key => ({ key, bare: true }))); $("rails").style.opacity = S.place ? 0.4 : 1; return; }
-  $("rails").style.opacity = 1; $("where").textContent = [S.place.name, S.place.area].filter(Boolean).join(", ");
-  const first = p.items.filter(x => x.open), later = p.items.filter(x => !x.open);
-  const worn = first.filter(x => x.key !== "umbrella");
-  $("say").textContent = (p.late ? "Tomorrow, wear " : "Wear ") + join(worn.map(x => thing(x.key))) + "." + (worn.length < first.length ? " Take an umbrella." : "") + (later.length ? " Later, add " + join(later.map(x => thing(x.key))) + "." : "");
-  const n = w.now; $("cond").innerHTML = `<b>${deg(n.t)}${S.unit}</b> now, feels like ${deg(n.f)}. ${wordFor(n.c)}. Updated ${new Intl.DateTimeFormat(navigator.language, { hour: "numeric", minute: "2-digit" }).format(w.got)}.`;
-  $("rails").innerHTML = hang(p.items.map(x => ({ ...x, time: when(x, w) })));
-  const step = Math.max(1, Math.ceil(p.hours.length / Math.max(4, Math.min(17, Math.floor(W / 66)))));
-  $("hours").innerHTML = p.hours.filter((_, i) => i % step === 0).map(x => `<div>${clock(hourAt(w, x.at))}<b>${deg(x.f)}</b></div>`).join("");
-  const col = W > 860 ? W / 3 : W;
-  const parts = dayParts(w, Date.now()), most = W > 860 ? Math.max(...parts.map(q => q.keys.length)) : 0;   // side by side, their rails are at one height
-  $("parts").innerHTML = parts.map(q => { const f = q.hours.map(x => x.f), lo = deg(Math.min(...f)), hi = deg(Math.max(...f)), wet = q.hours.find(x => x.s) ?? q.hours.find(x => x.r), mid = wet ?? q.hours[q.hours.length >> 1];
-    return `<div class="part"><h3>${q.name}</h3><p>Feels ${lo === hi ? lo : lo + " to " + hi}. ${wet && wet.c < 51 ? "Rain likely" : wordFor(mid.c)}.</p>${rail(q.keys.map(key => ({ key })), Math.min((col - 20) / Math.max(most, q.keys.length) * 1.2, 128))}</div>`; }).join("");
+// One short line of advice.
+function advice(items, hours, w) {
+  const has = k => items.some(x => x.key === k), wet = hours.findIndex(x => x.r), jacket = items.find(x => x.key === "jacket");
+  if (hours.some(x => x.s)) return "Wrap up for snow.";
+  if (has("umbrella")) return (wet > 0 ? `Rain from ${clock(hourAt(w, hours[wet].at))}. ` : "") + "Take an umbrella.";
+  if (has("woolhat") || has("scarf")) return "Wrap up warm."; if (has("coat")) return "Wear a warm coat."; if (has("raincoat")) return "Wear a raincoat.";
+  if (jacket) return jacket.open === false || jacket.last === false ? "Bring a jacket." : "Wear a jacket."; if (has("sunhat")) return "Dress light, wear a hat."; return has("shorts") ? "Dress light." : has("sweater") ? "A sweater is enough." : "No jacket needed.";
 }
+const range = hours => { const f = hours.map(x => x.f), lo = deg(Math.min(...f)), hi = deg(Math.max(...f)); return lo === hi ? lo : lo.slice(0, -1) + (lo[0] === "-" || hi[0] === "-" ? " to " : "–") + hi; };
+const skyOf = hours => { const wet = hours.find(x => x.s) ?? hours.find(x => x.r); return wet ? (wet.c < 51 ? "Rain likely" : wordFor(wet.c)) : wordFor(hours[hours.length >> 1].c); };
+// The views: the whole day while more than one part of it is left, then the next 3 parts.
+function views(w, now) {
+  const p = plan(w, now), parts = dayParts(w, now).map(q => ({ name: q.name, hours: q.hours, items: q.keys.map(key => ({ key })) })); if (!p) return parts;
+  const day = { name: p.late ? "Tomorrow" : "Today", hours: p.hours, items: p.items.map(x => ({ ...x, time: when(x, w) })) }, left = parts.filter(q => !q.name.startsWith("Tomorrow")).length;
+  if (p.late) { parts.splice(left, 0, day); return parts.slice(0, 4); } return left > 1 ? [day, ...parts] : parts;
+}
+function weather(hours, code) { const kind = !hours ? "" : hours.some(x => x.s) ? "snow" : hours.some(x => x.r) ? "rain" : (code ?? hours[hours.length >> 1].c) <= 2 ? "sun" : "", sky = $("sky"); if (sky.className === kind) return; sky.className = kind;
+  sky.innerHTML = kind === "rain" || kind === "snow" ? Array.from({ length: 34 }, (_, i) => `<i style="--x:${(i * 61.8 % 100).toFixed(1)}%;--s:${(.9 + i * .37 % .6).toFixed(2)}s;--d:-${(i * .53 % 1.5).toFixed(2)}s"></i>`).join("") : ""; }
+
+let view = null;
+function draw(note) {
+  const w = S.w, all = w ? views(w, Date.now()) : [], v = all.find(x => x.name === view) ?? all[0], p = S.place, H = innerHeight;
+  if (document.activeElement !== $("town")) $("town").value = p ? [p.name, p.area].filter(Boolean).join(", ") : "";
+  $("unit").innerHTML = S.unit === "C" ? "<b>°C</b>°F" : "°C<b>°F</b>"; $("unit").setAttribute("aria-label", S.unit === "C" ? "Show Fahrenheit" : "Show Celsius");
+  $("here2").hidden = !!p || !navigator.geolocation; $("here").hidden = !navigator.geolocation; $("times").hidden = $("cond").hidden = !v; $("hint").hidden = !v || read("changed", false);
+  $("note").textContent = note ?? (v && (p.kind === "country" || p.kind === "region") ? `This is the weather in the middle of ${p.name}. Pick a city for a closer match.` : ""); $("note").hidden = !$("note").textContent;
+  $("credit").innerHTML = (v ? `Updated ${new Intl.DateTimeFormat(navigator.language, { hour: "numeric", minute: "2-digit" }).format(w.got)}. ` : "") + CREDIT; const live = v && v === all[0] && !/^Tom/.test(v.name); weather(v?.hours, live ? w.now.c : undefined);
+  if (v) { $("say").textContent = advice(v.items, v.hours, w); const n = w.now;
+    $("cond").innerHTML = live ? `<b>${deg(n.t)}${S.unit}</b> now, feels like ${deg(n.f)}. ${wordFor(n.c)}.` : `<b>${/^T/.test(v.name) ? v.name : "This " + v.name.toLowerCase()}</b> feels like ${range(v.hours)}. ${skyOf(v.hours)}.`;
+    $("times").innerHTML = all.map(x => `<button type="button" aria-pressed="${x === v}" data-view="${x.name}"><b>${x.name}</b>${range(x.hours)}</button>`).join(""); for (const [i, b] of [...$("times").children].entries()) b.setAttribute("aria-label", `${all[i].name}, feels like ${range(all[i].hours)}`); }
+  else $("say").textContent = p ? (note ? "No outfit yet" : "Finding your outfit") : "What should you wear today?";
+  const items = dress(v ? v.items : ["coat", "sweater", "jeans", "boots", "umbrella", "scarf"].map(key => ({ key })));
+  hang(items, H - $("now").offsetTop - $("now").offsetHeight - $("times").offsetHeight - Math.min(44, $("credit").offsetHeight) - ($("hint").hidden ? 50 : 88)); $("rails").style.opacity = v || !p ? 1 : .4;
+}
+$("times").onclick = e => { const b = e.target.closest("[data-view]"); if (!b) return; view = b.dataset.view; draw(); $("times").querySelector("[aria-pressed=true]").focus({ preventScroll: true }); };
+
+// Changing the designs: one kind from the rail, or all in the wardrobe.
+$("rails").onclick = e => { const b = e.target.closest("[data-kind]"); if (!b) return; $("kind").textContent = WARDROBE[b.dataset.kind][0]; $("options").innerHTML = choices(b.dataset.kind, { width: 940, height: innerHeight * .8 }); $("pick").showModal(); $("options").querySelector("[aria-pressed=true]").focus(); };
+function take(e, after) { const b = e.target.closest("[data-art]"); if (!b) return; S.mine[b.dataset.kind] = b.dataset.art; save("mine", S.mine); save("changed", true); for (const x of e.currentTarget.querySelectorAll(`[data-kind=${b.dataset.kind}]`)) x.setAttribute("aria-pressed", x === b); after?.(); draw(); if (after) $("rails").querySelector(`[data-kind=${b.dataset.kind}]`)?.focus({ preventScroll: true }); }
+$("options").onclick = e => take(e, () => $("pick").close()); $("kinds").onclick = e => take(e);
+function room() { const open = location.hash === "#wardrobe", box = $("wardrobe"); if (open && !box.open) { box.showModal(); const W = document.documentElement.clientWidth, width = W >= 1120 ? W / Math.floor(W / 560) : W; $("kinds").innerHTML = Object.keys(WARDROBE).map(k => `<section><h3>${WARDROBE[k][0]}</h3>${wide(k, width)}</section>`).join(""); box.scrollTop = 0; } else if (!open && box.open) box.close(); }
+const wide = (kind, width) => { const h = Math.min(width * .92 / 4 * 1.2, 210).toFixed(); return `<div class="rail" style="--h:${h}px;--b:${Math.max(4, h * .032).toFixed(1)}px${h < 130 ? ";--t:13.5px" : ""}">${WARDROBE[kind][1].map(([art, name]) => `<button class="item choice" data-kind="${kind}" data-art="${art}" aria-pressed="${art === design(kind)[0]}">${svg(art)}<b>${name}</b></button>`).join("")}</div>`; };
+$("wardrobe").onclose = () => { if (location.hash === "#wardrobe") history.replaceState(null, "", location.pathname + location.search); }; addEventListener("hashchange", room);
+for (const b of document.querySelectorAll("[data-close]")) b.onclick = () => b.closest("dialog").close(); $("pick").onclick = e => { if (e.target === $("pick")) $("pick").close(); };
 
 const get = async (url, signal) => { const r = await fetch(url, { signal }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
 const isSnow = c => (c >= 71 && c <= 77) || c === 85 || c === 86;
@@ -200,7 +196,7 @@ async function load() {
     S.w = { ...w, got: Date.now(), hours: w.hours.filter(x => typeof x.f === "number").slice(0, 72) }; save("w3", S.w); draw(); }
   catch { if (S.place === p) draw(S.w ? undefined : "The weather services did not answer. Check your connection."); }
 }
-function choosePlace(place) { const near = S.place && Math.hypot(place.lat - S.place.lat, place.lon - S.place.lon) < 0.2; if (!near) S.w = null; S.place = place; save("place", place); shut(); $("town").blur(); draw(); return load(); }
+function choosePlace(place) { const near = S.place && Math.hypot(place.lat - S.place.lat, place.lon - S.place.lon) < 0.2; if (!near) { S.w = null; view = null; } S.place = place; save("place", place); shut(); $("town").blur(); draw(); return load(); }
 
 // The current location: after a tap on the icon, and again at each return while it is the chosen place.
 let asking = false, locatedAt = 0;
@@ -239,7 +235,7 @@ async function search(q) {
   if (!signal.aborted && !found.length) show(failed ? "The search did not answer. Try again." : "No place of that name");
 }
 $("town").oninput = () => { clearTimeout(timer); const q = $("town").value.trim(); if (q.length < 2) return shut(); active = -1; timer = setTimeout(search, 220, q); };
-$("town").onfocus = () => { $("town").select(); ownPlaces().catch(() => {}); }; $("town").onblur = () => setTimeout(() => { if (document.activeElement !== $("town")) { shut(); $("town").value = S.place?.name ?? ""; } }, 150);
+$("town").onfocus = () => { $("town").select(); ownPlaces().catch(() => {}); }; $("town").onblur = () => setTimeout(() => { if (document.activeElement !== $("town")) { shut(); $("town").value = S.place ? [S.place.name, S.place.area].filter(Boolean).join(", ") : ""; } }, 150);
 $("town").onkeydown = e => { if (e.key === "Escape") return shut(); if (!found.length || !["ArrowDown", "ArrowUp"].includes(e.key)) return; e.preventDefault(); active = (active + (e.key === "ArrowDown" ? 1 : active < 0 ? 0 : -1) + found.length) % found.length; show(); };
 $("list").onpointerdown = e => e.preventDefault(); $("list").onclick = e => { const li = e.target.closest("[data-i]"); if (li) pick(found[li.dataset.i]); };
 const pick = ({ name, area, kind, lat, lon, zone }) => choosePlace({ name, area, kind, lat, lon, zone });
@@ -248,7 +244,7 @@ $("here").onclick = $("here2").onclick = locate;
 $("unit").onclick = () => { S.unit = S.unit === "F" ? "C" : "F"; save("unit", S.unit); draw(); };
 
 let width = innerWidth; addEventListener("resize", () => { if (innerWidth !== width) { width = innerWidth; draw(); } });
-draw(); if (S.place) refresh(); setInterval(() => S.place && refresh(), 600000);
+Promise.race([document.fonts?.load("800 40px Nunito"), new Promise(go => setTimeout(go, 700))]).catch(() => {}).then(() => { draw(); room(); if (S.place) refresh(); }); setInterval(() => S.place && refresh(), 600000);
 addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.place) S.place.here && Date.now() - locatedAt < 600000 ? load() : refresh(); });
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
 </script></body></html>
