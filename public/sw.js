@@ -1,6 +1,6 @@
 // Keeps the app for when there is no connection, and writes the morning message. Accounts and the weather always come from the network.
 importScripts("/fa.js", "/clothes.js", "/outfit.js");
-const CACHE = "wear-17", OWN = "wear-own", FILES = ["/", "/style.css", "/fa.js", "/clothes.js", "/outfit.js", "/sky.js", "/app.js", "/playpen.woff2", "/manifest.webmanifest", "/icon-192.png"];
+const CACHE = "wear-18", OWN = "wear-own", FILES = ["/", "/style.css", "/fa.js", "/clothes.js", "/outfit.js", "/sky.js", "/app.js", "/playpen.woff2", "/manifest.webmanifest", "/icon-192.png?2"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== OWN).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {
@@ -16,7 +16,7 @@ async function morning() {
   let title = "Wear", body = "", kept; try { kept = await (await (await caches.open(OWN)).match("/morning.json"))?.json(); } catch {}
   if (kept) { L = kept.L; Object.assign(S, kept.S); title = t("What should you wear today?"); body = t("Tap to see your outfit.");
     try { hours12(); const w = await forecast(S.place), v = views(w, Date.now())[0]; if (v) { title = advice(v.items, v.hours, w); body = `${range(v.hours)}${L === "fa" ? "، " : ", "}${skyOf(v.hours)}\n${dress(v.items).map(x => design(x.key)[1]).join(L === "fa" ? "، " : ", ")}`; } } catch {} }
-  return self.registration.showNotification(title, { body, tag: "morning", icon: "/icon-192.png", lang: L, dir: L === "fa" ? "rtl" : "ltr" });
+  return self.registration.showNotification(title, { body, tag: "morning", icon: "/icon-192.png?2", lang: L, dir: L === "fa" ? "rtl" : "ltr" });
 }
 self.addEventListener("push", e => e.waitUntil(morning())); self.addEventListener("message", e => { if (e.data === "morning") e.waitUntil(morning()); });
 self.addEventListener("notificationclick", e => { e.notification.close(); e.waitUntil(self.clients.matchAll({ type: "window" }).then(all => all[0]?.focus() ?? self.clients.openWindow("/"))); });

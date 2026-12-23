@@ -1,5 +1,5 @@
 {
   "name": "Wear", "short_name": "Wear", "description": "Today's outfit, from your own wardrobe and the weather where you are.",
   "id": "/", "start_url": "/", "scope": "/", "display": "standalone", "background_color": "#0E4046", "theme_color": "#0E4046",
-  "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]
+  "icons": [{"src": "icon-192.png?2", "sizes": "192x192", "type": "image/png"}, {"src": "icon-512.png?2", "sizes": "512x512", "type": "image/png"}, {"src": "icon-round.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]
 }
