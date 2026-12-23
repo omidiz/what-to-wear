@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "wrangler d1 migrations apply what-to-wear --local && wrangler dev --var PEPPER:local-only",
     "test": "node test/weather.mjs && node test/api.mjs",
-    "deploy": "wrangler d1 migrations apply what-to-wear --remote && wrangler deploy"
+    "deploy": "wrangler d1 migrations apply what-to-wear --remote && wrangler deploy && npm run files",
+    "files": "rm -rf address/dist && cp -r public address/dist && cp address/_worker.js address/_routes.json address/dist/ && cd address && wrangler pages deploy --branch main"
   },
   "devDependencies": { "wrangler": "^4.177.0" }
 }

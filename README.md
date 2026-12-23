@@ -23,7 +23,7 @@ Live at https://mywear.pages.dev/
 | Frontend | `public/`, plain HTML, CSS and JavaScript with no build step: `app.js`, `outfit.js` (what to wear in which weather, also used by `sw.js` for the morning message), `clothes.js` (the designs), `clothes/` (their pictures), `sky.js` (background), `fa.js` (Persian texts) |
 | Backend | `src/worker.js`, under `/api/` |
 | Database | Cloudflare D1, tables in `migrations/` |
-| Address | `address`, a Cloudflare Pages project that hands every request to the Worker. It changes only if the address does: `cd address && npx wrangler pages deploy` |
+| Address | `address`, a Cloudflare Pages project. It serves the files of `public/` itself, which is free and has no daily limit, and hands only `/api/*` and the short links `/fa` and `/en` to the Worker. `npm run files` publishes the files, `npm run deploy` everything |
 | Old addresses | The Worker's own address, wear.hosseinomidi-cv.workers.dev, and `old-address`, what-to-wear.hosseinomidi-cv.workers.dev, send visitors to the new one, and `index.html` and `sw.js` in the root those of the GitHub Pages address |
 
 The browser turns the password into a key (PBKDF2, 600,000 rounds) and sends only the key. The server keeps a salted hash of it, made with the secret `PEPPER`. Sessions are HttpOnly cookies, kept as hashes. Repeated tries are limited. The database has the name, the email, those hashes, the settings, the chosen designs and the photos of clothes (350 MB for everyone together, so that it stays within the free 500 MB). The place and the forecast stay in the browser.
