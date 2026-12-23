@@ -12,7 +12,7 @@ Live at https://mywear.pages.dev/
 - Week and trips: the outfits of the next 7 days, and a packing list for a place and dates up to 16 days ahead.
 - A morning message with today's outfit. On an iPhone or iPad it works once the site is on the Home Screen.
 - Share saves or sends the outfit as a picture, without the place.
-- The background is the weather: sun, moon, clouds, fog, rain, snow or lightning. Add `?sky=95` to the address to see the one for a [weather code](https://open-meteo.com/en/docs#weather_variable_documentation) (0, 2, 3, 45, 51, 63, 65, 75, 95).
+- The background is the sky outside, by day or by night: sun, moon, stars, drifting clouds, fog, rain, snow or lightning. Add `?sky=95` to the address to see the one for a [weather code](https://open-meteo.com/en/docs#weather_variable_documentation) (0, 2, 3, 45, 51, 63, 65, 75, 95).
 - English and Persian (فارسی), right to left. It follows the language of the browser, can be switched on the first screen and in the profile, and https://mywear.pages.dev/fa opens it in Persian.
 
 ## How it is made
@@ -48,6 +48,7 @@ The pictures of the clothes are made by the programs in `drawings/` (Python with
 cd drawings
 OUT=/tmp/clothes python render.py coat jeans   # designs of render.py, kids.py and more.py
 python export.py /tmp/clothes ../public/clothes
+python clouds.py ../public                      # the clouds of the background, sky-*.webp
 ```
 
 ## Services, all without a key

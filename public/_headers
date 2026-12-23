@@ -14,3 +14,5 @@
   Cache-Control: public, max-age=86400
 /*.png
   Cache-Control: public, max-age=86400
+/sky-*
+  Cache-Control: public, max-age=86400

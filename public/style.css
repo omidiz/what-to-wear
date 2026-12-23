@@ -2,9 +2,9 @@
 @font-face{font-family:Playpen;src:url(/playpen-ext.woff2) format("woff2");font-weight:500 700;font-display:swap;unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+02BD-02C5,U+02C7-02D9,U+02DB,U+02DD-02FF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+20AD-20C0}
 @font-face{font-family:Playpen;src:url(/playpen-vi.woff2) format("woff2");font-weight:500 700;font-display:swap;unicode-range:U+1EA0-1EF1}
 @font-face{font-family:Playpen;src:url(/playpen-fa.woff2) format("woff2");font-weight:500 700;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+200C-200D,U+FB50-FDFF,U+FE70-FEFC}
-:root{color-scheme:dark;--lamp:#1F6067;--day:#0E4046;--dim:0%;--light:color-mix(in srgb,var(--lamp),#04142A var(--dim));--ground:color-mix(in srgb,var(--day),#04142A var(--dim));--deep:color-mix(in srgb,var(--ground),#020D16 42%);--lift:color-mix(in srgb,var(--ground),#fff 9%);--ink:#F1F4F0;--soft:#A9C5C2;--sun:#E9C27A;--gap:clamp(22px,4.4vw,56px)}
+:root{color-scheme:dark;--lamp:#1F6067;--day:#0E4046;--high:#1C5A61;--mid:#124A51;--low:#08292F;--dim:0%;--light:color-mix(in srgb,var(--lamp),#04142A var(--dim));--ground:color-mix(in srgb,var(--day),#04142A var(--dim));--deep:color-mix(in srgb,var(--ground),#020D16 42%);--lift:color-mix(in srgb,var(--ground),#fff 9%);--ink:#F1F4F0;--soft:#A9C5C2;--sun:#E9C27A;--gap:clamp(22px,4.4vw,56px)}
 /* A dark wardrobe with a lamp in it. The weather and the hour change the light. */
-[data-sky=clear]{--lamp:#2B777B;--day:#11494F}[data-sky=partly]{--lamp:#266B71;--day:#10454C}[data-sky=clouds]{--lamp:#2D5F67;--day:#16434B}[data-sky=fog]{--lamp:#4B6C71;--day:#294A50}[data-sky=drizzle],[data-sky=rain]{--lamp:#1D5564;--day:#0D3B48}[data-sky=pour]{--lamp:#184B5C;--day:#0B3442}[data-sky=snow]{--lamp:#3C7082;--day:#1A4858}[data-sky=thunder]{--lamp:#39437A;--day:#1B2349}[data-night]{--dim:30%}
+
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html{background:var(--ground)}html,body,dialog{transition:background-color 1s}
 body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--ground);color:var(--ink);font:500 17px/1.4 Playpen,system-ui,sans-serif;overflow-x:hidden}
@@ -48,17 +48,18 @@ dialog h2{font-weight:600;margin:0}
 @media(max-height:560px){#times{position:relative}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-/* The weather, as light and air: soft and slow. */
-#sky{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0;background:radial-gradient(95% 66% at 50% 22%,var(--light),var(--ground) 56%,var(--deep))}#sky>*{position:absolute}
-.cloud{inset-inline-start:var(--x);top:var(--y);width:var(--w);aspect-ratio:2.3;background:radial-gradient(closest-side,rgb(255 255 255/var(--l)),transparent);animation:drift var(--s) ease-in-out infinite alternate;animation-delay:var(--d)}
-@keyframes drift{from{transform:translateX(-6vw)}to{transform:translateX(8vw)}}
-.sun,.moon{inset-inline-end:-18vmax;top:-26vmax;width:78vmax;aspect-ratio:1;background:radial-gradient(closest-side,#FFE0A052,#FFDB9A1C 46%,transparent);animation:glow 9s ease-in-out infinite}.moon{background:radial-gradient(closest-side,#CFE3FF30,#CFE3FF10 46%,transparent)}
-@keyframes glow{50%{transform:scale(1.07)}}
-.star{left:var(--x);top:var(--y);width:var(--w);height:var(--w);border-radius:50%;background:#F1F4F0;opacity:.5;animation:blink var(--s) var(--d) ease-in-out infinite}@keyframes blink{50%{opacity:.1}}
-.drop{left:var(--x);top:-9vh;width:1.5px;height:var(--w);border-radius:2px;background:linear-gradient(transparent,#BFE3EC);opacity:.34;transform:rotate(8deg);animation:fall var(--s) var(--d) linear infinite}@keyframes fall{from{transform:rotate(8deg)}to{transform:translate(-15vh,125vh) rotate(8deg)}}
-.flake{left:var(--x);top:-4vh;width:var(--w);height:var(--w);border-radius:50%;background:#fff;opacity:.5;animation:snow var(--s) var(--d) linear infinite}@keyframes snow{25%{transform:translate(18px,27vh)}50%{transform:translate(-6px,54vh)}75%{transform:translate(20px,81vh)}to{transform:translate(0,108vh)}}
-.mist{left:-20vw;top:var(--y);width:var(--w);height:calc(var(--h)*2.4);background:radial-gradient(closest-side,rgb(255 255 255/var(--l)),transparent);animation:mist var(--s) ease-in-out infinite alternate;animation-delay:var(--d)}@keyframes mist{from{transform:translateX(-12vw)}to{transform:translateX(46vw)}}
-.flash{inset:0;background:radial-gradient(90% 60% at 70% 0,#D5DEFF,transparent);opacity:0;animation:flash 9s infinite}@keyframes flash{0%,86%,90%,100%{opacity:0}88%{opacity:.3}91%{opacity:.2}}
+/* The sky. Only positions and strengths move, so that it stays easy for a phone. */
+#sky{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0;background:var(--ground)}#sky i,#sky svg{position:absolute;display:block}
+.air{position:absolute;inset:0;overflow:hidden;background:linear-gradient(var(--high),var(--mid) 45%,var(--low));animation:rise 1s both}@keyframes rise{from{opacity:0}}
+.sun{inset-inline-end:max(-2px,8vw - 45px);top:min(112px,19vh);width:0;height:0}.sun::before{content:"";position:absolute;width:640px;height:640px;left:-320px;top:-320px;border-radius:50%;background:radial-gradient(closest-side,#FFF9E6 9%,#FFEDBE 11.5%,#FFE3A394 16%,#FFDC9340 32%,#FFD88A14 62%,transparent);animation:glow 9s ease-in-out infinite}@keyframes glow{50%{transform:scale(1.05)}}
+.moon{inset-inline-end:max(-97px,8vw - 140px);top:min(17px,19vh - 95px);width:190px;height:190px}
+.stars{inset:0;background-size:720px}.star{left:var(--x);top:var(--y);width:var(--w);height:var(--w);border-radius:50%;background:#F4F6FF;box-shadow:0 0 6px #CFE0FF;animation:blink var(--s) var(--d) ease-in-out infinite}@keyframes blink{50%{opacity:.15}}
+.deck{left:0;right:0;top:var(--y);height:var(--h);opacity:var(--o);overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 16%,#000 45%,transparent);mask-image:linear-gradient(transparent,#000 16%,#000 45%,transparent)}.deck>i{top:0;left:0;height:100%;width:calc(var(--h)*1.7778 + 100vw);width:calc(100% + var(--h)*1.7778);background-size:calc(var(--h)*1.7778) 100%;animation:drift var(--s) var(--d) linear infinite}@keyframes drift{to{transform:translate3d(calc(var(--h)*-1.7778),0,0)}}
+.wet{left:-20vh;right:-20vh;top:calc(-640px - 10vh);bottom:-10vh;background-size:320px 640px;opacity:var(--o);rotate:7deg;animation:fall var(--s) linear infinite}@keyframes fall{to{transform:translate3d(0,640px,0)}}
+.sway{inset:0 -30px;animation:sway var(--z) ease-in-out infinite alternate}@keyframes sway{from{transform:translateX(-22px)}to{transform:translateX(22px)}}.snow{left:0;right:0;top:-480px;bottom:0;background-size:360px 480px;opacity:var(--o);animation:snow var(--s) linear infinite}@keyframes snow{to{transform:translate3d(0,480px,0)}}
+.flash{inset:0;background:radial-gradient(90% 70% at 82% 0,#D5DEFF,transparent);opacity:0;animation:flash 11s infinite}@keyframes flash{0%,86%,90%,100%{opacity:0}87.5%{opacity:.34}91%{opacity:.2}}
+.bolt{inset-inline-end:3vw;top:-10px;width:min(26vw,170px);height:min(46vh,420px);opacity:0;animation:bolt 11s infinite}@keyframes bolt{0%,86.5%,89%,90.5%,92%,100%{opacity:0}87.2%{opacity:.95}91%{opacity:.5}}
+[data-sky]:not([data-sky=""]){--deep:var(--low);--soft:#EAF2F4;--lamp:var(--mid)}[data-sky]:not([data-sky=""]) #home{--halo:color-mix(in srgb,var(--day),#000 42%);text-shadow:0 0 1px var(--halo),0 0 3px var(--halo),0 0 7px var(--halo),0 0 14px var(--halo),0 0 22px var(--halo)}#home :is(input,select){text-shadow:0 0 1px var(--halo),0 0 3px var(--halo),0 1px 4px var(--halo)}
 /* Entering, and choosing the clothes. */
 .screen{position:relative;z-index:1;flex:1;display:flex;flex-direction:column}
 #gate{display:grid;grid-template-columns:minmax(320px,460px) 1fr;gap:0 clamp(24px,6vw,96px);align-items:center;padding:clamp(24px,6vh,70px) 0 30px;padding-inline-start:var(--gap)}#gate h1{font-size:clamp(36px,4.6vw,58px)}#gate>div>p{color:var(--soft);margin:14px 0 22px;font-size:18px}
