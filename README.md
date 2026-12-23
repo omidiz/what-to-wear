@@ -55,5 +55,6 @@ python clouds.py ../public                      # the clouds of the background, 
 
 - Weather: [Open-Meteo](https://open-meteo.com/), with [MET Norway](https://www.met.no/en) as the second source, both CC BY 4.0. Open-Meteo's free service is for non-commercial use.
 - Places: `places.json` has the countries, provinces and larger cities, and `places-alphabets.json` their names in other alphabets, both made from [Natural Earth](https://www.naturalearthdata.com/) (public domain). Open-Meteo adds the smaller towns. [BigDataCloud](https://www.bigdatacloud.com/) names the current location.
+- Visits: [Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/), without cookies. The token in `index.html`, `privacy.html` and `404.html` belongs to mywear.pages.dev: in a copy of your own, put yours there or take the line out.
 
 The typeface is [Playpen Sans](https://github.com/TypeTogether/Playpen-Sans), with its Arabic letters for Persian, under the SIL Open Font License. The files here are smaller cuts of it: weights 500 to 700, without the alternating letter shapes, with the plain round «ه», and with a ring for the Persian zero, which is a dot in the original.
