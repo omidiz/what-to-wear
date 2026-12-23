@@ -96,7 +96,7 @@ export default {
     if (url.hostname.endsWith(".workers.dev")) return moved(url);
     if (url.protocol === "http:" && !/^(localhost|127\.)/.test(url.hostname)) return Response.redirect("https://" + url.host + url.pathname + url.search, 301);
     const language = url.pathname.match(/^\/(fa|en)\/?$/)?.[1]; if (language) return Response.redirect(url.origin + "/?lang=" + language, 302);   // short links to one language
-    if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
+    if (!url.pathname.startsWith("/api/")) { const file = await env.ASSETS.fetch(request); if (file.status !== 404) return file; const none = new Response(file.body, file); none.headers.set("cache-control", "no-store"); return none; }   // nothing missing is remembered
     try {
       if (!route) throw new Stop(404, "none");
       if (request.method !== "GET" && request.headers.get("origin") !== url.origin) throw new Stop(403, "origin");

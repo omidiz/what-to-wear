@@ -1,4 +1,4 @@
-// The app: login, choosing the clothes, and the outfit of the day. The drawings are in clothes.js, the background in sky.js, the server in src/worker.js.
+// The app: login, choosing the clothes, and the outfit of the day. The clothes are in clothes.js, the background in sky.js, the server in src/worker.js.
 const HOUR = 3600000;
 // The language: that of the address (?lang=fa), else the one chosen here before, else that of the browser. The texts are in fa.js.
 const LANGS = { en: "English", fa: "فارسی" }, PERSIAN = /^fa\b/i.test(navigator.language);
@@ -43,7 +43,7 @@ const $ = id => document.getElementById(id), read = (k, f) => { try { return JSO
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";"), tongue = () => L === "fa" ? "fa" : PERSIAN ? "en" : navigator.language.slice(0, 2);
 const S = { place: read("place", null), unit: read("unit", L !== "fa" && /-(US|LR|KY|BS|BZ|PW|FM|MH)\b/.test(navigator.language) ? "F" : "C"), w: read("w3", null), mine: read("mine", {}), name: read("name", null) };
 const AIM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><path d="M12 1.5V5M12 19v3.5M1.5 12H5M19 12h3.5"/></svg>';
-$("here").innerHTML = AIM;
+$("here").innerHTML = AIM; const FACE = $("me").innerHTML;
 const link = (to, name) => `<a href="${to}">${name}</a>`, credit = () => t("Weather: {0} and {1} (CC BY 4.0). Places: {0}, {2} and {3}. They get only what you type and your place, rounded to about 1 km.", link("https://open-meteo.com/", "Open-Meteo"), link("https://www.met.no/en", "MET Norway"), link("https://www.naturalearthdata.com/", "Natural Earth"), link("https://www.bigdatacloud.com/", "BigDataCloud"));
 // Numbers in Persian text keep their own direction: \u2066 starts and \u2069 ends a left-to-right part.
 const degrees = c => Math.round(S.unit === "F" ? c * 1.8 + 32 : c), ltr = s => L === "fa" ? "\u2066" + D(s) + "\u2069" : s, deg = (c, unit = "") => ltr(degrees(c) + "°" + unit);
@@ -56,11 +56,17 @@ const SETS = { women: "Women", men: "Men" }, set = () => S.mine.wardrobe ?? "wom
 const chosen = kind => list(kind).find(x => x[0] === (S.mine[set() + "." + kind] ?? S.mine[kind])), design = kind => chosen(kind) ?? list(kind)[0], ORDER = ["raincoat", "coat", "jacket", "sweater", "longtee", "tee", "jeans", "shorts", "boots", "shoes", "sandals", "umbrella", "scarf", "woolhat", "sunhat"];
 const dress = items => items.filter(x => !["jeans", "shorts"].includes(x.key) || !items.some(y => design(y.key)[2] === "whole")).sort((a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key));
 let hung = new Set();   // what hangs already stays still, the rest slides in
-const rails = (items, make, top, most = 7) => { const W = Math.min(top.width, document.documentElement.clientWidth), n = items.length, cols = W / n >= 150 && n <= most ? n : n > 3 ? Math.ceil(n / 2) : n, lines = Math.ceil(n / cols), h = Math.max(128, Math.min(W * .97 / cols * 1.2, top.height / lines - 62, 350)); let out = "";
-  for (let i = 0; i < n; i += cols) out += `<div class="rail" style="--h:${h.toFixed()}px;--b:${Math.max(4, h * .032).toFixed(1)}px${W < 560 ? ";--t:15.5px" : ""}">${items.slice(i, i + cols).map((x, k) => make(x, i + k)).join("")}</div>`; return out; };
+// The rows of a rail: how many hang in each, and how high they are. On a phone the outfit gets one row of two large pieces.
+function rows(n, top) {
+  const W = Math.min(top.width, document.documentElement.clientWidth), cols = W / n >= 150 ? n : n > 3 ? Math.ceil(n / 2) : n, even = Array.from({ length: Math.ceil(n / cols) }, (_, i) => Math.min(cols, n - i * cols));
+  const size = list => { const full = list.map(c => Math.min(W * .97 / Math.max(c, list.length > 1 ? 2 : 1) * 1.2, 430)), fit = Math.min(1, (top.height - list.length * 66) / full.reduce((a, b) => a + b)); return list.map((c, i) => [c, Math.max(Math.min(128, full[i]), full[i] * fit)]); };
+  const same = (() => { const h = Math.max(128, Math.min(W * .97 / cols * 1.2, top.height / even.length - 66, 430)); return even.map(c => [c, h]); })(), big = { 3: [2, 1], 4: [2, 2], 5: [2, 3], 7: [3, 4] }[n];
+  if (!top.outfit || W >= 560 || !big) return same; const other = size(big); return other[0][1] > same[0][1] * 1.08 ? other : same;
+}
+const rails = (items, make, top) => { let i = 0; return rows(items.length, top).map(([n, h]) => `<div class="rail" style="--h:${h.toFixed()}px;--b:${Math.max(4, h * .019).toFixed(1)}px${innerWidth < 560 ? ";--t:15px" : ""}">${items.slice(i, i += n).map((x, k) => make(x, i - n + k, h)).join("")}</div>`).join(""); };
 let sign = "";
 function hang(items, height) { const now = new Set(), key = items.map(x => design(x.key)[0] + (x.time ?? "")).join() + document.documentElement.clientWidth + "x" + innerHeight; if (key === sign) return; sign = key;
-  $("rails").innerHTML = rails(items, (x, i) => { const [art, name] = design(x.key); now.add(art); return `<button class="item${hung.has(art) ? "" : " fresh"}" style="--i:${i}" data-kind="${x.key}" aria-haspopup="dialog">${svg(art)}<b>${name}</b>${x.time ? `<span>${x.time}</span>` : ""}</button>`; }, { width: 1500, height }); hung = now; }
+  $("rails").innerHTML = rails(items, (x, i, h) => { const [art, name] = design(x.key); now.add(art); return `<button class="item${hung.has(art) ? "" : " fresh"}" style="--i:${i}" data-kind="${x.key}" aria-haspopup="dialog">${pic(art, h)}<b>${name}</b>${x.time ? `<span>${x.time}</span>` : ""}</button>`; }, { width: 1500, height, outfit: true }); hung = now; }
 
 // One short line of advice.
 function advice(items, hours, w) {
@@ -87,7 +93,7 @@ const label = p => [p.name === "Your location" ? t(p.name) : p.name, p.area].fil
 function draw(note) {
   const w = S.w, all = w ? views(w, Date.now()) : [], v = all.find(x => x.name === view) ?? all[0], p = S.place, H = innerHeight;
   if (document.activeElement !== $("town")) $("town").value = p ? label(p) : "";
-  const short = S.name?.length > 18 ? S.name.split(" ")[0] : S.name; $("hi").textContent = t("Hello, {0}", L === "fa" ? `\u2068${short}\u2069` : short); $("hi").hidden = !S.name; $("unit").innerHTML = S.unit === "C" ? "<b>°C</b>°F" : "°C<b>°F</b>"; $("unit").setAttribute("aria-label", "°C°F " + t(S.unit === "C" ? "Show Fahrenheit" : "Show Celsius"));
+  $("me").innerHTML = S.name ? esc([...S.name.trim()][0].toUpperCase()) : FACE; $("unit").innerHTML = S.unit === "C" ? "<b>°C</b>°F" : "°C<b>°F</b>"; $("unit").setAttribute("aria-label", "°C°F " + t(S.unit === "C" ? "Show Fahrenheit" : "Show Celsius"));
   $("here2").hidden = !!p || !navigator.geolocation; $("here").hidden = !navigator.geolocation; $("times").hidden = $("cond").hidden = !v; 
   $("note").textContent = note ? t(note) : (v && (p.kind === "country" || p.kind === "region") ? t("This is the weather in the middle of {0}. Pick a city for a closer match.", p.name) : ""); $("note").hidden = !$("note").textContent;
   $("credit").innerHTML = (v ? t("Updated {0}.", new Intl.DateTimeFormat(locale(), { hour: "numeric", minute: "2-digit" }).format(w.got)) + " " : "") + credit(); const live = v && v === all[0] && !/^Tom/.test(v.name); skyOver(v, live);
@@ -190,7 +196,7 @@ function take(list) { S.mine = { ...S.mine, ...list }; save("mine", S.mine); sav
 let doing = "login";
 const WORDS = { login: ["Log in to open your wardrobe.", "Log in", "Create an account", "Password", "current-password"], signup: ["Create an account, choose your clothes, and see what to wear every day.", "Create account", "I have an account", "Password", "new-password"], recover: ["Set a new password with your recovery code.", "Set the new password", "Back to log in", "New password", "new-password"] };
 function mode(name) { doing = name; const [lead, button, other, label, fill] = WORDS[name]; $("lead").textContent = t(lead); $("go").textContent = t(button); $("swap").textContent = t(other); $("passname").textContent = t(label); $("password").autocomplete = fill; $("passhelp").hidden = name === "login"; $("codebox").hidden = name !== "recover"; $("namebox").hidden = name === "recover"; $("namehelp").hidden = name !== "login"; $("forgot").hidden = name !== "login"; $("wrong").hidden = true; $("password").value = $("recovery").value = "";
-  const W = document.documentElement.clientWidth, small = W <= 860, width = small ? W : Math.max(300, W - 460 - W * .1); $("shop").innerHTML = (small ? [["overcoat", "cable", "anorak", "plain"]] : [["overcoat", "cable", "anorak"], ["midi", "sneakers", "cat"]]).map((r, n) => { const h = Math.round(Math.min(width / r.length * 1.1, small ? 112 : Math.max(150, innerHeight / 2 - 70))); return `<div class="rail" style="--h:${h}px;--b:${Math.max(4, h * .032).toFixed(1)}px${small ? "" : ";margin-bottom:26px"}">${r.map((a, i) => `<div class="item fresh" style="--i:${i + n * 3}">${svg(a)}</div>`).join("")}</div>`; }).join(""); }
+  const W = document.documentElement.clientWidth, small = W <= 860, width = small ? W : Math.max(300, W - 460 - W * .1); $("shop").innerHTML = (small ? [["wrap", "cable", "jeans", "city"]] : [["wrap", "cable", "peacoat"], ["jeans", "tartan", "umbrella"]]).map((r, n) => { const h = Math.round(Math.min(width / r.length * 1.1, small ? 128 : Math.max(170, innerHeight / 2 - 60))); return `<div class="rail" style="--h:${h}px;--b:${Math.max(4, h * .019).toFixed(1)}px${small ? "" : ";margin-bottom:26px"}">${r.map((a, i) => `<div class="item fresh" style="--i:${i + n * 3}">${pic(a, h)}</div>`).join("")}</div>`; }).join(""); }
 const fail = (box, r) => { box.textContent = t(typeof r === "string" ? r : r.status === 0 ? "No connection. Try again." : r.status === 429 ? "Too many tries. Wait 15 minutes and try again." : r.status === 409 ? "This email has an account. Log in instead." : r.data.error === "name" ? "Check the name." : r.data.error === "email" ? "Check the email address." : r.data.error === "code" ? "The email and the code do not match." : r.status === 401 ? "The email or the password is wrong." : "The server had a problem. Try again."); box.hidden = false; };
 $("enter").onsubmit = async e => { e.preventDefault(); const name = $("name").value.trim(), email = latin($("email").value), password = $("password").value, was = doing; $("wrong").hidden = true;
   if (was === "signup" && !name) { fail($("wrong"), "Enter your name."); return $("name").focus(); }
@@ -207,12 +213,12 @@ $("naming").onsubmit = async e => { e.preventDefault(); if (await rename($("myna
 $("rename").onsubmit = async e => { e.preventDefault(); if (await rename($("newname"), $("renamed"))) { fail($("renamed"), "Saved."); draw(); } };
 
 // Women's or men's clothes. Both wardrobes keep their choices.
-function askSet() { const W = document.documentElement.clientWidth, small = W <= 700, h = Math.round(small ? Math.min(150, (innerHeight - 330) / 2) : Math.min(270, W / 6 * 1.15)); $("both").innerHTML = Object.entries({ women: ["princess", "daisydress", "cloche"], men: ["peacoat", "cargo", "flatcap"] }).map(([k, arts], n) => `<button type="button" data-set="${k}" aria-pressed="${S.mine.wardrobe === k}"><span class="rail" style="--h:${h}px;--b:${Math.max(4, h * .032).toFixed(1)}px">${arts.map((a, i) => `<span class="item fresh" style="--i:${i + n * 3}">${svg(a)}</span>`).join("")}</span><b>${t(SETS[k])}</b></button>`).join(""); go("sets"); }
+function askSet() { const W = document.documentElement.clientWidth, small = W <= 700, h = Math.round(small ? Math.min(150, (innerHeight - 330) / 2) : Math.min(270, W / 6 * 1.15)); $("both").innerHTML = Object.entries({ women: ["wrap", "midi", "tall"], men: ["peacoat", "chinos", "chelsea"] }).map(([k, arts], n) => `<button type="button" data-set="${k}" aria-pressed="${S.mine.wardrobe === k}"><span class="rail" style="--h:${h}px;--b:${Math.max(4, h * .019).toFixed(1)}px">${arts.map((a, i) => `<span class="item fresh" style="--i:${i + n * 3}">${pic(a, h)}</span>`).join("")}</span><b>${t(SETS[k])}</b></button>`).join(""); go("sets"); }
 $("both").onclick = e => { const b = e.target.closest("[data-set]"); if (b) { take({ wardrobe: b.dataset.set }); next(); } };
 
 // Choosing one design of each kind, one kind after the other.
 let step = 0, moving = 0;
-const options = (kind, top) => rails(list(kind), ([art, name], i) => `<button type="button" class="item choice${top.fresh ? " fresh" : ""}" style="--i:${i}" data-art="${art}" aria-pressed="${chosen(kind)?.[0] === art}">${svg(art)}<b>${name}</b></button>`, top);
+const options = (kind, top) => rails(list(kind), ([art, name], i, h) => `<button type="button" class="item choice${top.fresh ? " fresh" : ""}" style="--i:${i}" data-art="${art}" aria-pressed="${chosen(kind)?.[0] === art}">${pic(art, h)}<b>${name}</b></button>`, top);
 function ask() { const kind = KINDS[step]; $("step").textContent = title(kind); $("count").textContent = t("Choose one. {0} of {1}.", D(step + 1), D(KINDS.length)); $("bar").setAttribute("aria-valuemax", KINDS.length); $("bar").setAttribute("aria-valuenow", step); $("bar").firstChild.style.width = step / KINDS.length * 100 + "%"; $("pickers").innerHTML = options(kind, { width: 1500, height: innerHeight - 300, fresh: true }); }
 $("pickers").onclick = e => { const b = e.target.closest("[data-art]"); if (!b || moving) return; take({ [set() + "." + KINDS[step]]: b.dataset.art }); for (const x of $("pickers").querySelectorAll("[data-art]")) x.setAttribute("aria-pressed", x === b); moving = setTimeout(() => { moving = 0; const more = KINDS.findIndex((k, i) => i > step && !chosen(k)); if (more < 0) return next(); step = more; ask(); $("step").focus({ preventScroll: true }); scrollTo(0, 0); }, 420); };
 $("back").onclick = () => { if (moving) return; if (!step) return askSet(); step--; ask(); }; $("rest").onclick = () => { if (moving) return; take(Object.fromEntries(KINDS.filter(k => !chosen(k)).map(k => [set() + "." + k, list(k)[0][0]]))); go("home"); };
@@ -222,10 +228,10 @@ let kindOpen = null;
 function choose5(kind) { kindOpen = kind; $("kind").textContent = title(kind); $("options").innerHTML = options(kind, { width: 940, height: innerHeight * .8 }); $("pick").showModal(); $("options").querySelector("[aria-pressed=true]")?.focus(); }
 $("options").onclick = e => { const b = e.target.closest("[data-art]"); if (!b) return; take({ [set() + "." + kindOpen]: b.dataset.art }); $("pick").close(); draw(); if ($("profile").open) wardrobe(); ($("profile").open ? $("mine") : $("rails")).querySelector(`[data-kind=${kindOpen}]`)?.focus({ preventScroll: true }); };
 $("rails").onclick = $("mine").onclick = e => { const b = e.target.closest("[data-kind]"); if (b) choose5(b.dataset.kind); };
-const wardrobe = () => { $("mine").innerHTML = KINDS.map(k => { const [art, name] = design(k); return `<button type="button" class="item" data-kind="${k}" aria-haspopup="dialog">${svg(art)}<b>${name}</b></button>`; }).join(""); };
+const wardrobe = () => { $("mine").innerHTML = KINDS.map(k => { const [art, name] = design(k); return `<button type="button" class="item" data-kind="${k}" aria-haspopup="dialog">${pic(art, 150)}<b>${name}</b></button>`; }).join(""); };
 const sets = () => { for (const b of $("which").children) b.setAttribute("aria-pressed", b.dataset.set === set()); };
 $("which").onclick = e => { const k = e.target.dataset.set; if (!k || k === set()) return; take({ wardrobe: k }); sets(); wardrobe(); if (KINDS.every(chosen)) draw(); else { $("profile").close(); next(); } };
-$("me").onclick = () => { $("mail").textContent = S.user; $("newname").value = S.name ?? ""; $("renamed").hidden = true; $("who").value = S.user; $("erase").hidden = true; $("wipe").setAttribute("aria-expanded", "false"); $("sure").value = ""; wardrobe(); sets(); langs(); $("profile").showModal(); $("profile").scrollTop = 0; };
+$("me").onclick = () => { const short = S.name?.length > 18 ? S.name.split(" ")[0] : S.name; $("hello").textContent = S.name ? t("Hello, {0}", L === "fa" ? `\u2068${short}\u2069` : short) : t("Profile"); $("mail").textContent = S.user; $("newname").value = S.name ?? ""; $("renamed").hidden = true; $("who").value = S.user; $("erase").hidden = true; $("wipe").setAttribute("aria-expanded", "false"); $("sure").value = ""; wardrobe(); sets(); langs(); $("profile").showModal(); $("profile").scrollTop = 0; };
 $("unit").onclick = () => { S.unit = S.unit === "F" ? "C" : "F"; save("unit", S.unit); draw(); };
 $("leave").onclick = async () => { await push(); const r = await api("POST", "logout", {}); if (!r.ok) return $("mail").textContent = t("You are still logged in. Check your connection and try again."); $("profile").close(); forget(); };
 $("wipe").onclick = () => { $("erase").hidden = !$("erase").hidden; $("wipe").setAttribute("aria-expanded", !$("erase").hidden); $("kept2").hidden = true; if (!$("erase").hidden) $("sure").focus(); };
@@ -250,7 +256,7 @@ setInterval(() => !$("home").hidden && S.place && refresh(), 600000);
 addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !$("home").hidden && S.place) S.place.here && Date.now() - locatedAt < 600000 ? load() : refresh(); }); addEventListener("online", () => S.user && push());
 (async () => {
   { const url = new URL(location); if (url.searchParams.has("lang")) { save("lang", L); url.searchParams.delete("lang"); history.replaceState(null, "", url); } } dressPage(); namePlace();
-  await Promise.race([Promise.all([document.fonts?.load("800 40px Nunito"), L === "fa" && document.fonts?.load("800 40px Vazirmatn", "س")]), new Promise(done => setTimeout(done, 700))]).catch(() => {});
+  await Promise.race([Promise.all([document.fonts?.load("600 40px Albert"), L === "fa" && document.fonts?.load("600 40px Vazirmatn", "س")]), new Promise(done => setTimeout(done, 700))]).catch(() => {});
   S.user = read("user", null); if (S.user) next(); const r = await api("GET", "me");
   if (r.ok) { const first = !S.user || S.user !== r.data.email; enter(r.data); if (first || $("home").hidden) next(); else draw(); } else if (r.status === 401) forget(); else if (!S.user) { mode("login"); go("gate"); }
 })();

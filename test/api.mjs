@@ -24,5 +24,6 @@ is("older sessions end", (await call("GET", "/api/me", null, a)).s, 401); is("ol
 is("delete, wrong password", (await call("DELETE", "/api/me", { key: K("a") }, c)).s, 401); is("delete", (await call("DELETE", "/api/me", { key: K("c") }, c)).s, 200); is("deleted", (await call("POST", "/api/login", { email: mail, key: K("c") })).s, 401);
 let s; for (let i = 0; i < 31 && s !== 429; i++) s = (await call("POST", "/api/login", { email: "limit-" + mail, key: K("a") })).s; is("too many tries", s, 429);
 const fa = await fetch(BASE + "/fa", { redirect: "manual" }); is("short link to Persian", [fa.status, fa.headers.get("location")?.replace(BASE, "")], [302, "/?lang=fa"]);
+const gone = await fetch(BASE + "/clothes/none.webp"); is("a missing picture is not remembered", [gone.status, gone.headers.get("cache-control")], [404, "no-store"]);
 is("unknown path", (await call("GET", "/api/none")).s, 404);
 console.log(bad ? `${bad} of ${n} failed` : `all ${n} passed`); process.exit(bad ? 1 : 0);

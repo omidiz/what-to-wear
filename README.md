@@ -16,7 +16,7 @@ Live at https://mywear.pages.dev/
 | Part | Where |
 |---|---|
 | Hosting, HTTPS | Cloudflare Workers, at a `pages.dev` address |
-| Frontend | `public/`, plain HTML, CSS and JavaScript with no build step: `app.js`, `clothes.js` (drawings), `sky.js` (background), `fa.js` (Persian texts) |
+| Frontend | `public/`, plain HTML, CSS and JavaScript with no build step: `app.js`, `clothes.js` (the designs), `clothes/` (their pictures), `sky.js` (background), `fa.js` (Persian texts) |
 | Backend | `src/worker.js`, under `/api/` |
 | Database | Cloudflare D1, tables in `migrations/` |
 | Address | `address`, a Cloudflare Pages project that hands every request to the Worker. It changes only if the address does: `cd address && npx wrangler pages deploy` |
@@ -36,9 +36,17 @@ npm test
 
 `npm test` checks the API of the running copy on port 8787. To publish, with a Cloudflare login: `npm run deploy`. A new Cloudflare account also needs its own address in `HOME` (`src/worker.js`), its own D1 database (put its id in `wrangler.jsonc`) and `npx wrangler secret put PEPPER`.
 
+The pictures of the clothes are made by the programs in `drawings/` (Python with NumPy, SciPy and Pillow): each garment is a set of shapes with a fabric, folds and seams, lit by one lamp. To draw some again:
+
+```bash
+cd drawings
+OUT=/tmp/clothes python render.py coat jeans
+python export.py /tmp/clothes ../public/clothes
+```
+
 ## Services, all without a key
 
 - Weather: [Open-Meteo](https://open-meteo.com/), with [MET Norway](https://www.met.no/en) as the second source, both CC BY 4.0. Open-Meteo's free service is for non-commercial use.
 - Places: `places.json` has the countries, provinces and larger cities, and `places-alphabets.json` their names in other alphabets, both made from [Natural Earth](https://www.naturalearthdata.com/) (public domain). Open-Meteo adds the smaller towns. [BigDataCloud](https://www.bigdatacloud.com/) names the current location.
 
-The typefaces are [Nunito](https://github.com/googlefonts/nunito) and, for Persian, [Vazirmatn](https://github.com/rastikerdar/vazirmatn), both under the SIL Open Font License.
+The typefaces are [Albert Sans](https://github.com/usted/Albert-Sans) and, for Persian, [Vazirmatn](https://github.com/rastikerdar/vazirmatn), both under the SIL Open Font License.
