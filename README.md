@@ -28,6 +28,8 @@ Live at https://mywear.pages.dev/
 
 The browser turns the password into a key (PBKDF2, 600,000 rounds) and sends only the key. The server keeps a salted hash of it, made with the secret `PEPPER`. Sessions are HttpOnly cookies, kept as hashes. Repeated tries are limited. The database has the name, the email, those hashes, the settings, the chosen designs and the photos of clothes (350 MB for everyone together, so that it stays within the free 500 MB). The place and the forecast stay in the browser.
 
+Questions and suggestions from the profile go into the table `messages`, with the name and email address of those who have an account. Read them in the Cloudflare dashboard under D1, or with `npx wrangler d1 execute what-to-wear --remote --command "SELECT * FROM messages ORDER BY id DESC LIMIT 50"`.
+
 Every five minutes the Worker sends the morning messages that are due, 40 at a time. They are empty: `sw.js` gets the weather and puts the outfit together on the device.
 
 A forgotten password needs the recovery code shown at sign-up. The Worker can also email a code, but that is off until a domain is set up: take one into [Cloudflare Email Service](https://developers.cloudflare.com/email-service/) (sending to anyone needs the Workers Paid plan), then add the `send_email` binding `EMAIL` and the variable `MAIL_FROM` in `wrangler.jsonc`. Addresses are not verified.

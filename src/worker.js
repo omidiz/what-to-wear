@@ -35,6 +35,8 @@ const emailOf = d => { const e = typeof d.email === "string" ? d.email.trim().to
 const keyOf = d => { if (typeof d.key !== "string" || !/^[0-9a-f]{64}$/.test(d.key)) throw new Stop(400, "key"); return d.key; };
 // A name in any alphabet, 1 to 40 characters, with no control or direction characters.
 const nameOf = d => { const n = typeof d.name === "string" ? d.name.trim().replace(/\s+/g, " ") : ""; if (!n || [...n].length > 40 || /[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(n)) throw new Stop(400, "name"); return n; };
+// A message of 2 to 1,000 characters. New lines stay, other control and direction characters go.
+const textOf = d => { const s = typeof d.text === "string" ? d.text.replace(/\r\n?/g, "\n").replace(/[^\P{Cc}\n\t]|[\u202a-\u202e\u2066-\u2069]/gu, "").trim() : ""; if ([...s].length < 2 || [...s].length > 1000) throw new Stop(400, "text"); return s; };
 const rename = (env, id, name) => env.DB.prepare("UPDATE users SET name = ? WHERE id = ?").bind(name, id).run();
 const recoveryCode = () => { const abc = "ABCDEFGHJKMNPQRSTVWXYZ23456789AB", b = crypto.getRandomValues(new Uint8Array(16)); return [...b].map(x => abc[x & 31]).join("").replace(/(.{4})(?=.)/g, "$1-"); };
 const plainCode = c => String(c ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -123,6 +125,11 @@ const ROUTES = {
   "GET /api/mail": async ({ env }) => reply(200, { on: canMail(env) }),
   // The answer is the same with and without an account, so nobody can ask who has one.
   "POST /api/forgot": async ({ request, env, ctx, ip }) => { const d = await body(request), email = emailOf(d); if (!canMail(env)) throw new Stop(503, "mail"); await limit(env, [["forgot:" + ip, 8, 60], ["forgot:" + email, 4, 60]]); ctx.waitUntil(mailCode(env, email, d.lang === "fa" ? "fa" : "en").catch(e => console.error("mail", e.message))); return reply(200, {}); },
+  // Questions and suggestions, from the profile. With an account the name and the email address come along, for an answer. They are read in the table "messages".
+  "POST /api/message": async ({ request, env, ip }) => {
+    const d = await body(request), text = textOf(d), user = d.member === true ? await who(request, env) : null; await limit(env, [["message:" + ip, 5, 60], ["messages:" + ip, 20, 1440], ["messages", 1000, 1440]]);
+    await env.DB.prepare("INSERT INTO messages (text, name, email, language, user_id) VALUES (?, ?, ?, ?, ?)").bind(text, user?.name ?? null, user?.email ?? null, d.lang === "fa" ? "fa" : "en", user?.id ?? null).run(); return reply(201, {});
+  },
   "PUT /api/clothes": addPicture,
   "GET /api/push": async ({ env }) => reply(200, { key: env.VAPID ? publicKey(JSON.parse(env.VAPID)) : null }),
   "PUT /api/push": async ({ request, env, ip }) => {
@@ -139,7 +146,7 @@ const ROUTES = {
   },
   "DELETE /api/me": async ({ request, env, ip }) => {
     const user = await who(request, env), key = keyOf(await body(request)); await limit(env, [["delete:" + ip, 10, 60]]); if (!same(await sign(env, user.salt + key), user.hash)) throw new Stop(401, "wrong");
-    await env.DB.batch(["DELETE FROM choices WHERE user_id = ?", "DELETE FROM clothes WHERE user_id = ?", "DELETE FROM resets WHERE user_id = ?", "DELETE FROM sessions WHERE user_id = ?", "DELETE FROM users WHERE id = ?"].map(q => env.DB.prepare(q).bind(user.id))); return reply(200, {}, CLOSED);
+    await env.DB.batch(["DELETE FROM choices WHERE user_id = ?", "DELETE FROM clothes WHERE user_id = ?", "DELETE FROM resets WHERE user_id = ?", "DELETE FROM messages WHERE user_id = ?", "DELETE FROM sessions WHERE user_id = ?", "DELETE FROM users WHERE id = ?"].map(q => env.DB.prepare(q).bind(user.id))); return reply(200, {}, CLOSED);
   },
 };
 // The app lives at mywear.pages.dev, which passes its requests on to this Worker (see /address). Visitors of the Worker's own address are sent there.
