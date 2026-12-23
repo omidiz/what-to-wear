@@ -1,6 +1,6 @@
 // Keeps the app for when there is no connection, and writes the morning message. Accounts and the weather always come from the network.
 importScripts("/fa.js", "/clothes.js", "/outfit.js");
-const CACHE = "wear-16", OWN = "wear-own", FILES = ["/", "/style.css", "/fa.js", "/clothes.js", "/outfit.js", "/sky.js", "/app.js", "/albert.woff2", "/manifest.webmanifest", "/icon-192.png"];
+const CACHE = "wear-17", OWN = "wear-own", FILES = ["/", "/style.css", "/fa.js", "/clothes.js", "/outfit.js", "/sky.js", "/app.js", "/playpen.woff2", "/manifest.webmanifest", "/icon-192.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== OWN).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {

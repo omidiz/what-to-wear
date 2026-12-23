@@ -55,4 +55,4 @@ python export.py /tmp/clothes ../public/clothes
 - Weather: [Open-Meteo](https://open-meteo.com/), with [MET Norway](https://www.met.no/en) as the second source, both CC BY 4.0. Open-Meteo's free service is for non-commercial use.
 - Places: `places.json` has the countries, provinces and larger cities, and `places-alphabets.json` their names in other alphabets, both made from [Natural Earth](https://www.naturalearthdata.com/) (public domain). Open-Meteo adds the smaller towns. [BigDataCloud](https://www.bigdatacloud.com/) names the current location.
 
-The typefaces are [Albert Sans](https://github.com/usted/Albert-Sans) and, for Persian, [Vazirmatn](https://github.com/rastikerdar/vazirmatn), both under the SIL Open Font License.
+The typeface is [Playpen Sans](https://github.com/TypeTogether/Playpen-Sans), with its Arabic letters for Persian, under the SIL Open Font License. The files here are smaller cuts of it: weights 500 to 700, without the alternating letter shapes, with the plain round «ه», and with a ring for the Persian zero, which is a dot in the original.
