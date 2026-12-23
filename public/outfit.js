@@ -4,7 +4,7 @@ const HOUR = 3600000, PERSIAN = /^fa\b/i.test(navigator.language); let L = "en";
 const S = { place: null, unit: "C", w: null, mine: {}, clothes: [], name: null, occasion: "" };
 const PERSIAN_TEXTS = new Map(Object.entries(FA)), t = (text, ...parts) => (L === "fa" ? PERSIAN_TEXTS.get(text) ?? text : text).replace(/\{(\d)\}/g, (_, i) => parts[i]), D = n => L === "fa" ? String(n).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]) : String(n);
 const locale = () => L === "fa" ? "fa-IR" : PERSIAN ? "en-GB" : navigator.language, latin = s => s.replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
-// An hour: at (ms), f (feels like, °C), c (weather code), r (rain), s (snow), u (UV index), v (wind, km/h).
+// An hour: at (ms), t (air, °C), f (feels like, °C), c (weather code), r (rain), s (snow), u (UV index), v (wind, km/h).
 // Some people are always cold, others always warm, and sport warms everyone: for them it feels some degrees colder or warmer.
 const shift = () => ({ cold: -4, warm: 4 })[S.mine.warmth] ?? 0, felt = x => x.f + shift() + (S.occasion === "sport" ? 5 : 0);
 const modest = () => S.mine.modest === "yes" && set() !== "children";
@@ -41,7 +41,7 @@ function dayParts(w, now) {
       if (hours.length && out.length < 3) out.push({ name: day > today ? "Tomorrow " + name.toLowerCase() : name, hours, keys: worn.filter(([, on]) => on.some((yes, i) => yes && inPart[i])).map(x => x[0]) }); } }
   return out;
 }
-const wordFor = c => (c === 0 ? "Clear skies" : c === 1 ? "Mostly clear" : c === 2 ? "A bit cloudy" : c === 3 ? "Cloudy" : c <= 48 ? "Foggy" : [56, 57, 66, 67].includes(c) ? "Freezing rain" : c <= 57 ? "Drizzly" : c === 61 ? "Light rain" : c === 65 ? "Heavy rain" : c <= 67 ? "Rainy" : c === 71 ? "Light snow" : c === 75 ? "Heavy snow" : c <= 77 ? "Snowy" : c <= 82 ? "Showers" : c <= 86 ? "Snow showers" : "Thunderstorm");
+const wordFor = c => (c === 0 ? "Clear skies" : c === 1 ? "Mostly clear" : c === 2 ? "A bit cloudy" : c === 3 ? "Cloudy" : c <= 48 ? "Foggy" : [56, 57, 66, 67].includes(c) ? "Freezing rain" : c <= 57 ? "Drizzly" : c === 61 ? "Light rain" : c === 65 ? "Heavy rain" : c <= 67 ? "Rainy" : c <= 69 ? "Sleet" : c === 71 ? "Light snow" : c === 75 ? "Heavy snow" : c <= 77 ? "Snowy" : c <= 82 ? "Showers" : c <= 86 ? "Snow showers" : "Thunderstorm");
 
 // Numbers in Persian text keep their own direction: \u2066 starts and \u2069 ends a left-to-right part.
 const degrees = c => Math.round(S.unit === "F" ? c * 1.8 + 32 : c), ltr = s => L === "fa" ? "\u2066" + D(s) + "\u2069" : s, deg = (c, unit = "") => ltr(degrees(c) + "°" + unit);
@@ -68,7 +68,8 @@ function advice(items, hours, w) {
   if (has("woolhat") || has("scarf")) return t("Brr! Bundle up."); if (has("coat")) return t("It's a cold one. Grab your coat!"); if (has("raincoat")) return t("Might get wet. Throw on a raincoat.");
   if (jacket) return t(jacket.open === false || jacket.last === false ? "Take a jacket, just in case." : "It's jacket weather!"); if (has("sunhat")) return t("Hot and sunny. Dress light, grab a hat."); return t(has("shorts") || has("sandals") || S.mine.modest === "yes" && has("tunic") ? "It's warm out. Dress light!" : has("sweater") ? "A sweater will do." : "You're good without a jacket.");
 }
-const range = hours => { const f = hours.map(x => x.f), lo = degrees(Math.min(...f)), hi = degrees(Math.max(...f)); return lo === hi ? ltr(hi + "°") : ltr(String(lo)) + (L === "fa" ? " تا " : lo < 0 || hi < 0 ? " to " : "–") + ltr(hi + "°"); };
+// The lowest and highest temperature of some hours: of the air, or how it feels.
+const range = (hours, feels) => { const f = hours.map(x => feels ? x.f : x.t ?? x.f), lo = degrees(Math.min(...f)), hi = degrees(Math.max(...f)); return lo === hi ? ltr(hi + "°") : ltr(String(lo)) + (L === "fa" ? " تا " : lo < 0 || hi < 0 ? " to " : "–") + ltr(hi + "°"); };
 const skyOf = hours => { const wet = hours.find(x => x.s) ?? hours.find(x => x.r); return t(wet ? (wet.c < 51 ? "Might rain" : wordFor(wet.c)) : wordFor(hours[hours.length >> 1].c)); };
 // The views: the whole day while more than one part of it is left, then the next 3 parts.
 function views(w, now) {
@@ -79,19 +80,22 @@ function views(w, now) {
 const within = ms => AbortSignal.timeout?.(ms);   // older browsers wait as long as it takes
 const get = async (url, signal) => { const r = await fetch(url, { signal }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
 const isSnow = c => (c >= 71 && c <= 77) || c === 85 || c === 86;
+// The weather of a moment between two hours of a forecast.
+function moment(hours, now) { const i = hours.filter(x => x.at <= now).length - 1, a = hours[i] ?? hours[0], b = hours[i + 1]; if (i < 0 || !b) return a; const part = (now - a.at) / (b.at - a.at), mix = k => a[k] + (b[k] - a[k]) * part; return { ...a, t: mix("t"), f: mix("f") }; }
 async function openMeteo(p, days) {
-  const d = await get(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat.toFixed(2)}&longitude=${p.lon.toFixed(2)}&current=temperature_2m,apparent_temperature,weather_code&hourly=apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,uv_index&forecast_days=${days}&timezone=auto&timeformat=unixtime`, within(7000)), q = d.hourly, c = d.current;
-  // Rain and its chance are given for the hour before each time: read them at i + 1.
-  return { off: d.utc_offset_seconds, now: { t: c.temperature_2m, f: c.apparent_temperature, c: c.weather_code },
-    hours: q.time.map((s, i) => { const wet = (q.precipitation_probability[i + 1] ?? 0) >= 50 || (q.precipitation[i + 1] ?? 0) >= 0.3, snow = isSnow(q.weather_code[i]); return { at: s * 1000, f: q.apparent_temperature[i], c: q.weather_code[i], r: wet && !snow, s: snow, u: q.uv_index[i] ?? 0, v: q.wind_speed_10m[i] ?? 0 }; }) };
+  const d = await get(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat.toFixed(2)}&longitude=${p.lon.toFixed(2)}&current=temperature_2m,apparent_temperature,weather_code&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,uv_index&forecast_days=${days}&timezone=auto&timeformat=unixtime`, within(7000)), q = d.hourly, c = d.current;
+  // Rain, its chance, its kind and the UV index are given for the hour before each time: read them at i + 1. Clouds and fog are of the moment itself.
+  const kind = i => { const a = q.weather_code[i], b = q.weather_code[i + 1] ?? a; return a >= 51 || b >= 51 ? b : a; };
+  return { off: d.utc_offset_seconds, zone: d.timezone, now: { t: c.temperature_2m, f: c.apparent_temperature, c: c.weather_code },
+    hours: q.time.map((s, i) => { const wet = (q.precipitation_probability[i + 1] ?? 0) >= 50 || (q.precipitation[i + 1] ?? 0) >= 0.3, c = kind(i), snow = isSnow(c); return { at: s * 1000, t: q.temperature_2m?.[i], f: q.apparent_temperature[i], c, r: wet && !snow, s: snow, u: q.uv_index[i + 1] ?? q.uv_index[i] ?? 0, v: q.wind_speed_10m[i] ?? 0 }; }) };
 }
 async function metNorway(p) {   // the second source. How warm it feels is worked out from the air, its damp and the wind
   const d = await get(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${p.lat.toFixed(2)}&lon=${p.lon.toFixed(2)}`, within(7000)), now = Date.now();
-  const code = s => /thunder/.test(s) ? 95 : /snow/.test(s) ? (/light/.test(s) ? 71 : /heavy/.test(s) ? 75 : 73) : /sleet/.test(s) ? 67 : /rain/.test(s) ? (/light/.test(s) ? 61 : /heavy/.test(s) ? 65 : 63) : /fog/.test(s) ? 45 : /partly/.test(s) ? 2 : /fair/.test(s) ? 1 : /clear/.test(s) ? 0 : 3;
+  const code = s => /thunder/.test(s) ? 95 : /snow/.test(s) ? (/light/.test(s) ? 71 : /heavy/.test(s) ? 75 : 73) : /sleet/.test(s) ? 68 : /rain/.test(s) ? (/light/.test(s) ? 61 : /heavy/.test(s) ? 65 : 63) : /fog/.test(s) ? 45 : /partly/.test(s) ? 2 : /fair/.test(s) ? 1 : /clear/.test(s) ? 0 : 3;
   const all = d.properties.timeseries.map(x => { const a = x.data.instant.details, t = a.air_temperature, v = a.wind_speed ?? 0, n = x.data.next_1_hours ?? x.data.next_6_hours, c = code(n?.summary?.symbol_code ?? ""), damp = (a.relative_humidity ?? 60) / 100 * 6.105 * Math.exp(17.27 * t / (237.7 + t));
-    return { at: Date.parse(x.time), t, f: t + 0.33 * damp - 0.7 * v - 4, c, r: (n?.details?.precipitation_amount ?? 0) >= 0.3 && !isSnow(c), s: isSnow(c), u: 0, v: v * 3.6 }; });
+    return { at: Date.parse(x.time), t, f: t + 0.33 * damp - 0.7 * v - 4, c, r: (n?.details?.precipitation_amount ?? 0) >= (x.data.next_1_hours ? 0.3 : 1) && !isSnow(c), s: isSnow(c), u: 0, v: v * 3.6 }; });
   const zone = p.zone ?? (p.here ? Intl.DateTimeFormat().resolvedOptions().timeZone : null), off = zone ? Math.round((Date.parse(new Date(now).toLocaleString("en-US", { timeZone: zone }) + " UTC") - now) / 60000) * 60 : Math.round(p.lon / 15) * 3600;
-  return { off, now: all.filter(x => x.at <= now).at(-1) ?? all[0], hours: all };
+  return { off, now: moment(all, now), hours: all };
 }
 // A source that does not answer in 7 seconds counts as failed, so the second one gets its turn.
 async function forecast(p, days = 3) { let w; try { w = await openMeteo(p, days); } catch { w = await metNorway(p); } return { ...w, got: Date.now(), hours: w.hours.filter(x => typeof x.f === "number").slice(0, days * 24) }; }

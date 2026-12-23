@@ -5,7 +5,7 @@ L = (() => { let kept; try { kept = JSON.parse(localStorage.getItem("wear.lang")
 const $ = id => document.getElementById(id), read = (k, f) => { try { return JSON.parse(localStorage.getItem("wear." + k)) ?? f; } catch { return f; } }, save = (k, v) => { try { localStorage.setItem("wear." + k, JSON.stringify(v)); } catch {} };
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";"), tongue = () => L === "fa" ? "fa" : PERSIAN ? "en" : navigator.language.slice(0, 2);
 const today = () => new Date().toDateString();
-Object.assign(S, { place: read("place", null), unit: read("unit", L !== "fa" && /-(US|LR|KY|BS|BZ|PW|FM|MH)\b/.test(navigator.language) ? "F" : "C"), w: read("w3", null), mine: read("mine", {}), clothes: read("clothes", []), name: read("name", null), user: read("user", null) });
+Object.assign(S, { place: read("place", null), unit: read("unit", L !== "fa" && /-(US|LR|KY|BS|BZ|PW|FM|MH)\b/.test(navigator.language) ? "F" : "C"), w: read("w4", null), mine: read("mine", {}), clothes: read("clothes", []), name: read("name", null), user: read("user", null) });
 { const o = read("occasion", null); if (o?.day === today() && OCCASIONS[o.is]) S.occasion = o.is; }   // tomorrow starts as an ordinary day
 const AIM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><path d="M12 1.5V5M12 19v3.5M1.5 12H5M19 12h3.5"/></svg>';
 $("here").innerHTML = AIM; const FACE = $("me").innerHTML;
@@ -25,7 +25,9 @@ function hang(items, height) { const now = new Set(), key = items.map(x => desig
 
 // The sky of a view: that of now for the first one, else that of its wettest or middle hour. "?sky=95" shows the sky of a weather code.
 const asked = new URLSearchParams(location.search).get("sky");
-function skyOver(v, live) { if (!v) return paintSky("", false); const w = S.w, x = live ? w.now : v.hours.find(h => h.s) ?? v.hours.find(h => h.r) ?? v.hours[v.hours.length >> 1], at = live ? Date.now() : v.hours[v.hours.length >> 1].at; paintSky(skyFor(asked ? +asked : !live && x.r && x.c < 51 ? 61 : x.c), isNight(at, S.place.lat, S.place.lon)); }
+// The weather of now. A forecast of more than an hour ago, kept for when there is no connection, says it with its hour of now.
+let cut = false; const old = w => Date.now() - w.got > HOUR, nowOf = w => old(w) ? moment(w.hours, Date.now()) : w.now;
+function skyOver(v, live) { if (!v) return paintSky("", false); const w = S.w, x = live ? nowOf(w) : v.hours.find(h => h.s) ?? v.hours.find(h => h.r) ?? v.hours[v.hours.length >> 1], at = live ? Date.now() : v.hours[v.hours.length >> 1].at; paintSky(skyFor(asked ? +asked : !live && x.r && x.c < 51 ? 61 : x.c), isNight(at, S.place.lat, S.place.lon)); }
 
 let view = null;
 const label = p => [p.name === "Your location" ? t(p.name) : p.name, p.area].filter(Boolean).join(L === "fa" ? "، " : ", ");
@@ -34,10 +36,10 @@ function draw(note) {
   if (document.activeElement !== $("town")) $("town").value = p ? label(p) : "";
   $("me").innerHTML = S.name ? esc([...S.name.trim()][0].toUpperCase()) : FACE; $("unit").innerHTML = S.unit === "C" ? "<b>°C</b>°F" : "°C<b>°F</b>"; $("unit").setAttribute("aria-label", "°C°F " + t(S.unit === "C" ? "Show Fahrenheit" : "Show Celsius"));
   $("here2").hidden = !!p || !navigator.geolocation; $("here").hidden = !navigator.geolocation; $("times").hidden = $("cond").hidden = !v; 
-  $("note").textContent = note ? t(note) : (v && (p.kind === "country" || p.kind === "region") ? t("That's the weather in the middle of {0}. Pick a city to get closer.", p.name) : ""); $("note").hidden = !$("note").textContent; tools(!!v);
+  $("note").textContent = note ? t(note) : v && cut && old(w) ? t("Can't reach the weather right now. This forecast is from {0}.", new Intl.DateTimeFormat(locale(), { weekday: "short", hour: "numeric", minute: "2-digit" }).format(w.got)) : (v && (p.kind === "country" || p.kind === "region") ? t("That's the weather in the middle of {0}. Pick a city to get closer.", p.name) : ""); $("note").hidden = !$("note").textContent; tools(!!v);
   $("credit").innerHTML = (v ? t("Updated {0}.", new Intl.DateTimeFormat(locale(), { hour: "numeric", minute: "2-digit" }).format(w.got)) + " " : "") + credit(); const live = v && v === all[0] && !/^Tom/.test(v.name); skyOver(v, live);
-  if (v) { $("say").textContent = advice(v.items, v.hours, w); const n = w.now;
-    $("cond").innerHTML = live ? t("<b>{0}</b> right now, feels like {1}. {2}.", deg(n.t, S.unit), deg(n.f), t(wordFor(n.c))) : t("<b>{0}</b> will feel like {1}. {2}.", t(/^T/.test(v.name) ? v.name : "This " + v.name.toLowerCase()), range(v.hours), skyOf(v.hours));
+  if (v) { $("say").textContent = advice(v.items, v.hours, w); const n = nowOf(w);
+    $("cond").innerHTML = live ? t("<b>{0}</b> right now, feels like {1}. {2}.", deg(n.t, S.unit), deg(n.f), t(wordFor(n.c))) : t("<b>{0}</b> {1}, feels like {2}. {3}.", t(/^T/.test(v.name) ? v.name : "This " + v.name.toLowerCase()), range(v.hours), range(v.hours, true), skyOf(v.hours));
     $("times").innerHTML = all.map(x => `<button type="button" aria-pressed="${x === v}" data-view="${x.name}"><b>${t(x.name)}</b> ${range(x.hours)}</button>`).join(""); }
   else $("say").textContent = t(p ? (note ? "No outfit yet" : "Picking your outfit…") : "What should you wear today?");
   const items = dress(v ? v.items : ["coat", "sweater", "jeans", "boots", "umbrella", "scarf"].map(key => ({ key })));
@@ -56,8 +58,8 @@ let toastTimer; function toast(text) { clearTimeout(toastTimer); const box = doc
 
 async function load() {
   const p = S.place; if (!p) return draw();
-  try { const w = await forecast(p); if (S.place !== p) return; S.w = w; save("w3", w); draw(); }   // another place may have been chosen meanwhile
-  catch { if (S.place === p) draw(S.w ? undefined : "Can't reach the weather right now. Check your connection."); }
+  try { const w = await forecast(p); if (S.place !== p) return; S.w = w; cut = false; if (!p.zone && w.zone) { p.zone = w.zone; save("place", p); } save("w4", w); draw(); }   // another place may have been chosen meanwhile
+  catch { if (S.place !== p) return; cut = true; draw(S.w && views(S.w, Date.now()).length ? undefined : "Can't reach the weather right now. Check your connection."); }
 }
 function choosePlace(place) { const near = S.place && Math.hypot(place.lat - S.place.lat, place.lon - S.place.lon) < 0.2; if (!near) { S.w = null; view = null; } place.lang = L; S.place = place; save("place", place); towns.shut(); $("town").blur(); draw(); return load(); }
 
@@ -84,7 +86,7 @@ let alphabets;   // the names in other alphabets come only when someone types in
 const listFor = async key => { const d = await ownPlaces(); if (L !== "fa" && /[^\u0000-\u024f\u2000-\u206f]/.test(key)) await (alphabets ??= get("places-alphabets.json").then(o => { for (const k in o) o[k].forEach((alt, i) => alt && d[k][i].keys.push(...alt.split("|"))); }).catch(e => { alphabets = null; throw e; })); return [...d.countries, ...d.regions, ...d.cities]; };
 // One search box: what to do with the chosen place, and what stands in the box when nobody types.
 function finder(form, input, ul, use, shown) {
-  let found = [], active = -1, timer, stop; const pick = ({ name, area, kind, lat, lon, zone }) => { shut(); use({ name, area, kind, lat, lon, zone }); };
+  let found = [], active = -1, timer, stop; const pick = async ({ name, area, kind, lat, lon, zone }) => { shut(); if (!zone) try { const far = x => Math.hypot(x.lat - lat, (x.lon - lon) * Math.cos(lat / 57.3)); zone = (await ownPlaces()).cities.filter(x => x.zone).reduce((a, b) => far(b) < far(a) ? b : a).zone; } catch {} use({ name, area, kind, lat, lon, zone }); };
   const shut = () => { clearTimeout(timer); stop?.abort(); found = []; active = -1; ul.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); };
   function show(text) {
     ul.innerHTML = found.length ? found.map((x, i) => `<li role="option" id="${ul.id}${i}" data-i="${i}" aria-selected="${i === active}"><b>${esc(x.name)}</b><span>${esc(x.kind === "country" ? t("Country") : x.kind === "region" ? [t("Province or state"), x.area].filter(Boolean).join(L === "fa" ? "، " : ", ") : x.area)}</span></li>`).join("") : `<li class="none">${t(text)}</li>`;
@@ -123,7 +125,7 @@ function enter(user, fresh) { if (!S.user && !fresh) save("unsent", {}); S.user 
 // What is still to do before the outfit shows. A visitor without an account only picks a wardrobe.
 const rest = () => Object.fromEntries(KINDS.filter(k => !picked(k)).map(k => [set() + "." + k, list(k)[0][0]]));
 const next = () => { if (S.user && !S.name) { go("named"); return $("myname").focus(); } if (!S.mine.wardrobe) return askSet(); if (!S.user) return go("home"); const open = KINDS.findIndex(k => !picked(k)); if (open < 0) go("home"); else { step = open; ask(); go("setup"); } };
-function forget() { quiet(); globalThis.caches?.delete("wear-own"); for (const k of ["user", "name", "mine", "clothes", "unsent", "place", "w3", "occasion", "used"]) try { localStorage.removeItem("wear." + k); } catch {} S.user = S.name = S.place = S.w = null; $("name").value = $("myname").value = ""; S.mine = {}; S.clothes = []; S.occasion = ""; view = null; $("trip").innerHTML = ""; $("mine").innerHTML = ""; mode("login"); go("gate"); }
+function forget() { quiet(); globalThis.caches?.delete("wear-own"); for (const k of ["user", "name", "mine", "clothes", "unsent", "place", "w3", "w4", "occasion", "used"]) try { localStorage.removeItem("wear." + k); } catch {} S.user = S.name = S.place = S.w = null; $("name").value = $("myname").value = ""; S.mine = {}; S.clothes = []; S.occasion = ""; view = null; $("trip").innerHTML = ""; $("mine").innerHTML = ""; mode("login"); go("gate"); }
 // Choices are kept here first and sent to the server. Those that could not be sent wait for the next time.
 async function push() { if (!S.user) return; const list = Object.fromEntries(Object.entries(read("unsent", {})).slice(0, 50)); if (!Object.keys(list).length) return; const r = await api("PUT", "choices", list); if (r.status === 401) return forget(); if (r.ok || r.status === 400) { const left = read("unsent", {}); for (const k in list) if (left[k] === list[k]) delete left[k]; save("unsent", left); if (Object.keys(left).some(k => !(k in list))) return push(); } }
 function take(list) { if (list.wardrobe) save("used", [...new Set([...read("used", []), set(), list.wardrobe].slice(S.mine.wardrobe ? 0 : -1))]); S.mine = { ...S.mine, ...list }; save("mine", S.mine); save("unsent", { ...read("unsent", {}), ...list }); push(); }
@@ -206,7 +208,7 @@ async function pack() {
   const days = []; for (let d = a; d <= b; d++) { const hours = w.hours.filter(x => dayAt(w, x.at) === d && hourAt(w, x.at) >= 6 && hourAt(w, x.at) < 23); if (hours.length > 2) days.push({ hours, items: dress(choose(hours).map(([key]) => ({ key }))) }); }
   if (!days.length) { box.innerHTML = `<p>${t("The forecast doesn't reach that far yet. Try closer dates.")}</p>`; return; }
   const n = {}; for (const d of days) for (const { key } of d.items) n[key] = (n[key] ?? 0) + 1; const items = Object.keys(n).sort((x, y) => ORDER.indexOf(x) - ORDER.indexOf(y)), wet = days.filter(d => d.hours.some(x => x.r || x.s)).length, count = b - a + 1;
-  box.innerHTML = `<p><b>${esc(p.name)}</b> ${t("will feel like {0}.", range(days.flatMap(d => d.hours)))} ${wet ? t(wet === 1 ? "1 wet day." : "{0} wet days.", D(wet)) : t("No rain in sight.")}${days.length < count ? " " + t("I can only see {0} of your {1} days so far.", D(days.length), D(count)) : ""}</p><p class="hint">${t("Tap things as you pack them.")}</p><div class="bag">${items.map(k => { const [art, name] = design(k), c = pieces(k, n[k]); return `<button type="button" class="item" aria-pressed="false">${pic(art, 118)}<b><bdi>${esc(name)}</bdi></b>${c > 1 ? `<span>× ${D(c)}</span>` : ""}</button>`; }).join("")}</div><p>${t("And don't forget: underwear and socks × {0}, pyjamas, a toothbrush and your charger.", D(Math.min(count + 1, 9)))}</p>`;
+  box.innerHTML = `<p><b>${esc(p.name)}</b> ${t("will be {0}, feels like {1}.", ...[false, true].map(feels => range(days.flatMap(d => d.hours), feels)))} ${wet ? t(wet === 1 ? "1 wet day." : "{0} wet days.", D(wet)) : t("No rain in sight.")}${days.length < count ? " " + t("I can only see {0} of your {1} days so far.", D(days.length), D(count)) : ""}</p><p class="hint">${t("Tap things as you pack them.")}</p><div class="bag">${items.map(k => { const [art, name] = design(k), c = pieces(k, n[k]); return `<button type="button" class="item" aria-pressed="false">${pic(art, 118)}<b><bdi>${esc(name)}</bdi></b>${c > 1 ? `<span>× ${D(c)}</span>` : ""}</button>`; }).join("")}</div><p>${t("And don't forget: underwear and socks × {0}, pyjamas, a toothbrush and your charger.", D(Math.min(count + 1, 9)))}</p>`;
 }
 $("trip").onclick = e => { const b = e.target.closest(".bag .item"); if (b) b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true"); };
 

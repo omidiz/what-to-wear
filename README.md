@@ -40,7 +40,7 @@ npm run dev
 npm test
 ```
 
-`npm test` checks the API of the running copy on port 8787. To publish, with a Cloudflare login: `npm run deploy`. A new Cloudflare account also needs its own address in `HOME` (`src/worker.js`), its own D1 database (put its id in `wrangler.jsonc`), `npx wrangler d1 migrations apply what-to-wear --remote`, `npx wrangler secret put PEPPER` (any long random text) and `npx wrangler secret put VAPID` (a P-256 private key as JWK, for the morning messages).
+`npm test` checks how the forecasts are read, and the API of the running copy on port 8787. To publish, with a Cloudflare login: `npm run deploy`. A new Cloudflare account also needs its own address in `HOME` (`src/worker.js`), its own D1 database (put its id in `wrangler.jsonc`), `npx wrangler d1 migrations apply what-to-wear --remote`, `npx wrangler secret put PEPPER` (any long random text) and `npx wrangler secret put VAPID` (a P-256 private key as JWK, for the morning messages).
 
 The pictures of the clothes are made by the programs in `drawings/` (Python with NumPy, SciPy and Pillow): each garment is a set of shapes with a fabric, folds and seams, lit by one lamp. To draw some again:
 

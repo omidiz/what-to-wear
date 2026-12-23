@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler d1 migrations apply what-to-wear --local && wrangler dev --var PEPPER:local-only",
-    "test": "node test/api.mjs",
+    "test": "node test/weather.mjs && node test/api.mjs",
     "deploy": "wrangler d1 migrations apply what-to-wear --remote && wrangler deploy"
   },
   "devDependencies": { "wrangler": "^4.177.0" }
