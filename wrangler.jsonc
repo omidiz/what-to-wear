@@ -8,5 +8,9 @@
   "observability": { "enabled": true },
   // The database and a secret named PEPPER (any long random text; changing it ends all sessions and passwords).
   "d1_databases": [{ "binding": "DB", "database_name": "what-to-wear", "database_id": "0bcb44bc-cbcb-4fff-b61b-f2d668e21050", "migrations_dir": "migrations" }],
+  // The morning messages: every five minutes. They need a secret named VAPID, a P-256 private key as JWK.
+  "triggers": { "crons": ["*/5 * * * *"] },
+  // Codes for a new password by email: take a domain into Cloudflare Email Service, then add this and the variable MAIL_FROM.
+  // "send_email": [{ "name": "EMAIL" }],
   "assets": { "directory": "public", "binding": "ASSETS", "html_handling": "auto-trailing-slash", "not_found_handling": "404-page", "run_worker_first": true }
 }

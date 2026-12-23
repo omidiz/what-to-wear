@@ -1,10 +1,10 @@
-# Draws clothes: OUT=<folder> python render.py <names>. The recipes are in tops.py, legs.py and small.py.
+# Draws clothes: OUT=<folder> python render.py <names>. The recipes are in tops.py, legs.py, small.py, kids.py and more.py.
 import sys,os,time,traceback
 from multiprocessing import Pool
 def one(n):
     import importlib; t=time.time()
     try:
-        for m in ("tops","legs","small"):
+        for m in ("tops","legs","small","kids","more"):
             try: mod=importlib.import_module(m)
             except ModuleNotFoundError as e:
                 if e.name==m: continue

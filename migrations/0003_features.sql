@@ -1,0 +1,5 @@
+CREATE TABLE clothes (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, wardrobe TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, whole INTEGER NOT NULL DEFAULT 0, type TEXT NOT NULL, size INTEGER NOT NULL, picture BLOB NOT NULL, created_at INTEGER NOT NULL);
+CREATE INDEX clothes_user ON clothes(user_id);
+CREATE TABLE resets (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, hash TEXT NOT NULL, expires_at INTEGER NOT NULL);
+CREATE TABLE reminders (endpoint TEXT PRIMARY KEY, hour INTEGER NOT NULL, minute INTEGER NOT NULL, zone TEXT NOT NULL, next_at INTEGER NOT NULL);
+CREATE INDEX reminders_next ON reminders(next_at);

@@ -4,27 +4,33 @@ A web app that draws today's outfit from your own wardrobe and the live weather 
 
 Live at https://mywear.pages.dev/
 
-- Create an account with your name, choose the women's or the men's wardrobe, then one of 5 designs for each of 15 kinds of garment. The app dresses you in those. Both wardrobes keep their choices.
+- No account needed: pick the women's, men's or children's wardrobe and it dresses you. A free account keeps the wardrobe on every device.
 - Type a city, province or country, or tap the location icon. A switch shows the whole day, the morning, the afternoon and the evening.
+- Each of 15 kinds of garment has 5 designs per wardrobe. Tap one on the rail to swap it, or add a photo of your own: the browser cuts out a plain background and hangs it up (needs an account, 20 photos each).
+- Dressing for work, sport or going out keeps its own choices.
+- "I get cold easily" or "I'm always warm" shifts every outfit. Modest clothes cover arms and legs, with tunics and headscarves for women.
+- Week and trips: the outfits of the next 7 days, and a packing list for a place and dates up to 16 days ahead.
+- A morning message with today's outfit. On an iPhone or iPad it works once the site is on the Home Screen.
+- Share saves or sends the outfit as a picture, without the place.
 - The background is the weather: sun, moon, clouds, fog, rain, snow or lightning. Add `?sky=95` to the address to see the one for a [weather code](https://open-meteo.com/en/docs#weather_variable_documentation) (0, 2, 3, 45, 51, 63, 65, 75, 95).
-- °C °F at the top changes the temperature unit. The profile icon opens your wardrobe, your clothes, your name, log out, account deletion and the credits of the weather and place services.
-
-- English and Persian (فارسی), right to left. It follows the language of the browser, can be switched at login and in the profile, and https://mywear.pages.dev/fa opens it in Persian.
+- English and Persian (فارسی), right to left. It follows the language of the browser, can be switched on the first screen and in the profile, and https://mywear.pages.dev/fa opens it in Persian.
 
 ## How it is made
 
 | Part | Where |
 |---|---|
 | Hosting, HTTPS | Cloudflare Workers, at a `pages.dev` address |
-| Frontend | `public/`, plain HTML, CSS and JavaScript with no build step: `app.js`, `clothes.js` (the designs), `clothes/` (their pictures), `sky.js` (background), `fa.js` (Persian texts) |
+| Frontend | `public/`, plain HTML, CSS and JavaScript with no build step: `app.js`, `outfit.js` (what to wear in which weather, also used by `sw.js` for the morning message), `clothes.js` (the designs), `clothes/` (their pictures), `sky.js` (background), `fa.js` (Persian texts) |
 | Backend | `src/worker.js`, under `/api/` |
 | Database | Cloudflare D1, tables in `migrations/` |
 | Address | `address`, a Cloudflare Pages project that hands every request to the Worker. It changes only if the address does: `cd address && npx wrangler pages deploy` |
 | Old addresses | The Worker's own address, wear.hosseinomidi-cv.workers.dev, and `old-address`, what-to-wear.hosseinomidi-cv.workers.dev, send visitors to the new one, and `index.html` and `sw.js` in the root those of the GitHub Pages address |
 
-The browser turns the password into a key (PBKDF2, 600,000 rounds) and sends only the key. The server keeps a salted hash of it, made with the secret `PEPPER`. Sessions are HttpOnly cookies, kept as hashes. Repeated tries are limited. The database has the name, the email, those hashes, the wardrobe in use and the chosen designs. The place and the forecast stay in the browser.
+The browser turns the password into a key (PBKDF2, 600,000 rounds) and sends only the key. The server keeps a salted hash of it, made with the secret `PEPPER`. Sessions are HttpOnly cookies, kept as hashes. Repeated tries are limited. The database has the name, the email, those hashes, the settings, the chosen designs and the photos of clothes (350 MB for everyone together, so that it stays within the free 500 MB). The place and the forecast stay in the browser.
 
-There is no email service, so addresses are not verified, and a forgotten password needs the recovery code shown at sign-up.
+Every five minutes the Worker sends the morning messages that are due, 40 at a time. They are empty: `sw.js` gets the weather and puts the outfit together on the device.
+
+A forgotten password needs the recovery code shown at sign-up. The Worker can also email a code, but that is off until a domain is set up: take one into [Cloudflare Email Service](https://developers.cloudflare.com/email-service/) (sending to anyone needs the Workers Paid plan), then add the `send_email` binding `EMAIL` and the variable `MAIL_FROM` in `wrangler.jsonc`. Addresses are not verified.
 
 ## Work on it
 
@@ -34,13 +40,13 @@ npm run dev
 npm test
 ```
 
-`npm test` checks the API of the running copy on port 8787. To publish, with a Cloudflare login: `npm run deploy`. A new Cloudflare account also needs its own address in `HOME` (`src/worker.js`), its own D1 database (put its id in `wrangler.jsonc`) and `npx wrangler secret put PEPPER`.
+`npm test` checks the API of the running copy on port 8787. To publish, with a Cloudflare login: `npm run deploy`. A new Cloudflare account also needs its own address in `HOME` (`src/worker.js`), its own D1 database (put its id in `wrangler.jsonc`), `npx wrangler d1 migrations apply what-to-wear --remote`, `npx wrangler secret put PEPPER` (any long random text) and `npx wrangler secret put VAPID` (a P-256 private key as JWK, for the morning messages).
 
 The pictures of the clothes are made by the programs in `drawings/` (Python with NumPy, SciPy and Pillow): each garment is a set of shapes with a fabric, folds and seams, lit by one lamp. To draw some again:
 
 ```bash
 cd drawings
-OUT=/tmp/clothes python render.py coat jeans
+OUT=/tmp/clothes python render.py coat jeans   # designs of render.py, kids.py and more.py
 python export.py /tmp/clothes ../public/clothes
 ```
 

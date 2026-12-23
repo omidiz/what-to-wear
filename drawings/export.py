@@ -4,7 +4,7 @@ from multiprocessing import Pool
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter as gf, shift
-src,out=sys.argv[1:3]; SHOES="sneakers ballet maryjanes hightops slipons brogues loafers runners wedges boots tall cowboy ankle snowboots chelsea hikers desert winter".split()
+src,out=sys.argv[1:3]; SHOES="sneakers ballet maryjanes hightops slipons brogues loafers runners wedges boots tall cowboy ankle snowboots chelsea hikers desert winter velcros startrainers frogboots dotboots heels".split()
 def one(f):
     im=np.asarray(Image.open(f"{src}/{f}"),np.float32)/255; a=im[...,3]; k=im.shape[1]/100
     s=gf(shift(a,(2.6*k,.5*k),order=1),1.9*k)*.46
