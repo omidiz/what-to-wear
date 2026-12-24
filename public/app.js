@@ -32,26 +32,51 @@ function skyOver(v, live) { if (!v) return paintSky("", false); const w = S.w, x
 let view = null;
 const label = p => [p.name === "Your location" ? t(p.name) : p.name, p.area].filter(Boolean).join(L === "fa" ? "، " : ", ");
 function draw(note) {
+  const who = person(); $("home").classList.toggle("with", !!who); $("person").hidden = !who; $("rails").hidden = !!who; if (who && S.occasion) { S.occasion = ""; save("occasion", { is: "", day: today() }); }   // a character dresses for the weather only
   const w = S.w, all = w ? views(w, Date.now()) : [], v = all.find(x => x.name === view) ?? all[0], p = S.place, H = innerHeight;
   if (document.activeElement !== $("town")) $("town").value = p ? label(p) : "";
   $("me").innerHTML = S.name ? esc([...S.name.trim()][0].toUpperCase()) : FACE; $("unit").innerHTML = S.unit === "C" ? "<b>°C</b>°F" : "°C<b>°F</b>"; $("unit").setAttribute("aria-label", "°C°F " + t(S.unit === "C" ? "Show Fahrenheit" : "Show Celsius"));
   $("here2").hidden = !!p || !navigator.geolocation; $("here").hidden = !navigator.geolocation; $("times").hidden = $("cond").hidden = !v; 
-  $("note").textContent = note ? t(note) : v && cut && old(w) ? t("Can't reach the weather right now. This forecast is from {0}.", new Intl.DateTimeFormat(locale(), { weekday: "short", hour: "numeric", minute: "2-digit" }).format(w.got)) : (v && (p.kind === "country" || p.kind === "region") ? t("That's the weather in the middle of {0}. Pick a city to get closer.", p.name) : ""); $("note").hidden = !$("note").textContent; tools(!!v);
+  $("note").textContent = note ? t(note) : v && cut && old(w) ? t("Can't reach the weather right now. This forecast is from {0}.", new Intl.DateTimeFormat(locale(), { weekday: "short", hour: "numeric", minute: "2-digit" }).format(w.got)) : (v && (p.kind === "country" || p.kind === "region") ? t("That's the weather in the middle of {0}. Pick a city to get closer.", p.name) : ""); $("note").hidden = !$("note").textContent; tools(!!v, who);
   $("credit").innerHTML = (v ? t("Updated {0}.", new Intl.DateTimeFormat(locale(), { hour: "numeric", minute: "2-digit" }).format(w.got)) + " " : "") + credit(); const live = v && v === all[0] && !/^Tom/.test(v.name); skyOver(v, live);
   if (v) { $("say").textContent = advice(v.items, v.hours, w); const n = nowOf(w);
     $("cond").innerHTML = live ? t("<b>{0}</b> right now, feels like {1}. {2}.", deg(n.t, S.unit), deg(n.f), t(wordFor(n.c))) : t("<b>{0}</b> {1}, feels like {2}. {3}.", t(/^T/.test(v.name) ? v.name : "This " + v.name.toLowerCase()), range(v.hours), range(v.hours, true), skyOf(v.hours));
     $("times").innerHTML = all.map(x => `<button type="button" aria-pressed="${x === v}" data-view="${x.name}"><b>${t(x.name)}</b> ${range(x.hours)}</button>`).join(""); }
   else $("say").textContent = t(p ? (note ? "No outfit yet" : "Picking your outfit…") : "What should you wear today?");
   const items = dress(v ? v.items : ["coat", "sweater", "jeans", "boots", "umbrella", "scarf"].map(key => ({ key })));
+  if (who) { $("person").style.opacity = v || !p ? 1 : .4; stand(who, v); return forMorning(); }
   hang(items, H - $("now").offsetTop - $("now").offsetHeight - $("times").offsetHeight - 50); $("rails").style.opacity = v || !p ? 1 : .4; forMorning();
 }
 $("times").onclick = e => { const b = e.target.closest("[data-view]"); if (!b) return; view = b.dataset.view; draw(); $("times").querySelector("[aria-pressed=true]").focus({ preventScroll: true }); };
 
 
+// THE CHARACTER, dressed for the view. "show" is what this device shows: the character or the clothes on the rail. The characters have no modest clothes yet.
+const person = () => !modest() && read("show", "") !== "clothes" && Object.hasOwn(PEOPLE, S.mine.character ?? "") ? S.mine.character : null;
+let side = 0, seen = "", sheet = null, held = null; const SIDES = 12;
+function stand(who, v) {
+  const o = v ? outfitOf(who, v.items, v.hours) : { weather: "cool", worn: [], more: [] }, id = who + "-" + o.weather, [from, to] = PLACES[id] ?? [0, 1], W = document.documentElement.clientWidth, wide = W >= 900, k = o.weather === "rain" ? .7 : .606, comma = L === "fa" ? "، " : ", ";
+  $("worn").firstElementChild.innerHTML = o.worn.map(x => `<li><b>${t(x.name)}</b>${x.time ? `<span>${x.time}</span>` : ""}</li>`).join(""); $("more").innerHTML = o.more.length ? `${t("Don't forget:")} ` + o.more.map(x => `<b>${t(x.name)}</b>${x.time ? ` <span>(${x.time[0].toLowerCase() + x.time.slice(1)})</span>` : ""}`).join(comma) : ""; $("more").hidden = !o.more.length; $("drag").hidden = read("turned", false);
+  const room = innerHeight - $("times").offsetHeight - (wide ? $("now").offsetTop : $("stage").offsetTop) - 8, most = wide ? 820 : Math.min(640, (W - 2 * 22 - 14 - 124) / ((to - from) * k)), h = Math.round(Math.min(Math.max(room, wide ? 420 : 300), most)), full = h * k, box = $("figure").style;
+  box.setProperty("--h", h + "px"); box.setProperty("--full", full.toFixed(1) + "px"); box.setProperty("--w", ((to - from) * full).toFixed(1) + "px"); box.setProperty("--x", (-from * full).toFixed(1) + "px");
+  $("figure").setAttribute("aria-valuetext", [...o.worn, ...o.more].map(x => t(x.name)).join(comma));
+  if (seen !== id) { seen = id; side = 0; sheet = null; $("front").src = personPic(who, o.weather); $("front").classList.remove("come"); void $("front").offsetWidth; $("front").classList.add("come"); $("front").onload = () => navigator.connection?.saveData || setTimeout(() => seen === id && sides(), 400); } turnTo(side);
+}
+// The other sides come as one picture, right after the front has loaded.
+function sides() { if (sheet) return; const i = sheet = new Image(); i.onload = () => { if (sheet === i) turnTo(side); }; i.onerror = () => { if (sheet === i) sheet = null; }; i.src = $("front").src.replace(".webp", "-turn.webp"); }
+function turnTo(n) { side = (n % SIDES + SIDES) % SIDES; const c = $("sides"), on = side > 0 && sheet?.complete && sheet.naturalWidth > 0; if (on) { const w = sheet.naturalWidth / (SIDES - 1), h = sheet.naturalHeight; if (c.width !== w || c.height !== h) Object.assign(c, { width: w, height: h }); const g = c.getContext("2d"); g.clearRect(0, 0, w, h); g.drawImage(sheet, (side - 1) * w, 0, w, h, 0, 0, w, h); } c.hidden = !on; $("front").style.visibility = on ? "hidden" : ""; $("figure").setAttribute("aria-valuenow", side); }
+function turned() { if (!read("turned", false)) { save("turned", true); $("drag").style.visibility = "hidden"; } }
+$("figure").onpointerdown = e => { held = [e.clientX, side]; $("figure").setPointerCapture(e.pointerId); sides(); }; $("figure").onpointermove = e => { if (!held) return; const n = held[1] - Math.round((e.clientX - held[0]) / 24); if ((n % SIDES + SIDES) % SIDES !== side) { turnTo(n); turned(); } }; $("figure").onpointerup = $("figure").onpointercancel = () => { held = null; };
+$("figure").onkeydown = e => { const d = { ArrowLeft: 1, ArrowRight: -1, ArrowUp: 1, ArrowDown: -1 }[e.key]; if (!d) return; e.preventDefault(); sides(); turnTo(side + d); turned(); };
+// Choosing a character: once at the start, and again from the outfit.
+function askWho() { $("people").innerHTML = Object.keys(PEOPLE).map((id, i) => `<button type="button" data-who="${id}" aria-pressed="${S.mine.character === id}" aria-label="${t("Character {0}", D(i + 1))}" style="--i:${i}"><img src="/people/small/${id}.webp?1" alt="" width="242" height="400" draggable="false" decoding="async"></button>`).join(""); go("cast"); }
+$("people").onclick = e => { const b = e.target.closest("[data-who]"); if (!b) return; save("show", "character"); take({ character: b.dataset.who }); next(); };
+$("noone").onclick = () => { take({ character: "none" }); next(); }; $("other").onclick = askWho;
+$("show").onclick = () => { if (person()) save("show", "clothes"); else { save("show", "character"); if (!person()) return askWho(); } draw(); $("show").focus({ preventScroll: true }); };
+
 // The line under the weather: the occasion, whose clothes, the week, and the outfit as a picture.
 const used = () => Object.keys(SETS).filter(s => s === set() || read("used", []).includes(s) || Object.keys(S.mine).some(k => k.startsWith(s + "."))), OCCASION = { "": "Everyday", work: "Work", sport: "Sport", party: "Going out" };
-function tools(on) { $("tools").hidden = !on; if (!on) return; const all = used(), opt = (v, text, is) => `<option value="${v}"${v === is ? " selected" : ""}>${t(text)}</option>`;
-  $("occasion").innerHTML = Object.entries(OCCASION).map(([k, v]) => opt(k, k === "work" && set() === "children" ? "School" : v, S.occasion)).join(""); $("whose").innerHTML = all.map(s => opt(s, SETS[s], set())).join(""); $("whose").parentElement.hidden = all.length < 2; }
+function tools(on, who) { $("tools").hidden = !on; if (!on) return; $("show").hidden = modest(); $("show").textContent = t(who ? "My clothes" : "My character"); $("occasion").parentElement.hidden = !!who; const all = used(), opt = (v, text, is) => `<option value="${v}"${v === is ? " selected" : ""}>${t(text)}</option>`;
+  $("occasion").innerHTML = Object.entries(OCCASION).map(([k, v]) => opt(k, k === "work" && set() === "children" ? "School" : v, S.occasion)).join(""); $("whose").innerHTML = all.map(s => opt(s, SETS[s], set())).join(""); $("whose").parentElement.hidden = who || all.length < 2; }
 $("occasion").onchange = e => { S.occasion = e.target.value; save("occasion", { is: S.occasion, day: today() }); draw(); };
 $("whose").onchange = e => { take({ wardrobe: e.target.value }); draw(); };
 let toastTimer; function toast(text) { clearTimeout(toastTimer); const box = document.querySelector("dialog[open]:last-of-type"); (box ?? document.body).append($("toast")); $("toast").textContent = t(text); $("toast").hidden = false; toastTimer = setTimeout(() => { $("toast").hidden = true; }, 3600); }
@@ -113,7 +138,7 @@ const towns = finder($("search"), $("town"), $("list"), choosePlace, () => S.pla
 $("here").onclick = $("here2").onclick = locate;
 
 // One screen at a time.
-const SCREENS = ["wait", "gate", "code", "named", "sets", "setup", "home"], KINDS = Object.keys(WARDROBE).filter(k => WARDROBE[k].men), kinds = () => !modest() ? KINDS : set() === "women" ? [...KINDS.filter(k => k !== "shorts" && k !== "tee"), "tunic", "headscarf"] : KINDS.filter(k => k !== "shorts");   // what those who dress modestly wear instead
+const SCREENS = ["wait", "gate", "code", "named", "sets", "cast", "setup", "home"], KINDS = Object.keys(WARDROBE).filter(k => WARDROBE[k].men), kinds = () => !modest() ? KINDS : set() === "women" ? [...KINDS.filter(k => k !== "shorts" && k !== "tee"), "tunic", "headscarf"] : KINDS.filter(k => k !== "shorts");   // what those who dress modestly wear instead
 function go(name) { for (const s of SCREENS) $(s).hidden = s !== name; scrollTo(0, 0); if (name === "home") { sign = ""; hung = new Set(); draw(); if (S.place) refresh(); } else if (name !== "wait") paintSky("", false); }
 
 // The server. Every answer is { ok, status, data }, status 0 when there is no connection.
@@ -124,8 +149,8 @@ function called(name) { S.name = name; save("name", name); }
 function enter(user, fresh) { if (!S.user && !fresh) save("unsent", {}); S.user = user.email; called(user.name ?? null); S.clothes = user.clothes ?? []; save("clothes", S.clothes); S.mine = { ...user.choices, ...read("unsent", {}) }; if (fresh && S.mine.wardrobe) take(rest()); save("user", S.user); save("mine", S.mine); push(); }
 // What is still to do before the outfit shows. A visitor without an account only picks a wardrobe.
 const rest = () => Object.fromEntries(KINDS.filter(k => !picked(k)).map(k => [set() + "." + k, list(k)[0][0]]));
-const next = () => { if (S.user && !S.name) { go("named"); return $("myname").focus(); } if (!S.mine.wardrobe) return askSet(); if (!S.user) return go("home"); const open = KINDS.findIndex(k => !picked(k)); if (open < 0) go("home"); else { step = open; ask(); go("setup"); } };
-function forget() { quiet(); globalThis.caches?.delete("wear-own"); for (const k of ["user", "name", "mine", "clothes", "unsent", "place", "w3", "w4", "occasion", "used"]) try { localStorage.removeItem("wear." + k); } catch {} S.user = S.name = S.place = S.w = null; $("name").value = $("myname").value = $("words").value = ""; S.mine = {}; S.clothes = []; S.occasion = ""; view = null; $("trip").innerHTML = ""; $("mine").innerHTML = ""; mode("login"); go("gate"); }
+const next = () => { if (S.user && !S.name) { go("named"); return $("myname").focus(); } if (!S.mine.wardrobe) return askSet(); if (!modest() && read("show", "") !== "clothes" && !S.mine.character) return askWho(); if (!S.user) return go("home"); const open = KINDS.findIndex(k => !picked(k)); if (open < 0) go("home"); else { step = open; ask(); go("setup"); } };
+function forget() { quiet(); globalThis.caches?.delete("wear-own"); for (const k of ["user", "name", "mine", "clothes", "unsent", "place", "w3", "w4", "occasion", "used", "show"]) try { localStorage.removeItem("wear." + k); } catch {} S.user = S.name = S.place = S.w = null; $("name").value = $("myname").value = $("words").value = ""; S.mine = {}; S.clothes = []; S.occasion = ""; view = null; $("trip").innerHTML = ""; $("mine").innerHTML = ""; mode("login"); go("gate"); }
 // Choices are kept here first and sent to the server. Those that could not be sent wait for the next time.
 async function push() { if (!S.user) return; const list = Object.fromEntries(Object.entries(read("unsent", {})).slice(0, 50)); if (!Object.keys(list).length) return; const r = await api("PUT", "choices", list); if (r.status === 401) return forget(); if (r.ok || r.status === 400) { const left = read("unsent", {}); for (const k in list) if (left[k] === list[k]) delete left[k]; save("unsent", left); if (Object.keys(left).some(k => !(k in list))) return push(); } }
 function take(list) { if (list.wardrobe) save("used", [...new Set([...read("used", []), set(), list.wardrobe].slice(S.mine.wardrobe ? 0 : -1))]); S.mine = { ...S.mine, ...list }; save("mine", S.mine); save("unsent", { ...read("unsent", {}), ...list }); push(); }
@@ -219,11 +244,17 @@ $("trip").onclick = e => { const b = e.target.closest(".bag .item"); if (b) b.se
 
 // THE OUTFIT AS A PICTURE, without the place.
 const drawn = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+// The character with the names of the clothes beside it.
+async function posing(g, o, who, W, H, top, font, fa, css) {
+  const i = await drawn(personPic(who, o.weather)), h = H - 80 - top, w = h * i.naturalWidth / i.naturalHeight, [from, to] = PLACES[who + "-" + o.weather] ?? [0, 1], wide = (to - from) * w, room = W - 72 * 2 - 40 - wide, x = fa ? 72 : W - 72 - wide; g.save(); g.translate(x - from * w + w / 2, top + h * .948); g.scale(1, .12); const shade = g.createRadialGradient(0, 0, 0, 0, 0, w * .36); shade.addColorStop(0, "#0007"); shade.addColorStop(1, "#0000"); g.fillStyle = shade; g.fillRect(-w, -w, w * 2, w * 2); g.restore(); g.drawImage(i, x - from * w, top, w, h);
+  const X = fa ? W - 72 : 72, all = [...o.worn, ...o.more.map(x => ({ ...x, extra: true }))], step = Math.min(104, h * .84 / all.length); let y = top + (h - step * all.length) / 2 + 30; for (const x of all) { g.fillStyle = x.extra ? css.getPropertyValue("--soft").trim() : "#F1F4F0"; g.font = `600 ${Math.min(46, step * .46)}px ${font}`; g.fillText((x.extra ? "+ " : "") + t(x.name), X, y, room); y += step; }
+}
 async function poster() {
   const w = S.w, all = views(w, Date.now()), v = all.find(x => x.name === view) ?? all[0], items = dress(v.items).map(x => design(x.key)), W = 1080, H = 1350, c = Object.assign(document.createElement("canvas"), { width: W, height: H }), g = c.getContext("2d"), fa = L === "fa", X = fa ? W - 72 : 72, css = getComputedStyle(document.documentElement);
   const sky = g.createLinearGradient(0, 0, 0, H); ["--high", "--mid", "--low"].forEach((k, i) => sky.addColorStop(i / 2, css.getPropertyValue(k).trim())); g.fillStyle = sky; g.fillRect(0, 0, W, H);
   const font = getComputedStyle(document.body).fontFamily; g.direction = fa ? "rtl" : "ltr"; g.textAlign = "start"; g.fillStyle = "#F1F4F0"; g.font = `600 78px ${font}`; let y = 150, line = ""; const lines = []; for (const word of advice(v.items, v.hours, w).split(" ")) { if (line && g.measureText(line + " " + word).width > W - 144) { lines.push(line); line = word; } else line = line ? line + " " + word : word; } lines.push(line); for (const x of lines) { g.fillText(x, X, y); y += 90; }
   g.fillStyle = css.getPropertyValue("--soft").trim(); g.font = `500 36px ${font}`; g.fillText(`${range(v.hours)}${fa ? "، " : ", "}${skyOf(v.hours)}`, X, y - 14); const top = y + 40, rowsOf = items.length > 3 ? [items.slice(0, Math.floor(items.length / 2)), items.slice(Math.floor(items.length / 2))] : [items], room = (H - 90 - top) / rowsOf.length;
+  const who = person(); if (who) await posing(g, outfitOf(who, v.items, v.hours), who, W, H, top, font, fa, css); else
   for (const [r, row] of rowsOf.entries()) { const wide = (W - 60) / row.length, h = Math.min(room - 74, wide * 1.24, 520), y0 = top + r * room; const bar = g.createLinearGradient(0, y0, 0, y0 + 10); bar.addColorStop(0, "#F2F5F5"); bar.addColorStop(.45, "#AAB6B9"); bar.addColorStop(1, "#5B6A6E"); g.fillStyle = bar; g.fillRect(0, y0, W, 10);
     const pics = await Promise.all(row.map(x => drawn(x[0].startsWith("own-") ? "/api/clothes/" + x[0] : `/clothes/${x[0]}.webp?1`))); row.forEach((x, i) => { const cx = fa ? W - 30 - wide * (i + .5) : 30 + wide * (i + .5), hw = h / 1.24; g.drawImage(pics[i], cx - hw / 2, y0 + 5 - h * .027, hw, h); g.fillStyle = "#F1F4F0"; g.font = `600 28px ${font}`; g.textAlign = "center"; g.fillText(x[1], cx, y0 + h + 38, wide - 14); g.textAlign = "start"; }); }
   g.fillStyle = css.getPropertyValue("--soft").trim(); g.font = `600 28px ${font}`; g.textAlign = "center"; g.direction = "ltr"; g.fillText("mywear.pages.dev", W / 2, H - 34); return new Promise(ok => c.toBlob(ok, "image/png"));
@@ -281,7 +312,7 @@ const FIXED = []; { const walk = document.createTreeWalker(document.body, NodeFi
   for (const n of nodes) { const text = n.data.trim(), box = n.parentElement; if (FA[text]) FIXED.push(box.childNodes.length === 1 ? () => { box.textContent = t(text); } : () => { n.data = t(text); }); }
   for (const at of ["aria-label", "placeholder", "title"]) for (const x of document.querySelectorAll(`[${at}]`)) { const text = x.getAttribute(at); if (FA[text]) FIXED.push(() => x.setAttribute(at, t(text))); } }
 const langs = () => { for (const b of $("langs").children) b.setAttribute("aria-pressed", b.dataset.lang === L); };
-function again() { if (!$("home").hidden) draw(); else if (!$("setup").hidden) ask(); else if (!$("sets").hidden) askSet(); else if (!$("gate").hidden) { const kept = ["password", "recovery"].map(k => [k, $(k).value]); mode(doing); for (const [k, v] of kept) $(k).value = v; } }
+function again() { if (!$("home").hidden) draw(); else if (!$("setup").hidden) ask(); else if (!$("sets").hidden) askSet(); else if (!$("cast").hidden) askWho(); else if (!$("gate").hidden) { const kept = ["password", "recovery"].map(k => [k, $(k).value]); mode(doing); for (const [k, v] of kept) $(k).value = v; } }
 function dressPage() { const root = document.documentElement, other = L === "fa" ? "en" : "fa"; root.lang = L; root.dir = L === "fa" ? "rtl" : "ltr"; document.title = L === "fa" ? "Wear | امروز چی بپوشم؟" : "Wear"; hours12(); for (const f of FIXED) f(); $("toast").hidden = true; $("here2").innerHTML = AIM + t("Use my current location"); for (const id of ["tongue", "tongue2"]) Object.assign($(id), { textContent: LANGS[other], lang: other, dir: "auto" }); for (const a of document.querySelectorAll('a[href^="/privacy"]')) a.href = "/privacy" + (L === "fa" ? "#fa" : ""); $("peek").textContent = t($("password").type === "text" ? "Hide" : "Show"); }
 // The chosen place in the new language: the current location is named again, another one is found in the site's own list.
 async function namePlace() { const p = S.place; if (!p || (p.lang ?? "en") === L) return; if (p.here) return nameHere(p); try { const d = await ownPlaces(), x = d[{ country: "countries", region: "regions" }[p.kind] ?? "cities"].find(x => Math.hypot(x.lat - p.lat, x.lon - p.lon) < 0.03); if (x && S.place === p) { p.name = x.name; p.area = x.area; p.lang = L; save("place", p); if (!$("home").hidden) draw(); } } catch {} }
@@ -295,8 +326,8 @@ addEventListener("visibilitychange", () => { if (document.visibilityState === "v
 (async () => {
   { const url = new URL(location); if (url.searchParams.has("lang")) { save("lang", L); url.searchParams.delete("lang"); history.replaceState(null, "", url); } } dressPage(); namePlace();
   await Promise.race([Promise.all([document.fonts?.load("600 40px Playpen"), L === "fa" && document.fonts?.load("600 40px Playpen", "س")]), new Promise(done => setTimeout(done, 700))]).catch(() => {});
-  if (S.user) next(); else if (S.mine.wardrobe) go("home"); const r = await api("GET", "me");
-  if (r.ok) { const first = !S.user || S.user !== r.data.email; enter(r.data); if (first || $("home").hidden) next(); else draw(); } else if (r.status === 401 && S.user) forget(); else if (!S.user && $("home").hidden) next();
+  if (S.user || S.mine.wardrobe) next(); const r = await api("GET", "me");
+  if (r.ok) { const first = !S.user || S.user !== r.data.email; enter(r.data); if (first || $("home").hidden) next(); else draw(); } else if (r.status === 401 && S.user) forget(); else if (!S.user && $("home").hidden && $("cast").hidden) next();
   { const on = read("morning", null); if (on && on.zone !== zone() && canPush()) ring(on.hour, on.minute).catch(() => {}); }   // the clock of a traveller
 })();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");

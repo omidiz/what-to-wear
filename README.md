@@ -5,6 +5,7 @@ A web app that draws today's outfit from your own wardrobe and the live weather 
 Live at https://mywear.pages.dev/
 
 - No account needed: pick the women's, men's or children's wardrobe and it dresses you. A free account keeps the wardrobe on every device.
+- Seven 3D characters: pick one and it stands under the sky in the outfit for the day, for the cold, a cool, mild or hot day, or rain. Drag to turn it. Beside it are its clothes with their hours, and what else to take. "My clothes" shows your own wardrobe on the rail.
 - Type a city, province or country, or tap the location icon. A switch shows the whole day, the morning, the afternoon and the evening.
 - Each of 15 kinds of garment has 5 designs per wardrobe. Tap one on the rail to swap it, or add a photo of your own: the browser cuts out a plain background and hangs it up (needs an account, 20 photos each).
 - Dressing for work, sport or going out keeps its own choices.
@@ -20,7 +21,7 @@ Live at https://mywear.pages.dev/
 | Part | Where |
 |---|---|
 | Hosting, HTTPS | Cloudflare Workers, at a `pages.dev` address |
-| Frontend | `public/`, plain HTML, CSS and JavaScript with no build step: `app.js`, `outfit.js` (what to wear in which weather, also used by `sw.js` for the morning message), `clothes.js` (the designs), `clothes/` (their pictures), `sky.js` (background), `fa.js` (Persian texts) |
+| Frontend | `public/`, plain HTML, CSS and JavaScript with no build step: `app.js`, `outfit.js` (what to wear in which weather, also used by `sw.js` for the morning message), `clothes.js` (the designs), `clothes/` (their pictures), `people.js` (what each character wears and which outfit suits the plan of the day), `people/` (their pictures), `sky.js` (background), `fa.js` (Persian texts) |
 | Backend | `src/worker.js`, under `/api/` |
 | Database | Cloudflare D1, tables in `migrations/` |
 | Address | `address`, a Cloudflare Pages project. It serves the files of `public/` itself, which is free and has no daily limit, and hands only `/api/*` and the short links `/fa` and `/en` to the Worker. `npm run files` publishes the files, `npm run deploy` everything |
@@ -42,7 +43,7 @@ npm run dev
 npm test
 ```
 
-`npm test` checks how the forecasts are read, and the API of the running copy on port 8787. To publish, with a Cloudflare login: `npm run deploy`. A new Cloudflare account also needs its own address in `HOME` (`src/worker.js`), its own D1 database (put its id in `wrangler.jsonc`), `npx wrangler d1 migrations apply what-to-wear --remote`, `npx wrangler secret put PEPPER` (any long random text) and `npx wrangler secret put VAPID` (a P-256 private key as JWK, for the morning messages).
+`npm test` checks how the forecasts are read, the outfits of the characters, and the API of the running copy on port 8787. To publish, with a Cloudflare login: `npm run deploy`. A new Cloudflare account also needs its own address in `HOME` (`src/worker.js`), its own D1 database (put its id in `wrangler.jsonc`), `npx wrangler d1 migrations apply what-to-wear --remote`, `npx wrangler secret put PEPPER` (any long random text) and `npx wrangler secret put VAPID` (a P-256 private key as JWK, for the morning messages).
 
 The pictures of the clothes are made by the programs in `drawings/` (Python with NumPy, SciPy and Pillow): each garment is a set of shapes with a fabric, folds and seams, lit by one lamp. To draw some again:
 
@@ -55,7 +56,9 @@ python clouds.py ../public                      # the clouds of the background, 
 
 ## Characters
 
-Not on the site yet. `characters/to-use` is the place for the pictures of the characters that Wear will show, `characters/saved` keeps earlier sets that may be used later.
+The site shows seven of them, rendered beforehand from 3D models made with Blender: `public/people/<name>-<weather>.webp` is the front, `-turn.webp` the 11 other sides in one row, `small/` is for choosing. The names of their clothes are in `public/people.js`, and `PLACES` there says where the figure stands in each picture. `test/people.mjs` checks that every thing of every plan is either worn or listed.
+
+`characters/to-use` is the place for the pictures the characters are made from, `characters/saved` keeps earlier sets that may be used later.
 
 ## Services, all without a key
 

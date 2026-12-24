@@ -8,6 +8,8 @@
   Cache-Control: public, max-age=31536000, immutable
 /clothes/*
   Cache-Control: public, max-age=2592000
+/people/*
+  Cache-Control: public, max-age=2592000
 /places*
   Cache-Control: public, max-age=86400
 /*.jpg

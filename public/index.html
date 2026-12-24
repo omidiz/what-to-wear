@@ -29,11 +29,14 @@
 
 <main class="screen" id="setup" hidden><div><div id="bar" role="progressbar" aria-label="Your progress" aria-valuemin="0"><i></i></div><h1 id="step" tabindex="-1"></h1><p id="count"></p></div><div id="pickers"></div><nav><button class="link" type="button" id="back">Back</button><button class="link" type="button" id="rest">Pick the rest for me</button></nav></main>
 
+<main class="screen" id="cast" hidden><div><h1>Pick your character.</h1><p>They dress for today's weather, so you can see what to wear.</p></div><div id="people"></div><nav class="under"><button class="link" type="button" id="noone">Just show my clothes</button></nav></main>
+
 <main class="screen" id="home" hidden>
   <header><form id="search" role="search"><input id="town" role="combobox" aria-label="City, province or country" aria-expanded="false" aria-controls="list" aria-autocomplete="list" placeholder="City, province or country" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button id="here" type="button" aria-label="Use my current location" title="Use my current location"></button><ul id="list" role="listbox" aria-label="Places" hidden></ul></form><button class="link" id="unit" type="button" dir="ltr"></button><button id="me" type="button" aria-label="Profile and clothes" title="Profile and clothes" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.3"/><path d="M3.8 20.5C4.3 16 7.600 14 12 14C16.4 14 19.7 16 20.2 20.5Z"/></svg></button></header>
   <div id="now" aria-live="polite"><h1 id="say"></h1><p id="cond"></p><p id="note"></p><button class="big" id="here2" type="button"></button></div>
-  <div id="tools" hidden><label class="pick"><select id="occasion" aria-label="What's the occasion?"></select></label><label class="pick"><select id="whose" aria-label="Whose clothes?"></select></label><button class="link" type="button" id="week" aria-haspopup="dialog">Week &amp; trips</button><button class="link" type="button" id="share">Share</button></div>
-  <div id="stage"><div id="rails" style="display:contents"></div></div>
+  <div id="tools" hidden><label class="pick"><select id="occasion" aria-label="What's the occasion?"></select></label><label class="pick"><select id="whose" aria-label="Whose clothes?"></select></label><button class="link" type="button" id="show"></button><button class="link" type="button" id="week" aria-haspopup="dialog">Week &amp; trips</button><button class="link" type="button" id="share">Share</button></div>
+  <div id="stage"><div id="person" hidden><div id="figure" tabindex="0" role="slider" aria-label="Your character. Drag to turn." aria-valuemin="0" aria-valuemax="11" aria-valuenow="0"><img id="front" alt="" draggable="false" decoding="async"><canvas id="sides" hidden></canvas></div>
+    <div id="worn"><ul></ul><p id="more"></p><p id="drag">Drag to turn.</p><button class="link" type="button" id="other">Change character</button></div></div><div id="rails" style="display:contents"></div></div>
   <div id="times" role="group" aria-label="Time of day"></div>
 </main>
 
@@ -58,5 +61,5 @@
   <h3>Going on a trip?</h3><p>Tell me where and when, and I'll pack for you.</p><form id="trips" role="search"><div class="field"><label for="where">Where to?</label><div><input id="where" role="combobox" aria-expanded="false" aria-controls="wheres" aria-autocomplete="list" placeholder="City, province or country" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></div><ul id="wheres" role="listbox" aria-label="Places" hidden></ul></div><label class="pick"><span>From</span><select id="from"></select></label><label class="pick"><span>Till</span><select id="till"></select></label></form><div id="trip" aria-live="polite"></div></dialog>
 <p id="toast" role="status" hidden></p>
 
-<script src="/fa.js"></script><script src="/clothes.js"></script><script src="/outfit.js"></script><script src="/sky.js"></script><script src="/app.js"></script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"d49dbccef239441a92aa6a8629c837d0"}'></script>
+<script src="/fa.js"></script><script src="/clothes.js"></script><script src="/outfit.js"></script><script src="/people.js"></script><script src="/sky.js"></script><script src="/app.js"></script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"d49dbccef239441a92aa6a8629c837d0"}'></script>
 </body></html>
