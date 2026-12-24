@@ -53,6 +53,10 @@ python export.py /tmp/clothes ../public/clothes
 python clouds.py ../public                      # the clouds of the background, sky-*.webp
 ```
 
+## Characters
+
+Not on the site yet. `characters/to-use` is the place for the pictures of the characters that Wear will show, `characters/saved` keeps earlier sets that may be used later.
+
 ## Services, all without a key
 
 - Weather: [Open-Meteo](https://open-meteo.com/), with [MET Norway](https://www.met.no/en) as the second source, both CC BY 4.0. Open-Meteo's free service is for non-commercial use.

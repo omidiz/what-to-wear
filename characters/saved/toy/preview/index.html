@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pick your Wear character</title><meta name="claude:search" content="A preview of a 3D character for the Wear app. Turn the character by dragging, switch between three styles, four kinds of weather, hair and skin, and see it wear the matching outfit against a sky.">
+<style>
+@font-face{font-family:Playpen;src:url(playpen.woff2) format("woff2");font-weight:500 700}
+*{box-sizing:border-box;min-width:0}html{color-scheme:dark}
+body{margin:0;height:100vh;height:100dvh;min-height:560px;display:flex;flex-direction:column;font:500 16px/1.35 Playpen,system-ui,sans-serif;color:#fff;background:linear-gradient(var(--a),var(--b));transition:background-color .6s;overflow:hidden;position:relative}
+body::before{content:"";position:absolute;inset:0 0 35%;background:var(--sky) center/cover;opacity:var(--o);-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent)}
+header{position:relative;padding:18px 20px 0;text-shadow:0 1px 8px #0006}h1{font-size:clamp(26px,6vw,40px);line-height:1.1;margin:0;font-weight:650}header p{margin:4px 0 0}
+#view{position:relative;flex:1;min-height:0;touch-action:pan-y;cursor:grab}canvas{position:absolute;inset:0;width:100%;height:100%}#wait{position:absolute;inset:0;display:grid;place-items:center}
+form{position:relative;display:grid;gap:8px;padding:12px 16px 16px;background:#06222bcc}
+fieldset{border:0;margin:0 auto;padding:0;width:100%;max-width:620px;display:flex;gap:6px;align-items:center}legend{float:left;width:68px;padding:0;font-size:15px}
+label{flex:1;position:relative}input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+label span{display:grid;place-items:center;min-height:44px;border-radius:22px;background:#ffffff1c;font-size:15px;text-align:center;padding:2px 3px}input:checked+span{background:#fff;color:#0d3540;font-weight:650}input:focus-visible+span{outline:3px solid #ffd27a;outline-offset:2px}
+.dots label{flex:0 0 44px}.dots span{min-height:36px;width:36px;height:36px;padding:0;border-radius:50%;background:var(--c)}.dots label{height:44px;display:grid;place-items:center}.dots input:checked+span{background:var(--c);box-shadow:0 0 0 3px #0b2d37,0 0 0 6px #fff}
+</style></head><body><header><h1>Pick your character</h1><p>Drag to turn it around.</p></header>
+<div id="view"><canvas aria-label="A 3D character wearing the outfit for the weather" role="img"></canvas><p id="wait">Getting dressed…</p></div>
+<form id="f"></form>
+<script type="module">
+import { load, build, stage } from "./avatar.js";
+const sneaker = { is: "sneaker", colors: { sole: "#F4F1EA", upper: "#F1EEE6", trim: "#FFFFFF", mark: "#4C6588" } };
+const LOOKS = { cold: { sky: ["#3E5868", "#233B49", "cover", .5], wear: [{ is: "flared", on: "legs", long: 1 }, { is: "cable", on: "top" }, { is: "wrap", on: "top" }], shoes: { is: "ankle", colors: { sole: "#3A2A22", upper: "#7A4B32", trim: "#2A1F1B" }, rough: .5 }, scarf: "scarf", hat: "bobblehat" },
+  rain: { sky: ["#304554", "#1B2C37", "storm", .8], wear: [{ is: "jeans", on: "legs", long: 1 }, { is: "sweater", on: "top" }, { is: "pinkrain", on: "top", rough: .5 }], shoes: { is: "boot", colors: { sole: "#3E6B4C", upper: "#5E9A6C", trim: "#4C8259" }, rough: .35, gloss: 1 }, umbrella: ["#A9483A", "#F1EADB", 1], pose: ["hold", "rest"] },
+  mild: { sky: ["#1E6496", "#285A78", "fair", .5], wear: [{ is: "chinos", on: "legs", long: 1 }, { is: "oxford", on: "top" }, { is: "varsity", on: "top" }], shoes: sneaker },
+  hot: { sky: ["#1B75AE", "#2F7CA5", "fair", .25], wear: [{ is: "cutoffs", on: "legs" }, { is: "tee", on: "top" }], shoes: sneaker } };
+const SETS = { style: ["Style", { toy: "Figurine", story: "Storybook", clay: "Clay" }], look: ["Weather", { cold: "Cold", rain: "Rain", mild: "Mild", hot: "Hot" }], hair: ["Hair", { short: "Short", bob: "Bob", long: "Long", bun: "Bun", curls: "Curls" }], skin: ["Skin", { "#F2C9AC": "Light", "#E8B08E": "Peach", "#C98A62": "Tan", "#96603F": "Brown", "#5E3A28": "Deep" }] };
+const on = { style: "toy", look: "cold", hair: "bob", skin: "#E8B08E" }, F = document.getElementById("f"), view = document.getElementById("view"), wait = document.getElementById("wait");
+F.innerHTML = Object.entries(SETS).map(([k, [t, o]]) => `<fieldset class="${k === "skin" ? "dots" : ""}"><legend>${t}</legend>${Object.entries(o).map(([v, n]) => `<label><input type="radio" name="${k}" value="${v}" aria-label="${n}"${on[k] === v ? " checked" : ""}><span${k === "skin" ? ` style="--c:${v}"` : ""}>${k === "skin" ? "" : n}</span></label>`).join("")}</fieldset>`).join("");
+F.onsubmit = e => e.preventDefault(); F.onchange = e => { on[e.target.name] = e.target.value; dress(); };
+const s = stage(view.querySelector("canvas")); let turn = -.35, hold = null, me = null, run = 0, still = matchMedia("(prefers-reduced-motion: reduce)").matches, touched = false, dirty = true;
+const ready = load();
+async function dress() { const n = ++run; await ready; const l = LOOKS[on.look], b = document.body.style; b.setProperty("--a", l.sky[0]); b.setProperty("--b", l.sky[1]); b.setProperty("--sky", `url(sky-${l.sky[2]}.webp)`); b.setProperty("--o", l.sky[3]); const g = await build({ hairColor: { "#F2C9AC": "#A5673A", "#E8B08E": "#4A2E22", "#C98A62": "#33211A", "#96603F": "#231815", "#5E3A28": "#1B1412" }[on.skin], ...l, ...on }); if (n !== run) return; me = g; s.set(g); s.holder.position.x = on.look === 'rain' ? 13 : 0; fit(); wait.hidden = true; wait.style.display = "none"; }
+function fit() { dirty = true; const t = on.style === "story"; on.look === "rain" ? s.frame(t ? 262 : 242, t ? 122 : 112) : s.frame(t ? 222 : 204, t ? 103 : 94); }
+new ResizeObserver(() => me && fit()).observe(view);
+view.onpointerdown = e => { hold = [e.clientX, turn]; touched = true; view.setPointerCapture(e.pointerId); }; view.onpointermove = e => { if (hold) { turn = hold[1] + (e.clientX - hold[0]) * .011; dirty = true; } }; view.onpointerup = view.onpointercancel = () => hold = null;
+const tick = t => { if (me && (dirty || !still)) { dirty = false; const u = t / 1000; s.turn(turn + (still || touched ? 0 : Math.sin(u * .7) * .45)); if (!still) { const b = u % 4.1 < .13 ? .1 : 1; for (const e of me.userData.eyes) { e.userData.y ??= e.scale.y; e.scale.y = e.userData.y * b; } me.scale.y = 1 + Math.sin(u * 2.1) * .003; me.userData.head.rotation.z = Math.sin(u * .9) * .025; } s.draw(); } requestAnimationFrame(tick); };
+dress().catch(() => wait.textContent = "This device can't show 3D."); requestAnimationFrame(tick);
+</script></body></html>
