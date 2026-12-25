@@ -5,7 +5,7 @@ A web app that draws today's outfit from your own wardrobe and the live weather 
 Live at https://mywear.pages.dev/
 
 - No account needed: pick the women's, men's or children's wardrobe and it dresses you. A free account keeps the wardrobe on every device.
-- Seventeen 3D characters: pick one and it stands under the sky in the outfit for the day, for the cold, a cool, mild or hot day, or rain. Drag to turn it. Beside it are its clothes with their hours, and what else to take. "My clothes" shows your own wardrobe on the rail.
+- Eighteen 3D characters: pick one and it stands under the sky in the outfit for the day, for the cold, a cool, mild or hot day, or rain. Drag to turn it. Beside it are its clothes with their hours, and what else to take. "My clothes" shows your own wardrobe on the rail.
 - Type a city, province or country, or tap the location icon. A switch shows the whole day, the morning, the afternoon and the evening.
 - Each of 15 kinds of garment has 5 designs per wardrobe. Tap one on the rail to swap it, or add a photo of your own: the browser cuts out a plain background and hangs it up (needs an account, 20 photos each).
 - Dressing for work, sport or going out keeps its own choices.
@@ -56,7 +56,7 @@ python clouds.py ../public                      # the clouds of the background, 
 
 ## Characters
 
-There are seventeen, rendered beforehand from 3D models made with Blender. Each has an outfit of its own for five kinds of weather:
+There are eighteen, rendered beforehand from 3D models made with Blender. Each has an outfit of its own for five kinds of weather:
 
 - `public/people/<name>-<weather>.webp` is the front, `-turn.webp` the 11 other sides in one row, `-depth.webp` how far every point stands out, and `small/` is for choosing. `PEOPLE` in `public/people.js` names what they wear, `PLACES` says where the figure stands in each picture.
 - **Turning.** `spinner` in `public/doll.js` turns the two nearest pictures in space with the help of their depth and blends them, with WebGL. Without WebGL it shows the nearest picture.

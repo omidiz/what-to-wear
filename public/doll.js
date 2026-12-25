@@ -24,10 +24,12 @@ const NEAR = 12, HIGH = 800, SPAN = 560, layerPic = (who, name) => `/people/laye
 const PARTS = { coat: ["outer"], raincoat: ["outer"], jacket: ["outer"], sweater: ["outer", "top"], longtee: ["top"], tee: ["top"], jeans: ["legs"], shorts: ["legs"], shoes: ["feet"], sandals: ["feet"], boots: ["feet"], scarf: ["scarf"] };
 const ownLayer = (who, art) => { const x = CLOTHES_OF[art]; return x?.who === who ? PARTS[x.kind]?.map(p => x.weather + p).find(f => BOXES[who][f]) : undefined; };
 function stack(who, worn) {
-  const on = worn.map(x => { const d = CLOTHES_OF[x.art]?.who === who && OWNHAT.includes(who) && SLOT[x.key] === "hat" && DOLL[x.art].shape === who ? { shape: "own" } : DOLL[x.art], file = ownLayer(who, x.art); return file ? { shape: d.shape, file } : { ...d }; }).filter(x => x.shape), has = (...s) => on.some(x => s.includes(x.shape)), hat = on.find(x => HATS.includes(x.shape)), box = BOXES[who];
+  const on = worn.map(x => { const d = CLOTHES_OF[x.art]?.who === who && OWNHAT.includes(who) && SLOT[x.key] === "hat" && DOLL[x.art].shape === who ? { shape: "own" } : DOLL[x.art], file = ownLayer(who, x.art); return file ? { shape: d.shape, file, plain: d } : { ...d }; }).filter(x => x.shape), has = (...s) => on.some(x => s.includes(x.shape)), hat = on.find(x => HATS.includes(x.shape)), box = BOXES[who];
   // Nobody shows more than they would like: a T-shirt under what is open in front, shorts under what is short.
   if (!has("tank", "tee", "longtee", "shirt", "rollneck", "dress", "sweater", "hoodie", "puffer", "raincoat")) on.push({ shape: "tee", color: "F2F1EE" }); if (!has("slim", "jeans", "wide", "flared", "shorts", "mini", "midi", "dress")) on.push({ shape: "shorts", color: "3A3C48" });
   if (has("shorts", "mini", "midi", "dress", "socks")) on.push({ shape: "legs" }); if (!on.some(x => /^(sneakers|hightops|boots|wellies)$/.test(x.shape))) on.push({ shape: "feet" });
+  // Their own trousers for tall boots end inside the boots. With lower shoes they are as long as any others.
+  const shoe = on.find(x => /^(sneakers|hightops|boots|wellies|sandals|feet)$/.test(x.shape)), top = box[shoe.file ?? shoe.shape][1]; for (const x of on) if (/^(cold|rain)legs$/.test(x.file) && box[x.file][3] < top + 12) { delete x.file; Object.assign(x, x.plain); }
   const bare = OWNHAT.includes(who) && !has("own") ? "base_bare" : "base", base = hat && box["base_" + hat.shape] ? "base_" + hat.shape : bare;
   return [{ shape: base }, ...on.filter(x => box[x.file ?? x.shape]).sort((a, b) => LAYERS.indexOf(a.shape) - LAYERS.indexOf(b.shape))];
 }
