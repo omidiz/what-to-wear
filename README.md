@@ -56,7 +56,15 @@ python clouds.py ../public                      # the clouds of the background, 
 
 ## Characters
 
-There are seventeen, rendered beforehand from 3D models made with Blender: `public/people/<name>-<weather>.webp` is the front, `-turn.webp` the 11 other sides in one row, `small/` is for choosing. The names of their clothes are in `public/people.js`, and `PLACES` there says where the figure stands in each picture. `test/people.mjs` checks that every thing of every plan is either worn or listed.
+There are seventeen, rendered beforehand from 3D models made with Blender. Each has an outfit of its own for five kinds of weather:
+
+- `public/people/<name>-<weather>.webp` is the front, `-turn.webp` the 11 other sides in one row, `-depth.webp` how far every point stands out, and `small/` is for choosing. `PEOPLE` in `public/people.js` names what they wear, `PLACES` says where the figure stands in each picture.
+- **Turning.** `spinner` in `public/doll.js` turns the two nearest pictures in space with the help of their depth and blends them, with WebGL. Without WebGL it shows the nearest picture.
+- **Dressing.** `public/people/layers/<name>/<shape>.webp` has every shape of clothing on every character, in grey and from 12 sides, with its depth and with masks for stripes, checks, dots and so on. Its own clothes are there as they are, as `<weather><part>.webp`. `stack` and `paint` in `public/doll.js` color them and lay them over each other. `SHAPES` there gives the shape and the color of each design of the wardrobe, `CUT` in `public/people.js` those of the characters' own clothes. `public/boxes.js` says where each layer stands.
+- **Outfits put together by the visitor** are kept as the choice `look.<name>.<weather>`, as `kind:design|kind:design`. Empty means the original one.
+- **The characters' clothes** hang in the wardrobe too, as `public/clothes/<name><weather><kind>.webp`. Their pictures without the hook are in `public/people/clothes/`.
+
+`test/people.mjs` checks that every thing of every plan is either worn or listed, that every picture is there, and that nobody ends up without a top or trousers whatever is changed.
 
 `characters/to-use` is the place for the pictures the characters are made from, `characters/saved` keeps earlier sets that may be used later.
 
