@@ -5,7 +5,7 @@ A web app that draws today's outfit from your own wardrobe and the live weather 
 Live at https://mywear.pages.dev/
 
 - No account needed: pick the women's, men's or children's wardrobe and it dresses you. A free account keeps the wardrobe on every device.
-- Seven 3D characters: pick one and it stands under the sky in the outfit for the day, for the cold, a cool, mild or hot day, or rain. Drag to turn it. Beside it are its clothes with their hours, and what else to take. "My clothes" shows your own wardrobe on the rail.
+- Seventeen 3D characters: pick one and it stands under the sky in the outfit for the day, for the cold, a cool, mild or hot day, or rain. Drag to turn it. Beside it are its clothes with their hours, and what else to take. "My clothes" shows your own wardrobe on the rail.
 - Type a city, province or country, or tap the location icon. A switch shows the whole day, the morning, the afternoon and the evening.
 - Each of 15 kinds of garment has 5 designs per wardrobe. Tap one on the rail to swap it, or add a photo of your own: the browser cuts out a plain background and hangs it up (needs an account, 20 photos each).
 - Dressing for work, sport or going out keeps its own choices.
@@ -56,7 +56,7 @@ python clouds.py ../public                      # the clouds of the background, 
 
 ## Characters
 
-The site shows seven of them, rendered beforehand from 3D models made with Blender: `public/people/<name>-<weather>.webp` is the front, `-turn.webp` the 11 other sides in one row, `small/` is for choosing. The names of their clothes are in `public/people.js`, and `PLACES` there says where the figure stands in each picture. `test/people.mjs` checks that every thing of every plan is either worn or listed.
+There are seventeen, rendered beforehand from 3D models made with Blender: `public/people/<name>-<weather>.webp` is the front, `-turn.webp` the 11 other sides in one row, `small/` is for choosing. The names of their clothes are in `public/people.js`, and `PLACES` there says where the figure stands in each picture. `test/people.mjs` checks that every thing of every plan is either worn or listed.
 
 `characters/to-use` is the place for the pictures the characters are made from, `characters/saved` keeps earlier sets that may be used later.
 

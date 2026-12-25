@@ -1,7 +1,7 @@
 // The API of Wear: accounts, the chosen designs, the visitors' own clothes and the morning messages, in D1. All other paths are the files in /public.
 // The browser never sends the password. It sends a key made from it (PBKDF2, 600,000 rounds), and only a hash of that key, made with a secret, is kept.
 const KINDS = ["coat", "jacket", "raincoat", "sweater", "longtee", "tee", "jeans", "shorts", "shoes", "sandals", "boots", "scarf", "woolhat", "sunhat", "umbrella", "tunic", "headscarf"];
-const SETS = ["women", "men", "children"], OCCASIONS = ["work", "sport", "party"], SETTINGS = { wardrobe: SETS, warmth: ["cold", "normal", "warm"], modest: ["yes", "no"], character: ["puffs", "jam", "joy", "fluff", "pink", "cap", "bob", "none"] };
+const SETS = ["women", "men", "children"], OCCASIONS = ["work", "sport", "party"], SETTINGS = { wardrobe: SETS, warmth: ["cold", "normal", "warm"], modest: ["yes", "no"], character: ["puffs", "jam", "joy", "fluff", "pink", "cap", "bob", "messy", "tall", "long", "bun", "tache", "quiff", "hoodie", "beanie", "kid", "specs", "none"] };
 // What a choice may be: a setting, or the design for "women.coat" or, at work, "women.work.coat". "own-…" is one of the visitor's own clothes.
 const choosable = (k, v) => { if (typeof v !== "string") return false; if (Object.hasOwn(SETTINGS, k)) return SETTINGS[k].includes(v); const [set, ...rest] = k.split("."), kind = rest.pop(); return SETS.includes(set) && KINDS.includes(kind) && (!rest.length || rest.length === 1 && OCCASIONS.includes(rest[0])) && /^([a-z]{2,20}|own-[0-9a-f]{16})$/.test(v); };
 const COOKIE = "__Host-session", DAYS = 90, MINUTE = 60000, enc = new TextEncoder();
