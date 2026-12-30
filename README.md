@@ -1,77 +1,116 @@
 # Wear
 
-A web app that draws today's outfit from your own wardrobe and the live weather in your place.
+**What should you wear today?** Wear reads the live weather where you are and dresses a 3D character for it, hour by hour.
 
-Live at https://mywear.pages.dev/
+**[Open the app: mywear.pages.dev](https://mywear.pages.dev/)** · [نسخهٔ فارسی](https://mywear.pages.dev/fa) · free, no account needed
 
-- No account needed: pick the women's, men's or children's wardrobe and it dresses you. A free account keeps the wardrobe on every device.
-- Eighteen 3D characters: pick one and it stands under the sky in the outfit for the day, for the cold, a cool, mild or hot day, or rain. Drag to turn it. Beside it are its clothes with their hours, and what else to take. "My clothes" shows your own wardrobe on the rail.
-- Type a city, province or country, or tap the location icon. A switch shows the whole day, the morning, the afternoon and the evening.
-- Each of 15 kinds of garment has 5 designs per wardrobe. Tap one on the rail to swap it, or add a photo of your own: the browser cuts out a plain background and hangs it up (needs an account, 20 photos each).
-- Dressing for work, sport or going out keeps its own choices.
-- "I get cold easily" or "I'm always warm" shifts every outfit. Modest clothes cover arms and legs, with tunics and headscarves for women.
-- Week and trips: the outfits of the next 7 days, and a packing list for a place and dates up to 16 days ahead.
-- A morning message with today's outfit. On an iPhone or iPad it works once the site is on the Home Screen.
-- Share saves or sends the outfit as a picture, without the place.
-- The background is the sky outside, by day or by night: sun, moon, stars, drifting clouds, fog, rain, snow or lightning. Add `?sky=95` to the address to see the one for a [weather code](https://open-meteo.com/en/docs#weather_variable_documentation) (0, 2, 3, 45, 51, 63, 65, 75, 95).
-- English and Persian (فارسی), right to left. It follows the language of the browser, can be switched on the first screen and in the profile, and https://mywear.pages.dev/fa opens it in Persian.
+![Wear on a computer and a phone: one character in a coat and scarf in the snow, another in a tank top and shorts in the sun](docs/images/hero.webp)
 
-## How it is made
+A full-stack web app: an installable frontend in plain JavaScript with its own WebGL viewer, and a serverless API with accounts on Cloudflare Workers and D1. No framework, no build step, no runtime dependencies.
 
-| Part | Where |
+## What it does
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/turn.webp" alt="A character turning all the way round"></td>
+<td width="50%" valign="top">
+<h3>A character for the weather</h3>
+<p>Eighteen characters, each with an outfit for cold, cool, mild, hot and rainy days. Drag one to see it from every side.</p>
+<p>Next to it are its clothes, with the hours you need them, and what else to take along.</p>
+<p>Behind it is the sky outside: sun, moon, clouds, fog, rain, snow or lightning.</p>
+</td>
+</tr>
+</table>
+
+| Change any item | Or use your own wardrobe |
 |---|---|
-| Hosting, HTTPS | Cloudflare Workers, at a `pages.dev` address |
-| Frontend | `public/`, plain HTML, CSS and JavaScript with no build step: `app.js`, `outfit.js` (what to wear in which weather, also used by `sw.js` for the morning message), `clothes.js` (the designs), `clothes/` (their pictures), `people.js` (what each character wears and which outfit suits the plan of the day), `people/` (their pictures), `sky.js` (background), `fa.js` (Persian texts) |
-| Backend | `src/worker.js`, under `/api/` |
-| Database | Cloudflare D1, tables in `migrations/` |
-| Address | `address`, a Cloudflare Pages project. It serves the files of `public/` itself, which is free and has no daily limit, and hands only `/api/*` and the short links `/fa` and `/en` to the Worker. `npm run files` publishes the files, `npm run deploy` everything |
-| Old addresses | The Worker's own address, wear.hosseinomidi-cv.workers.dev, and `old-address`, what-to-wear.hosseinomidi-cv.workers.dev, send visitors to the new one, and `index.html` and `sw.js` in the root those of the GitHub Pages address |
+| ![Choosing another raincoat](docs/images/change-clothes.webp) | ![Clothes on a rail under a blue sky](docs/images/wardrobe.webp) |
+| Put any garment on any character, from over 500 designs. | Women's, men's and children's clothes, for every day, work, sport or going out. Photos of your own clothes can hang there too. |
 
-The browser turns the password into a key (PBKDF2, 600,000 rounds) and sends only the key. The server keeps a salted hash of it, made with the secret `PEPPER`. Sessions are HttpOnly cookies, kept as hashes. Repeated tries are limited. The database has the name, the email, those hashes, the settings, the chosen designs and the photos of clothes (350 MB for everyone together, so that it stays within the free 500 MB). The place and the forecast stay in the browser.
+| Plan ahead | English and Persian, on any screen |
+|---|---|
+| ![The outfits of the next seven days](docs/images/week.webp) | ![Three phones, the middle one in Persian](docs/images/phones.webp) |
+| Outfits for the next 7 days, and a packing list for a trip up to 16 days ahead. | The Persian version runs right to left, with its own digits and typeface. |
 
-Questions and suggestions from the profile go into the table `messages`, with the name and email address of those who have an account. Read them in the Cloudflare dashboard under D1, or with `npx wrangler d1 execute what-to-wear --remote --command "SELECT * FROM messages ORDER BY id DESC LIMIT 50"`.
+It also has:
 
-Every five minutes the Worker sends the morning messages that are due, 40 at a time. They are empty: `sw.js` gets the weather and puts the outfit together on the device.
+- a morning message with the outfit of the day
+- settings for people who are always cold or always warm, and for modest clothes
+- a picture of the outfit to share, without your location
+- an installable app that opens without a connection
 
-A forgotten password needs the recovery code shown at sign-up. The Worker can also email a code, but that is off until a domain is set up: take one into [Cloudflare Email Service](https://developers.cloudflare.com/email-service/) (sending to anyone needs the Workers Paid plan), then add the `send_email` binding `EMAIL` and the variable `MAIL_FROM` in `wrangler.jsonc`. Addresses are not verified.
+## How it works
 
-## Work on it
+```mermaid
+flowchart LR
+  B["Browser<br>app, WebGL viewer, service worker"]
+  P["Cloudflare Pages<br>static files"]
+  W["Cloudflare Worker<br>API, scheduled messages"]
+  D[("D1 database")]
+  O["Open-Meteo, MET Norway<br>forecasts"]
+  B -->|"pages and pictures"| P
+  B -->|"/api/*"| P
+  P -->|"service binding"| W
+  W --> D
+  B -->|"weather"| O
+  W -.->|"empty push message"| B
+```
+
+Some parts worth a look:
+
+- **3D without 3D models in the browser.** Each character is 12 pictures with depth. A small WebGL shader moves the two nearest ones in space and blends them, so turning is smooth on a phone. See [`public/doll.js`](public/doll.js).
+- **Dressing up.** Garments are grey layers with depth, colored and stacked on a canvas. One set of layers per character is enough for every design.
+- **Choosing the outfit.** One set of rules turns the forecast into garments with hours, for the page and for the morning message. See [`public/outfit.js`](public/outfit.js).
+- **Accounts.** The password never leaves the browser, only a key made from it (PBKDF2, 600,000 rounds). The server keeps a keyed hash. Sessions are HttpOnly cookies and repeated tries are limited. See [`src/worker.js`](src/worker.js).
+- **Privacy.** The server never gets the place you chose or its forecast. The morning message is sent empty, and the device fills it in.
+- **Keeps working.** A second weather service steps in when the first does not answer.
+
+More in [Architecture](docs/architecture.md) and [Characters and clothes](docs/characters.md).
+
+| Part | Made with |
+|---|---|
+| Frontend | HTML, CSS, JavaScript, WebGL, Canvas, Service Worker, Web Push |
+| Backend | Cloudflare Workers, D1 (SQLite), Cron Triggers, Cloudflare Pages |
+| Pictures | Blender for the characters; Python with NumPy, SciPy and Pillow for the clothes |
+| Tests | Node.js |
+
+## Run it
+
+You need [Node.js](https://nodejs.org/) 22.19 or later.
 
 ```bash
+git clone --depth 1 https://github.com/omidiz/what-to-wear.git
+cd what-to-wear
 npm install
 npm run dev
-npm test
 ```
 
-`npm test` checks how the forecasts are read, the outfits of the characters, and the API of the running copy on port 8787. To publish, with a Cloudflare login: `npm run deploy`. A new Cloudflare account also needs its own address in `HOME` (`src/worker.js`), its own D1 database (put its id in `wrangler.jsonc`), `npx wrangler d1 migrations apply what-to-wear --remote`, `npx wrangler secret put PEPPER` (any long random text) and `npx wrangler secret put VAPID` (a P-256 private key as JWK, for the morning messages).
+Then open http://localhost:8787. With it running, `npm test` in a second terminal checks:
 
-The pictures of the clothes are made by the programs in `drawings/` (Python with NumPy, SciPy and Pillow): each garment is a set of shapes with a fabric, folds and seams, lit by one lamp. To draw some again:
+- how forecasts are read
+- the outfits of every character in 108,000 combinations of weather, and thousands of random changes of clothes
+- the API, with 85 checks of accounts, sessions, limits and uploads
 
-```bash
-cd drawings
-OUT=/tmp/clothes python render.py coat jeans   # designs of render.py, kids.py and more.py
-python export.py /tmp/clothes ../public/clothes
-python clouds.py ../public                      # the clouds of the background, sky-*.webp
-```
+[Development](docs/development.md) has the rest: publishing, a copy of your own, and drawing new clothes.
 
-## Characters
+## What is where
 
-There are eighteen, rendered beforehand from 3D models made with Blender. Each has an outfit of its own for five kinds of weather:
+| Folder | What it holds |
+|---|---|
+| [`public/`](public) | The app: pages, scripts, styles and pictures |
+| [`src/`](src) | The API, a Cloudflare Worker |
+| [`migrations/`](migrations) | The tables of the database |
+| [`test/`](test) | The tests |
+| [`drawings/`](drawings) | The Python programs that draw the clothes and clouds |
+| [`deploy/`](deploy) | The Pages project behind mywear.pages.dev, and the redirect from an earlier address |
+| [`docs/`](docs) | How it is made, and the pictures of this page |
+| [`characters/`](characters) | Reference pictures and earlier characters. The app does not use them |
 
-- `public/people/<name>-<weather>.webp` is the front, `-turn.webp` the 11 other sides in one row, `-depth.webp` how far every point stands out, and `small/` is for choosing. `PEOPLE` in `public/people.js` names what they wear, `PLACES` says where the figure stands in each picture.
-- **Turning.** `spinner` in `public/doll.js` turns the two nearest pictures in space with the help of their depth and blends them, with WebGL. Without WebGL it shows the nearest picture.
-- **Dressing.** `public/people/layers/<name>/<shape>.webp` has every shape of clothing on every character, in grey and from 12 sides, with its depth and with masks for stripes, checks, dots and so on. Its own clothes are there as they are, as `<weather><part>.webp`. `stack` and `paint` in `public/doll.js` color them and lay them over each other. `SHAPES` there gives the shape and the color of each design of the wardrobe, `CUT` in `public/people.js` those of the characters' own clothes. `public/boxes.js` says where each layer stands.
-- **Outfits put together by the visitor** are kept as the choice `look.<name>.<weather>`, as `kind:design|kind:design`. Empty means the original one.
-- **The characters' clothes** hang in the wardrobe too, as `public/clothes/<name><weather><kind>.webp`. Their pictures without the hook are in `public/people/clothes/`.
+`index.html`, `sw.js` and `.nojekyll` in the main folder send visitors of the old GitHub Pages address to the new one.
 
-`test/people.mjs` checks that every thing of every plan is either worn or listed, that every picture is there, and that nobody ends up without a top or trousers whatever is changed.
+## Credits
 
-`characters/to-use` is the place for the pictures the characters are made from, `characters/saved` keeps earlier sets that may be used later.
-
-## Services, all without a key
-
-- Weather: [Open-Meteo](https://open-meteo.com/), with [MET Norway](https://www.met.no/en) as the second source, both CC BY 4.0. Open-Meteo's free service is for non-commercial use.
-- Places: `places.json` has the countries, provinces and larger cities, and `places-alphabets.json` their names in other alphabets, both made from [Natural Earth](https://www.naturalearthdata.com/) (public domain). Open-Meteo adds the smaller towns. [BigDataCloud](https://www.bigdatacloud.com/) names the current location.
-- Visits: [Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/), without cookies. The token in `index.html`, `privacy.html` and `404.html` belongs to mywear.pages.dev: in a copy of your own, put yours there or take the line out.
-
-The typeface is [Playpen Sans](https://github.com/TypeTogether/Playpen-Sans), with its Arabic letters for Persian, under the SIL Open Font License. The files here are smaller cuts of it: weights 500 to 700, without the alternating letter shapes, with the plain round «ه», and with a ring for the Persian zero, which is a dot in the original.
+- Weather by [Open-Meteo](https://open-meteo.com/) and [MET Norway](https://www.met.no/en), both CC BY 4.0
+- Places from [Natural Earth](https://www.naturalearthdata.com/) and [Open-Meteo](https://open-meteo.com/en/docs/geocoding-api), current location named by [BigDataCloud](https://www.bigdatacloud.com/)
+- Typeface: [Playpen Sans](https://github.com/TypeTogether/Playpen-Sans), SIL Open Font License
+- The characters were modeled in 3D after reference pictures. The rights to those designs stay with their owners.

@@ -1,4 +1,4 @@
 node_modules
 .wrangler/
-address/dist/
+deploy/pages/dist/
 .dev.vars

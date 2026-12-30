@@ -1,0 +1,4 @@
+# What the language bar on GitHub counts. The app is JavaScript; its lines are long, but nobody generated them.
+*.js linguist-generated=false
+characters/** linguist-vendored
+public/boxes.js linguist-generated=true
