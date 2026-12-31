@@ -606,7 +606,14 @@ const THEMES = {
   },
 };
 // The best outfit for a theme: piece by piece, and the best few are kept each time.
-function lookFor(theme, { who, weather, items, hours }, used) {
+// Do two looks seem the same? Then what is large on them has the same colors, or the same bright piece is on both.
+const alike = (a, b) => {
+  const large = list => clearly(list).filter(x => LARGE.includes(x.slot)),
+    [x, y] = [large(a), large(b)],
+    same = x.filter(p => y.some(q => q.slot === p.slot && q.name === p.name)).length;
+  return same >= Math.min(2, x.length, y.length) || x.some(p => p.loud && y.some(q => q.art === p.art));
+};
+function lookFor(theme, { who, weather, items, hours }, used, others = []) {
   const { like, is, same } = THEMES[theme],
     wet = hours.some(x => x.r || x.s),
     needs = [
@@ -655,7 +662,7 @@ function lookFor(theme, { who, weather, items, hours }, used) {
   for (const { list, sum } of best) {
     const all = decent(who, list),
       seen = clearly(all);
-    if (is(seen)) return { theme, list: all, sum: sum + harmony(seen) * 0.4 };
+    if (is(seen) && !others.some(x => alike(x.list, all))) return { theme, list: all, sum: sum + harmony(seen) * 0.4 };
   }
   return null;
 }
@@ -674,7 +681,7 @@ function looksFor(ask, past = [], used = []) {
       if (out.length > 2) break;
       const sort = k.split("-")[0];
       if (out.some(x => x.theme === k || (kindly && x.theme.split("-")[0] === sort))) continue;
-      const x = lookFor(k, ask, [...used, ...out.flatMap(y => y.list.map(z => z.art))]);
+      const x = lookFor(k, ask, [...used, ...out.flatMap(y => y.list.map(z => z.art))], out);
       if (x && harmony(clearly(x.list)) > (kindly ? 2.5 : 0)) out.push(x);
     }
   return out.map(x => {

@@ -16,7 +16,7 @@ vm.runInContext(
   ["fa.js", "clothes.js", "outfit.js", "people.js", "boxes.js", "doll.js", "tips.js"]
     .map(f => fs.readFileSync(new URL(f, D), "utf8"))
     .join("\n") +
-    "\nglobalThis.X = { S, FA, SETS, PEOPLE, WARDROBE, SLOT, KIND_OF, CLOTHES_OF, NAMES, REASONS, NOUN, NOUN_OF, choose, putOn, ownLook, covers, thing, pieceOf, shown, clearly, missing, tooWarm, kindsFor, tipsFor, finish, reason, harmony, looksFor, THEMES, STYLES, colorName, lch, setL: x => (L = x) };",
+    "\nglobalThis.X = { S, FA, SETS, PEOPLE, WARDROBE, SLOT, KIND_OF, CLOTHES_OF, NAMES, REASONS, NOUN, NOUN_OF, choose, putOn, ownLook, covers, thing, pieceOf, shown, clearly, missing, tooWarm, kindsFor, tipsFor, finish, reason, harmony, looksFor, alike, THEMES, STYLES, colorName, lch, setL: x => (L = x) };",
   c,
 );
 const X = c.X,
@@ -133,6 +133,7 @@ for (const wardrobe in SETS)
 // The whole looks: three at once, three times in a row, each really what its name says and complete for the weather.
 const themes = {};
 let looks = 0,
+  short = 0,
   slowest = 0;
 for (const wardrobe in SETS)
   for (const who in PEOPLE)
@@ -148,6 +149,9 @@ for (const wardrobe in SETS)
           three = X.looksFor({ who, weather, items, hours }, past, used);
         slowest = Math.max(slowest, performance.now() - t0);
         assert.ok(three.length === 3 || round > 0, `${at}: ${three.length} looks in round ${round}`);
+        if (three.length < 3) short++;
+        for (const [i, x] of three.entries())
+          assert.ok(!three.slice(i + 1).some(y => X.alike(x.list, y.list)), at + " twice the same: " + x.theme);
         for (const x of three) {
           looks++;
           themes[x.theme] = (themes[x.theme] ?? 0) + 1;
@@ -189,4 +193,11 @@ assert.deepEqual(
   ),
 );
 console.log("tips: all right,", count, "tips,", JSON.stringify(types));
-console.log("looks: all right,", looks, "looks, slowest", Math.round(slowest), "ms,", JSON.stringify(themes));
+console.log(
+  "looks: all right,",
+  looks,
+  "looks, " + short + " times fewer than three, slowest",
+  Math.round(slowest),
+  "ms,",
+  JSON.stringify(themes),
+);
