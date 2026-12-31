@@ -2866,6 +2866,9 @@ dialog .pick select {
 #nameform h3 {
   margin-top: 6px;
 }
+#robot:not(:empty) {
+  margin: 10px 0 14px;
+}
 #nameform ol {
   padding-inline-start: 1.3em;
   display: grid;
