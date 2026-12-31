@@ -1,7 +1,7 @@
 // Is every character complete? Run it on what comes from the characters' repository before it is merged. The rules are in docs/character-pack.md. node test/pack.mjs [name ...]
 import fs from "fs";
 import vm from "vm";
-import { flatOf, frontStamp, stampOf } from "../tools/stamp.mjs";
+import { flatOf, frontStamp, stampOf, WEATHERS } from "../tools/stamp.mjs";
 const D = new URL("../public/", import.meta.url),
   c = vm.createContext({
     navigator: { language: "en-GB" },
@@ -115,6 +115,10 @@ for (const who of cast) {
   for (const f of flatOf(who)) {
     const pic = size(`people/fronts/${who}/${f}`);
     if (pic) is(pic[0] % 3 === 0, who, f, "has not 3 poses");
+  }
+  for (const w of WEATHERS) {
+    const pic = size(`people/fronts/${who}/own-${w}.webp`);
+    if (pic) is(pic[0] % 3 === 0 && pic[1] === 400, who, "own-" + w, "has not 3 poses of 400");
   }
   for (const m of marked) is(has.has(m + ".webp"), who, "no mask", m);
   for (const [s, b] of Object.entries(BOXES[who] ?? {})) {

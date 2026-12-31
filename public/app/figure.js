@@ -71,6 +71,7 @@ function stand(who, v) {
   const free =
       innerHeight -
       $("times").offsetHeight -
+      barHeight() -
       (wide ? $("now").offsetTop + 6 : $("stage").offsetTop + $("under").offsetHeight) -
       12,
     most = room
@@ -153,42 +154,9 @@ let wanted = null,
 async function ownSides(who, weather, alive) {
   wanted = null;
   await idle();
-  const first = $("front"),
-    [turn, deep] = await Promise.all([
-      loadPic(personPic(who, weather, "-turn")),
-      loadPic(personPic(who, weather, "-depth")),
-    ]);
-  if (!alive()) return;
-  const w = turn.naturalWidth / 11,
-    h = turn.naturalHeight,
-    dw = deep.naturalWidth / 6,
-    dh = deep.naturalHeight / 2,
-    pics = [],
-    deeps = [];
-  for (let i = 0; i < 12; i++) {
-    const c = sheetOf(w, h),
-      g = c.getContext("2d"),
-      d = sheetOf(dw, dh);
-    g.imageSmoothingQuality = "high";
-    if (i) g.drawImage(turn, (i - 1) * w, 0, w, h, 0, 0, w, h);
-    else g.drawImage(first, 0, 0, w, h);
-    d.getContext("2d", { willReadFrequently: true }).drawImage(
-      deep,
-      (i % 6) * dw,
-      Math.floor(i / 6) * dh,
-      dw,
-      dh,
-      0,
-      0,
-      dw,
-      dh,
-    );
-    pics.push(c);
-    deeps.push(d);
-    if (i % 4 === 3) await breath();
-  }
-  if (!alive()) return;
-  await spinner.load(pics, deeps, AWAY[who], alive);
+  const all = await ownFrames(who, weather, $("front"), alive);
+  if (!all || !alive()) return;
+  await spinner.load(...all, AWAY[who], alive);
   if (alive()) turnTo(side);
 }
 // An outfit put together here: colored and laid over each other on this device.

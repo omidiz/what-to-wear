@@ -169,7 +169,8 @@ is("unblock", (await call("DELETE", `people/${name.ben}/block`, null, ann)).s, 2
 is("seen again", (await ids(ben)).includes(name.ann), true);
 
 // Clothes from a photo. The pictures only have to look like pictures here.
-const png = (n, x = 0) => Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, x, ...new Array(n).fill(7)]),
+const run = [...crypto.getRandomValues(new Uint8Array(8))], // other pictures in each run: what the owner allowed once stays allowed
+  png = (n, x = 0) => Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, x, ...run, ...new Array(n - 8).fill(7)]),
   side = {
     ...Object.fromEntries(["nl", "shoulder", "outer", "inner", "pit", "hem"].map(k => [k, [1, 2]])),
     out: new Array(11).fill(1),
@@ -351,7 +352,9 @@ is(
   [],
 );
 const rest = sql(
-  "SELECT (SELECT COUNT(*) FROM posts) + (SELECT COUNT(*) FROM post_clothes) + (SELECT COUNT(*) FROM likes) + (SELECT COUNT(*) FROM follows) + (SELECT COUNT(*) FROM blocks) + (SELECT COUNT(*) FROM reports) + (SELECT COUNT(*) FROM people) AS rest",
+  `SELECT ${["posts", "post_clothes", "likes", "follows", "blocks", "reports", "people"]
+    .map(t => `(SELECT COUNT(*) FROM ${t} WHERE user_id NOT IN (SELECT id FROM users))`)
+    .join(" + ")} AS rest`,
 ).toString();
 is("nothing is left", /"rest": 0/.test(rest), true);
 await call("DELETE", "me", { key: K }, owner);

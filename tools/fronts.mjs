@@ -3,7 +3,7 @@
 import fs from "fs";
 import { createRequire } from "module";
 import { fileURLToPath } from "url";
-import { flatOf, frontStamp } from "./stamp.mjs";
+import { flatOf, frontStamp, WEATHERS } from "./stamp.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright"),
   D = fileURLToPath(new URL("../public", import.meta.url)),
   TO = D + "/people/fronts/",
@@ -43,6 +43,24 @@ const make = async ([who, name]) => {
   });
   return c.toDataURL("image/webp", 0.86).split(",")[1];
 };
+// The outfits the character came with, as they are.
+const makeOwn = async ([who, weather]) => {
+  const front = await loadPic(personPic(who, weather)),
+    turn = await loadPic(personPic(who, weather, "-turn")),
+    w = turn.naturalWidth / 11,
+    h = turn.naturalHeight,
+    H = HIGH * HALF,
+    W = Math.round((w / h) * H),
+    c = sheetOf(W * POSES.length, H),
+    g = c.getContext("2d");
+  g.imageSmoothingQuality = "high";
+  POSES.forEach((side, i) => {
+    const one = side ? sheetOf(w, h) : front;
+    if (side) one.getContext("2d").drawImage(turn, (side - 1) * w, 0, w, h, 0, 0, w, h);
+    g.drawImage(one, i * W, 0, W, H);
+  });
+  return c.toDataURL("image/webp", 0.86).split(",")[1];
+};
 fs.mkdirSync(TO, { recursive: true });
 const list = fs.existsSync(LIST) ? JSON.parse(fs.readFileSync(LIST, "utf8")) : {},
   first = await open(),
@@ -57,6 +75,11 @@ await Promise.all(
       for (const f of flatOf(who)) {
         const pic = Buffer.from(await p.evaluate(make, [who, f.slice(0, -5)]), "base64");
         fs.writeFileSync(`${TO}${who}/${f}`, pic);
+        sum += pic.length;
+      }
+      for (const w of WEATHERS) {
+        const pic = Buffer.from(await p.evaluate(makeOwn, [who, w]), "base64");
+        fs.writeFileSync(`${TO}${who}/own-${w}.webp`, pic);
         sum += pic.length;
       }
       list[who] = frontStamp(who);

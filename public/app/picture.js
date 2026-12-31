@@ -116,8 +116,8 @@ async function poster() {
   g.fillText("mywear.pages.dev", W / 2, H - 34);
   return new Promise(ok => c.toBlob(ok, "image/png"));
 }
-$("share").onclick = async () => {
-  $("share").disabled = true;
+async function savePicture(button) {
+  button.disabled = true;
   try {
     const blob = await poster(),
       file = new File([blob], "wear.png", { type: "image/png" });
@@ -132,5 +132,5 @@ $("share").onclick = async () => {
   } catch (e) {
     if (e.name !== "AbortError") toast("Couldn't make the picture. Try again.");
   }
-  $("share").disabled = false;
-};
+  button.disabled = false;
+}
