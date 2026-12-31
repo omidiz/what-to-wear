@@ -48,6 +48,7 @@ const SETS = ["women", "men", "children"],
       "none",
     ],
   };
+const LOOK = /^[a-z]{2,10}:([a-z]{2,20}|own-[0-9a-f]{16})(\|[a-z]{2,10}:([a-z]{2,20}|own-[0-9a-f]{16})){0,11}$/; // what a character wears: kind:design|kind:design
 // What a choice may be: a setting, or the design for "women.coat" or, at work, "women.work.coat". "own-…" is one of the visitor's own clothes.
 const choosable = (k, v) => {
   if (typeof v !== "string") return false;
@@ -60,7 +61,7 @@ const choosable = (k, v) => {
       rest[0] !== "none" &&
       SETTINGS.character.includes(rest[0]) &&
       WEATHERS.includes(kind) &&
-      (v === "" || (v.length <= 400 && /^[a-z]{2,10}:[a-z]{2,20}(\|[a-z]{2,10}:[a-z]{2,20}){0,11}$/.test(v)))
+      (v === "" || (v.length <= 400 && LOOK.test(v)))
     );
   return (
     SETS.includes(set) &&
@@ -204,22 +205,23 @@ async function who(request, env) {
 const profile = async (env, user) => {
   const [choices, clothes] = await env.DB.batch([
     env.DB.prepare("SELECT kind, design FROM choices WHERE user_id = ?").bind(user.id),
-    env.DB.prepare("SELECT id, wardrobe, kind, name, whole FROM clothes WHERE user_id = ? ORDER BY created_at").bind(
-      user.id,
-    ),
+    env.DB.prepare(
+      "SELECT c.id, c.wardrobe, c.kind, c.name, c.whole, w.color, w.pattern FROM clothes c LEFT JOIN worn w ON w.id = c.id WHERE c.user_id = ? ORDER BY c.created_at",
+    ).bind(user.id),
   ]);
   return {
     email: user.email,
     name: user.name,
     choices: Object.fromEntries(choices.results.map(x => [x.kind, x.design])),
-    clothes: clothes.results,
+    clothes: clothes.results.map(({ color, pattern, ...x }) => (color ? { ...x, color, pattern } : x)),
   };
 };
 
 // THE VISITORS' OWN CLOTHES. The browser cuts each photo out and makes it small. It is shown only to its owner.
 const PICTURES = 20,
   LARGEST = 400000,
-  ROOM = 350e6; // for one account, bytes for one picture, bytes for all of them
+  LARGEST_WORN = 250000,
+  ROOM = 350e6; // for one account, bytes for one picture on the rail, for one photo that a character wears, and for all of them
 const typeOf = b =>
   b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47
     ? "image/png"
@@ -228,53 +230,166 @@ const typeOf = b =>
       : String.fromCharCode(...b.slice(0, 4), ...b.slice(8, 12)) === "RIFFWEBP"
         ? "image/webp"
         : null;
+// Where the neck, the sleeves and the hem are in a photo, and what its cloth is like, as public/wrap.js works it out. Only what is known here is kept.
+const CUT_OF = { tee: "tee", longtee: "longtee", sweater: "sweater", jacket: "jacket", coat: "coat", raincoat: "coat" };
+function pointsOf(d, kind) {
+  const num = (x, a, b) => {
+      if (typeof x !== "number" || !(x >= a && x <= b)) throw new Stop(400, "points");
+      return Math.round(x * 1000) / 1000;
+    },
+    nums = (v, n, a, b) => {
+      if (!Array.isArray(v) || v.length !== n) throw new Stop(400, "points");
+      return v.map(x => num(x, a, b));
+    },
+    at = v => nums(v, 2, -100, 1100),
+    side = s => ({
+      ...Object.fromEntries(["nl", "shoulder", "outer", "inner", "pit", "hem"].map(k => [k, at(s?.[k])])),
+      out: nums(s?.out, 11, -1000, 1000),
+      wide: num(s?.wide, 0, 1000),
+    });
+  if (d?.cut !== CUT_OF[kind] || !Array.isArray(d.places) || d.places.length > 4) throw new Stop(400, "points");
+  return {
+    cut: d.cut,
+    left: side(d.left),
+    right: side(d.right),
+    neck: at(d.neck),
+    pointed: d.pointed === true,
+    mid: nums(d.mid, 3, 0, 255),
+    places: d.places.map(at),
+    tall: num(d.tall, 0.2, 3),
+    same: d.same === true,
+    collar: num(d.collar, 0, 1000),
+    band: num(d.band, 0, 1000),
+    bold: num(d.bold, 0, 1000),
+    edge: num(d.edge, 0, 1),
+  };
+}
+const HEAVY = LARGEST + 2 * LARGEST_WORN + 20000;
+async function bytesOf(file, most) {
+  if (!(file instanceof Blob)) throw new Stop(400, "picture");
+  if (file.size > most) throw new Stop(413, "large");
+  const data = new Uint8Array(await file.arrayBuffer()),
+    type = typeOf(data);
+  if (!type) throw new Stop(415, "picture");
+  return { data, type };
+}
+// The picture alone is for the rail. In a form, "front" and "back" are the photos that a character wears, with their points.
 async function addPicture({ request, env, url }) {
   const user = await who(request, env),
     q = url.searchParams,
     wardrobe = q.get("wardrobe"),
     kind = q.get("kind"),
-    name = nameOf({ name: q.get("name") });
+    name = nameOf({ name: q.get("name") }),
+    whole = +(q.get("whole") === "1");
   if (!SETS.includes(wardrobe) || !KINDS.includes(kind)) throw new Stop(400, "kind");
-  if (+(request.headers.get("content-length") ?? 0) > LARGEST) throw new Stop(413, "large");
-  const data = new Uint8Array(await request.arrayBuffer());
-  if (data.length > LARGEST) throw new Stop(413, "large");
-  const type = typeOf(data);
-  if (!type) throw new Stop(415, "picture");
+  const form = /^multipart\/form-data\b/.test(request.headers.get("content-type") ?? "");
+  if (+(request.headers.get("content-length") ?? 0) > (form ? HEAVY : LARGEST)) throw new Stop(413, "large");
+  let picture,
+    worn = null;
+  if (form) {
+    let f, points;
+    try {
+      f = await request.formData();
+      points = JSON.parse(f.get("points") ?? "null");
+    } catch {
+      throw new Stop(400, "form");
+    }
+    picture = await bytesOf(f.get("picture"), LARGEST);
+    if (f.has("front")) {
+      if (!Object.hasOwn(CUT_OF, kind) || whole) throw new Stop(400, "kind");
+      const front = { ...(await bytesOf(f.get("front"), LARGEST_WORN)), points: pointsOf(points?.front, kind) },
+        back = f.has("back")
+          ? { ...(await bytesOf(f.get("back"), LARGEST_WORN)), points: pointsOf(points?.back, kind) }
+          : null;
+      worn = {
+        front,
+        back,
+        color: front.points.mid
+          .map(x => Math.round(x).toString(16).padStart(2, "0"))
+          .join("")
+          .toUpperCase(),
+        pattern: +front.points.same,
+        size: front.data.length + (back?.data.length ?? 0),
+      };
+    }
+  } else picture = await bytesOf(new Blob([await request.arrayBuffer()]), LARGEST);
   await limit(env, [["picture:" + user.id, 40, 60]]);
   const [mine, all] = await env.DB.batch([
     env.DB.prepare("SELECT COUNT(*) AS n FROM clothes WHERE user_id = ?").bind(user.id),
-    env.DB.prepare("SELECT COALESCE(SUM(size), 0) AS n FROM clothes"),
+    env.DB.prepare(
+      "SELECT (SELECT COALESCE(SUM(size), 0) FROM clothes) + (SELECT COALESCE(SUM(size), 0) FROM worn) AS n",
+    ),
   ]);
   if (mine.results[0].n >= PICTURES) throw new Stop(409, "full");
-  if (all.results[0].n + data.length > ROOM) throw new Stop(507, "room");
-  const id = "own-" + random(8);
-  await env.DB.prepare(
-    "INSERT INTO clothes (id, user_id, wardrobe, kind, name, whole, type, size, picture, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-  )
-    .bind(id, user.id, wardrobe, kind, name, +(q.get("whole") === "1"), type, data.length, data.buffer, Date.now())
-    .run();
-  return reply(201, { id, wardrobe, kind, name, whole: +(q.get("whole") === "1") });
+  if (all.results[0].n + picture.data.length + (worn?.size ?? 0) > ROOM) throw new Stop(507, "room");
+  const id = "own-" + random(8),
+    todo = [
+      env.DB.prepare(
+        "INSERT INTO clothes (id, user_id, wardrobe, kind, name, whole, type, size, picture, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      ).bind(
+        id,
+        user.id,
+        wardrobe,
+        kind,
+        name,
+        whole,
+        picture.type,
+        picture.data.length,
+        picture.data.buffer,
+        Date.now(),
+      ),
+    ];
+  if (worn) {
+    const { front, back, color, pattern, size } = worn;
+    todo.push(
+      env.DB.prepare(
+        "INSERT INTO worn (id, user_id, color, pattern, size, front_points, front_type, front, back_points, back_type, back) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      ).bind(
+        id,
+        user.id,
+        color,
+        pattern,
+        size,
+        JSON.stringify(front.points),
+        front.type,
+        front.data.buffer,
+        back && JSON.stringify(back.points),
+        back?.type ?? null,
+        back?.data.buffer ?? null,
+      ),
+    );
+  }
+  await env.DB.batch(todo);
+  return reply(201, { id, wardrobe, kind, name, whole, ...(worn && { color: worn.color, pattern: worn.pattern }) });
 }
+// GET /api/clothes/own-…: the picture for the rail. /front and /back: the photos that a character wears, with their points in a header.
 async function onePicture({ request, env, url }) {
   const user = await who(request, env),
-    id = url.pathname.slice(13);
+    [id, side] = url.pathname.slice(13).split("/");
   if (request.method === "DELETE") {
+    if (side) throw new Stop(404, "none");
     await env.DB.batch([
+      env.DB.prepare("DELETE FROM worn WHERE id = ? AND user_id = ?").bind(id, user.id),
       env.DB.prepare("DELETE FROM clothes WHERE id = ? AND user_id = ?").bind(id, user.id),
       env.DB.prepare("DELETE FROM choices WHERE design = ? AND user_id = ?").bind(id, user.id),
     ]);
     return reply(200, {});
   }
-  const x = await env.DB.prepare("SELECT type, picture FROM clothes WHERE id = ? AND user_id = ?")
+  const x = await env.DB.prepare(
+    side
+      ? `SELECT ${side}_type AS type, ${side} AS picture, ${side}_points AS points, back IS NOT NULL AS both FROM worn WHERE id = ? AND user_id = ?`
+      : "SELECT type, picture FROM clothes WHERE id = ? AND user_id = ?",
+  )
     .bind(id, user.id)
     .first();
-  if (!x) throw new Stop(404, "none");
+  if (!x?.picture) throw new Stop(404, "none");
   return new Response(new Uint8Array(x.picture), {
     headers: {
       ...HEADERS,
       "content-type": x.type,
       "cache-control": "private, max-age=2592000, immutable",
       "content-security-policy": "default-src 'none'",
+      ...(side && { "x-points": x.points, "x-back": String(x.both) }),
     },
   });
 }
@@ -599,6 +714,7 @@ const ROUTES = {
     await env.DB.batch(
       [
         "DELETE FROM choices WHERE user_id = ?",
+        "DELETE FROM worn WHERE user_id = ?",
         "DELETE FROM clothes WHERE user_id = ?",
         "DELETE FROM resets WHERE user_id = ?",
         "DELETE FROM messages WHERE user_id = ?",
@@ -625,7 +741,8 @@ export default {
     const url = new URL(request.url),
       route =
         ROUTES[request.method + " " + url.pathname] ??
-        (/^\/api\/clothes\/own-[0-9a-f]{16}$/.test(url.pathname) && ["GET", "DELETE"].includes(request.method)
+        (/^\/api\/clothes\/own-[0-9a-f]{16}(\/(front|back))?$/.test(url.pathname) &&
+        ["GET", "DELETE"].includes(request.method)
           ? onePicture
           : undefined);
     if (url.hostname.endsWith(".workers.dev")) return moved(url);

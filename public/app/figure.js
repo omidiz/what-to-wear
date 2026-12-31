@@ -25,7 +25,7 @@ const TURN = 360,
     ],
   };
 const thumb = art =>
-  `<img class="thumb${CLOTHES_OF[art] ? "" : " hung"}" src="${CLOTHES_OF[art] ? `/people/clothes/${art}.webp?1` : `/clothes/small/${art}.webp?1`}" alt="" draggable="false" decoding="async">`;
+  `<img class="thumb${CLOTHES_OF[art] ? "" : " hung"}" src="${CLOTHES_OF[art] ? `/people/clothes/${art}.webp?1` : NAMES[art] ? `/clothes/small/${art}.webp?1` : `/api/clothes/${art}`}" alt="" draggable="false" decoding="async">`;
 function stand(who, v) {
   const worn = room && (madeLook(who, room.weather) ?? ownLook(who, room.weather));
   const o = room
@@ -51,7 +51,7 @@ function stand(who, v) {
     k = o.made ? SPAN / HIGH : o.weather === "rain" ? 0.7 : 0.606,
     half = Math.max(0.5 - from, to - 0.5) + 0.01;
   const tile = x =>
-      `<li><button type="button" class="wear" data-kind="${x.key}" aria-haspopup="dialog">${thumb(x.art)}<span><b>${t(x.name)}</b>${x.time ? `<small>${x.time}</small>` : ""}</span></button></li>`,
+      `<li><button type="button" class="wear" data-kind="${x.key}" aria-haspopup="dialog">${thumb(x.art)}<span><b><bdi>${esc(t(x.name))}</bdi></b>${x.time ? `<small>${x.time}</small>` : ""}</span></button></li>`,
     n = o.worn.length + (room ? 0 : 1);
   $("worn").innerHTML = room
     ? o.worn.map(tile).join("")

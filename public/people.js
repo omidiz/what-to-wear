@@ -355,9 +355,9 @@ const closet = (kind, who) => { const all = CLOSET.filter(x => x.kind === kind);
 // WHAT A CHARACTER WEARS in a kind of weather: its own outfit, or the one made for it, kept as "look.<who>.<weather>": "kind:design|kind:design".
 const SLOT = { coat: "outer", raincoat: "outer", jacket: "outer", sweater: "sweater", longtee: "top", tee: "top", jeans: "legs", shorts: "legs", socks: "socks", shoes: "feet", sandals: "feet", boots: "feet", scarf: "scarf", woolhat: "hat", sunhat: "hat", umbrella: "umbrella" }, FROM_TOP = "hat scarf outer sweater top legs socks feet umbrella".split(" ");
 const lookKey = (who, weather) => `look.${who}.${weather}`, topDown = list => [...list].sort((a, b) => FROM_TOP.indexOf(SLOT[a.key]) - FROM_TOP.indexOf(SLOT[b.key]));
-const thing = (key, art) => { const [name, whole] = [NAMES[art]].flat(); return { key, art, name, whole: !!whole }; };
+const thing = (key, art) => { const [name, whole] = NAMES[art] ? [NAMES[art]].flat() : [own(art)?.name ?? ""]; return { key, art, name, whole: !!whole }; };
 const ownLook = (who, weather) => topDown(PEOPLE[who][weather].split("|").map(x => { const kind = x.replace("+", "").split(":")[0]; return thing(kind, who + weather + kind); }));
-const madeLook = (who, weather) => { const all = (S.mine[lookKey(who, weather)] || "").split("|").map(x => x.split(":")).filter(([k, a]) => Object.hasOwn(SLOT, k) && Object.hasOwn(NAMES, a ?? "")).map(x => thing(...x)); return all.length ? topDown(all) : null; };
+const madeLook = (who, weather) => { const saved = (S.mine[lookKey(who, weather)] || "").split("|").map(x => x.split(":")), all = saved.filter(([k, a]) => Object.hasOwn(SLOT, k) && (Object.hasOwn(NAMES, a ?? "") || canWear(a) && own(a).kind === k)).map(x => thing(...x)); if (all.length && all.length < saved.length) return topDown(decent(who, all)); /* one of the visitor's own was deleted */ return all.length ? topDown(all) : null; };
 const covers = (list, slot) => list.some(x => SLOT[x.key] === slot || slot === "legs" && x.whole);
 // Putting something on takes off what it replaces. Nobody stands there without a top or trousers: then the character's own ones come back.
 function putOn(who, list, key, art) {

@@ -49,6 +49,17 @@ const PARTS = {
   boots: ["feet"],
   scarf: ["scarf"],
 };
+// On which of our layers a photo of the visitor's own clothes is laid, and what such a piece is for the rest of the app. The other kinds hang on the rail only.
+const OWN_AS = { tee: "tee", longtee: "longtee", sweater: "sweater", jacket: "coat", coat: "coat", raincoat: "coat" };
+const canWear = id => {
+  const x = own(id);
+  return !!x?.color && !!OWN_AS[x.kind];
+};
+const dollOf = art => {
+  if (DOLL[art] || !canWear(art)) return DOLL[art];
+  const { kind, color, pattern } = own(art);
+  return { shape: OWN_AS[kind], color, mark: pattern ? "c" : undefined, mine: art };
+};
 const ownLayer = (who, art) => {
   const x = CLOTHES_OF[art];
   return x?.who === who ? PARTS[x.kind]?.map(p => x.weather + p).find(f => BOXES[who][f]) : undefined;
@@ -59,7 +70,7 @@ function stack(who, worn) {
         const d =
             CLOTHES_OF[x.art]?.who === who && OWNHAT.includes(who) && SLOT[x.key] === "hat" && DOLL[x.art].shape === who
               ? { shape: "own" }
-              : DOLL[x.art],
+              : dollOf(x.art),
           file = ownLayer(who, x.art);
         return file ? { shape: d.shape, file, plain: d, key: x.key } : { ...d, key: x.key };
       })
@@ -118,6 +129,10 @@ const kept_ = src => {
 async function layersOf(who, worn, flat) {
   return Promise.all(
     stack(who, worn).map(async l => {
+      if (l.mine) {
+        const made = await wornOn(l.mine, who);
+        return { ...l, ...made, color: null, over: null, own: null };
+      }
       const file = l.file ?? l.shape,
         get = (name, needed) => {
           const src = layerPic(who, name),
@@ -216,6 +231,7 @@ async function dressedSides(layers, h, alive) {
     on = pics.map(c => c.getContext("2d")),
     in_ = deeps.map(c => c.getContext("2d", { willReadFrequently: true }));
   for (const l of layers) {
+    await l.rest; // of the visitor's own clothes the front comes first
     if (!alive()) return;
     const c = paint(l);
     for (let i = 0; i < NEAR; i++) {

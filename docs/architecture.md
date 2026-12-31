@@ -26,12 +26,14 @@
 | `app/dress.js` | The dressing room: dragging clothes onto the character and off again |
 | `app/week.js` | The week, and packing for a trip |
 | `app/picture.js` | The outfit as a picture |
-| `app/own.js` | Photos of one's own clothes |
+| `app/own.js` | Adding photos of one's own clothes: the preview, the points and the back |
+| `app/worn.js` | One's own clothes on a character: fetched, wrapped and kept |
 | `app/morning.js` | The morning message |
 | `app/start.js` | Changing the language, and the start |
 | `outfit.js` | What to wear in which weather. Also used by `sw.js` for the morning message |
 | `people.js` | What each character wears, and which outfit suits the plan of the day |
 | `doll.js`, `boxes.js` | Turning and dressing the characters |
+| `wrap.js`, `wrap-work.js` | Cuts a garment out of a photo and lays it around a character. It works on plain pixels, in a Web Worker |
 | `tips.js` | Styling tips: whole looks for the weather, what goes well with what, and why |
 | `clothes.js` | The designs of the wardrobe |
 | `sky.js` | The sky in the background |

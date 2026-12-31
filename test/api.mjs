@@ -205,6 +205,86 @@ is("delete the other account", (await call("DELETE", "/api/me", { key: K("e") },
 is("delete it", (await call("DELETE", "/api/clothes/" + id, null, c)).s, 200);
 const less = (await call("GET", "/api/me", null, c)).d;
 is("it is gone, the choice too", [less.clothes, less.choices["women.coat"] ?? null], [[], null]);
+// A top with the photos that a character wears.
+const side = {
+    nl: [80, 10],
+    shoulder: [60, 20],
+    outer: [10, 90],
+    inner: [40, 100],
+    pit: [60, 95],
+    hem: [62.5, 200],
+    out: Array(11).fill(-2),
+    wide: 40,
+  },
+  points = {
+    cut: "tee",
+    left: side,
+    right: side,
+    neck: [100, 25],
+    pointed: false,
+    mid: [250, 10, 0],
+    places: [[80, 120]],
+    tall: 1.02,
+    same: true,
+    collar: 0,
+    band: 9,
+    bold: 0,
+    edge: 0.97,
+  },
+  T = { wardrobe: "men", kind: "tee", name: "My top", whole: "0" },
+  form = (front, back, given = {}, picture = png) => {
+    const f = new FormData();
+    f.append("picture", new Blob([picture]), "a");
+    if (front) f.append("front", new Blob([front]), "b");
+    if (back) f.append("back", new Blob([back]), "c");
+    f.append("points", JSON.stringify({ front: points, ...(back && { back: points }), ...given }));
+    return f;
+  };
+for (const [what, q, body, want] of [
+  ["worn, not a picture", T, form("<svg>"), 415],
+  ["worn, too large", T, form(new Uint8Array(250001)), 413],
+  ["worn, the back too large", T, form(png, new Uint8Array(250001)), 413],
+  ["worn, no picture for the rail", T, form(png, null, {}, "x"), 415],
+  ["worn, of a kind that cannot be worn", { ...T, kind: "jeans" }, form(png), 400],
+  ["worn, as a dress", { ...T, whole: "1" }, form(png), 400],
+  ["worn, points of another cut", { ...T, kind: "coat" }, form(png), 400],
+  ["worn, no points", T, form(png, null, { front: null }), 400],
+  ["worn, a point is missing", T, form(png, null, { front: { ...points, neck: [3] } }), 400],
+  ["worn, a point far away", T, form(png, null, { front: { ...points, neck: [3, 1e9] } }), 400],
+  ["worn, a point is text", T, form(png, null, { front: { ...points, neck: ["3", 4] } }), 400],
+  ["worn, a side is missing", T, form(png, null, { front: { ...points, left: {} } }), 400],
+  ["worn, too many places", T, form(png, null, { front: { ...points, places: Array(5).fill([1, 1]) } }), 400],
+  ["worn, the back has no points", T, form(png, png, { back: undefined }), 400],
+])
+  is(what, (await put(q, body, c)).s, want);
+is("none of them stayed", (await call("GET", "/api/me", null, c)).d.clothes, []);
+const top = await put(T, form(png, png, { front: { ...points, more: "<b>", cut: "tee" } }), c);
+is("add one to wear", [top.s, top.d.color, top.d.pattern], [201, "FA0A00", 1]);
+is("it is listed with its color", (await call("GET", "/api/me", null, c)).d.clothes, [
+  { id: top.d.id, wardrobe: "men", kind: "tee", name: "My top", whole: 0, color: "FA0A00", pattern: 1 },
+]);
+const worn = side => fetch(BASE + `/api/clothes/${top.d.id}/${side}`, { headers: { cookie: c } }),
+  front = await worn("front");
+is(
+  "its photo and only the known points",
+  [front.status, front.headers.get("x-back"), JSON.parse(front.headers.get("x-points"))],
+  [200, "1", points],
+);
+is("its back", (await worn("back")).status, 200);
+is("no other side", (await worn("inside")).status, 404);
+is("nobody else sees its photo", (await call("GET", `/api/clothes/${top.d.id}/front`)).s, 401);
+const mal = jar(await call("POST", "/api/signup", { name: "Mal", email: "mal-" + mail, key: K("f") }));
+is("nor another account", (await call("GET", `/api/clothes/${top.d.id}/front`, null, mal)).s, 404);
+await call("DELETE", "/api/clothes/" + top.d.id, null, mal);
+is("which cannot delete it", (await worn("front")).status, 200);
+await call("DELETE", "/api/me", { key: K("f") }, mal);
+is("wear it", (await call("PUT", "/api/choices", { "look.puffs.hot": `tee:${top.d.id}|jeans:wide` }, c)).s, 200);
+is("not half an id", (await call("PUT", "/api/choices", { "look.puffs.hot": "tee:own-12|jeans:wide" }, c)).s, 400);
+is("a photo cannot be deleted alone", (await call("DELETE", `/api/clothes/${top.d.id}/front`, null, c)).s, 404);
+is("delete it", (await call("DELETE", "/api/clothes/" + top.d.id, null, c)).s, 200);
+is("its photos are gone", [(await worn("front")).status, (await worn("back")).status], [404, 404]);
+const one = await put(T, form(png), c);
+is("without a back", (await fetch(BASE + `/api/clothes/${one.d.id}/back`, { headers: { cookie: c } })).status, 404);
 await put(Q, png, c); // this one goes with the account
 const end = "https://fcm.googleapis.com/fcm/send/test-" + Date.now(),
   at = { endpoint: end, hour: 7, minute: 30, zone: "Asia/Tehran" };

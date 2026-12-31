@@ -151,7 +151,7 @@ const matching = (x, y) =>
 const pieces_ = new Map();
 const pieceOf = ({ key, art, whole }) => {
   if (!pieces_.has(art)) {
-    const d = DOLL[art],
+    const d = dollOf(art),
       color = lch(d.color),
       name = colorName(color),
       second = d.second && lch(d.second);
@@ -291,7 +291,7 @@ function reasonsFor(x, others, { needed, focus }) {
     if (x.name === p.name) {
       if (Math.abs(up) < 0.09) add((x.quiet ? 1.2 : 2.3) * w, "same", x.name, p.noun);
       else add((x.quiet ? 0.9 : 1.8) * w, up > 0 ? "lighter" : "deeper", x.name, p.noun);
-    } else if (p.pattern && p.second.name === x.name) add((x.quiet ? 1.3 : 2.5) * w, "picks", x.name, p.noun);
+    } else if (p.pattern && p.second?.name === x.name) add((x.quiet ? 1.3 : 2.5) * w, "picks", x.name, p.noun);
     else if (x.quiet && p.loud) add(1.3 * w, "calm", p.noun);
     else if (x.loud && p.loud && d > 140 && AREA[p.slot] > 0.6 && !there) add(2.2 * w, "bold", x.name, p.name);
     for (const [k, type] of Object.entries({ s: "smart", r: "dreamy", a: "active", p: "fun", o: "outside" }))

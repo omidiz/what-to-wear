@@ -164,7 +164,8 @@ const when = (x, w) => {
 const SETS = { women: "Women", men: "Men", children: "Children" },
   set = () => S.mine.wardrobe ?? "women",
   title = kind => t(WARDROBE[kind].title[set()] ?? WARDROBE[kind].title);
-const own = id => S.clothes.find(x => x.id === id),
+let draft = null; // a piece of the visitor's own that is just being added
+const own = id => (draft?.id === id ? draft : S.clothes.find(x => x.id === id)),
   look = id => {
     const mine = own(id);
     if (mine) return [id, mine.name, mine.whole ? "whole" : undefined];

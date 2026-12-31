@@ -25,7 +25,7 @@ A full-stack web app: an installable frontend in plain JavaScript with its own W
 | Change any item | Or use your own wardrobe |
 |---|---|
 | ![Choosing another raincoat](docs/images/change-clothes.webp) | ![Clothes on a rail under a blue sky](docs/images/wardrobe.webp) |
-| Put any garment on any character, from over 500 designs. | Women's, men's and children's clothes, for every day, work, sport or going out. Photos of your own clothes can hang there too. |
+| Put any garment on any character, from over 500 designs. | Women's, men's and children's clothes, for every day, work, sport or going out. Photos of your own clothes can hang there too, and your tops and coats can be worn. |
 
 | Plan ahead | English and Persian, on any screen |
 |---|---|

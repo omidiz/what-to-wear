@@ -99,9 +99,14 @@ function fillCloset(keep) {
   } else if (!keep) {
     const theirs = closet(kind, outfit.who),
       mine = theirs.filter(([art]) => CLOTHES_OF[art].who === outfit.who);
-    $("shelf").innerHTML = [...mine, ...everyDesign(kind), ...theirs.filter(x => !mine.includes(x))]
-      .map(([art, name], i) => piece(kind, art, name, i))
-      .join("");
+    const yours = S.clothes.filter(x => x.kind === kind && canWear(x.id)).map(x => [x.id, x.name]);
+    $("shelf").innerHTML =
+      (OWN_AS[kind]
+        ? `<button type="button" class="piece" id="addhere" aria-haspopup="dialog"><i class="thumb plus" aria-hidden="true"></i><b>${t("Add your own")}</b></button>`
+        : "") +
+      [...yours, ...mine, ...everyDesign(kind), ...theirs.filter(x => !mine.includes(x))]
+        .map(([art, name], i) => piece(kind, art, name, i))
+        .join("");
     $("shelf").scrollTo(0, 0);
   }
   if (keep) {
@@ -227,7 +232,7 @@ function sayPicked() {
     x && !(with_ && x.art === with_.art)
       ? esc(t(x.name))
       : with_
-        ? `<b>${esc(t("Goes well with your {0}", L === "fa" ? t(with_.name) : with_.name.toLowerCase()))}</b>${note && `<span>${esc(note)}</span>`}`
+        ? `<b>${esc(t("Goes well with your {0}", L === "fa" || own(with_.art) ? t(with_.name) : with_.name.toLowerCase()))}</b>${note && `<span>${esc(note)}</span>`}`
         : you
           ? `<b>${esc(look ? look.name : t("Looks for this weather"))}</b><span>${esc(look ? look.line : t("Tap one to put it all on."))}</span>`
           : t("Drag clothes onto your character, or tap them.");
@@ -287,10 +292,16 @@ const tell = text => {
   $("said").textContent = "";
   setTimeout(() => ($("said").textContent = text), 60);
 };
+// What would hide a piece: with "all" everything over it, else only what is closed in front.
+const over_ = { sweater: ["outer"], top: ["outer", "sweater"] };
+const inSight = (kind, list, all) =>
+  list.filter(x => !over_[SLOT[kind]]?.includes(SLOT[x.key]) || !(all || CLOSED.includes(dollOf(x.art)?.shape)));
+// One's own piece should be seen: what is closed over it comes off. It can go on again afterwards.
+const withOn = (kind, art) => putOn(outfit.who, canWear(art) ? inSight(kind, outfit.worn) : outfit.worn, kind, art);
 function wear(kind, art) {
-  const list = putOn(outfit.who, outfit.worn, kind, art);
+  const list = withOn(kind, art);
   room.picked = null;
-  tell(t("{0} is on.", t([NAMES[art]].flat()[0])));
+  tell(t("{0} is on.", t(thing(kind, art).name)));
   return change(list);
 }
 // A whole look at once. One "Undo" takes it off again, and so does another tap.
@@ -487,7 +498,7 @@ function carry(e, kind, art, on, from, tap, look = null) {
   else if (!on) fetchFor(kind, art);
 }
 // Its pictures come before they are needed.
-const fetchFor = (kind, art) => layersOf(outfit.who, putOn(outfit.who, outfit.worn, kind, art)).catch(() => {});
+const fetchFor = (kind, art) => layersOf(outfit.who, withOn(kind, art)).catch(() => {});
 const fetchLook = x => layersOf(outfit.who, x.list).catch(() => {});
 function measure() {
   carried.figure = $("figure").getBoundingClientRect();
@@ -555,7 +566,7 @@ function follow(x, y) {
   if (c.on ? over : !over) {
     tryEnd();
     mark();
-  } else if (!c.on) tryOn(c.look?.list ?? putOn(outfit.who, outfit.worn, c.kind, c.art));
+  } else if (!c.on) tryOn(c.look?.list ?? withOn(c.kind, c.art));
   else if (canGo(c.kind)) tryOn(takeOff(outfit.who, outfit.worn, SLOT[c.kind]));
 }
 function letGo() {
@@ -678,6 +689,7 @@ $("shelf").onpointerover = e => {
 };
 $("shelf").onclick = e => {
   if (e.target.id === "finish") return finishLook();
+  if (e.target.closest("#addhere")) return addOwn(room.kind);
   if (e.target.id === "others") {
     fillCloset();
     return $("others").focus({ preventScroll: true });
