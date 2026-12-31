@@ -44,4 +44,4 @@ Each of 15 kinds of garment has 5 designs per wardrobe: women's, men's and child
 
 ## Earlier sets
 
-`characters/saved` keeps earlier characters, and `characters/to-use` the reference pictures. The app does not use them.
+`characters/saved` keeps earlier characters. The app does not use them.
