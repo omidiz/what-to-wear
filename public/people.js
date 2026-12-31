@@ -355,14 +355,14 @@ silvercoldcoat coat C34437
 silvercoldscarf scarf F0AB31
 silvercoldjeans slim 333A5F
 silvercoldboots boots 806255
-silvercooljacket blazer 3754BA
+silvercooljacket blazer 4D66C7
 silvercoollongtee longtee F9F3E7 s 334484
 silvercooljeans wide C28A26
 silvercoolshoes sneakers B6413A
-silvermildlongtee longtee EB6754
+silvermildlongtee longtee EB6754 d FFF7EE
 silvermildjeans wide E3DBCA
 silvermildshoes sneakers 4156A9
-silverhottee dress 3756BF
+silverhottee dress 3756BF d F7F3E9
 silverhotsunhat sunhat E6C68C
 silverhotsandals sandals FFDAA1
 silverrainraincoat raincoat ECB33A
@@ -387,11 +387,11 @@ beardrainraincoat raincoat 457A88
 beardrainjeans slim 36312D
 beardrainboots wellies 3A4638
 beardrainumbrella brolly B0543A
-braidscoldcoat puffer AE99DE
+braidscoldcoat puffer AE99DE y 2C5243
 braidscoldwoolhat muffs F0F2EA
 braidscoldjeans slim 293A35
 braidscoldboots boots 8D7CC1
-braidscooljacket bomber 9E8ACB
+braidscooljacket bomber A08BCD
 braidscooltee tank F7F3E9
 braidscooljeans wide 284A3E
 braidscoolshoes sneakers FFFDF5
