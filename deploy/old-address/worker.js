@@ -7,8 +7,10 @@ self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Prom
 export default {
   fetch(request) {
     const url = new URL(request.url);
-    if (url.pathname === "/sw.js") return new Response(RETIRE, { headers: { "content-type": "text/javascript", "cache-control": "no-store" } });
-    if (url.pathname.startsWith("/api/")) return Response.json({ error: "moved" }, { status: 410, headers: { "cache-control": "no-store" } });
+    if (url.pathname === "/sw.js")
+      return new Response(RETIRE, { headers: { "content-type": "text/javascript", "cache-control": "no-store" } });
+    if (url.pathname.startsWith("/api/"))
+      return Response.json({ error: "moved" }, { status: 410, headers: { "cache-control": "no-store" } });
     return Response.redirect(NEW + url.pathname + url.search, 301);
   },
 };

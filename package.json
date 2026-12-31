@@ -7,7 +7,7 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler d1 migrations apply what-to-wear --local && wrangler dev --var PEPPER:local-only",
-    "test": "node test/weather.mjs && node test/people.mjs && node test/api.mjs",
+    "test": "node test/weather.mjs && node test/people.mjs && node test/pack.mjs && node test/api.mjs",
     "deploy": "wrangler d1 migrations apply what-to-wear --remote && wrangler deploy && npm run files",
     "files": "rm -rf deploy/pages/dist && cp -r public deploy/pages/dist && cp deploy/pages/_worker.js deploy/pages/_routes.json deploy/pages/dist/ && cd deploy/pages && wrangler pages deploy --branch main"
   },

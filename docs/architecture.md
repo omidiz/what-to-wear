@@ -16,7 +16,18 @@
 
 | File in `public/` | What it does |
 |---|---|
-| `app.js` | The page: location, weather, wardrobe, accounts, settings, week and trips, sharing |
+| `app/base.js` | The language, what is kept on the device, small helpers |
+| `app/screen.js` | The first screen: the clothes rail, the sky and the weather |
+| `app/figure.js` | The character on the screen, and turning it |
+| `app/menu.js` | The line under the weather |
+| `app/place.js` | The current location and the search for places |
+| `app/account.js` | The server, login, new accounts, messages and the name |
+| `app/wardrobe.js` | Choosing designs, dressing the character, how warm someone feels |
+| `app/week.js` | The week, and packing for a trip |
+| `app/picture.js` | The outfit as a picture |
+| `app/own.js` | Photos of one's own clothes |
+| `app/morning.js` | The morning message |
+| `app/start.js` | Changing the language, and the start |
 | `outfit.js` | What to wear in which weather. Also used by `sw.js` for the morning message |
 | `people.js` | What each character wears, and which outfit suits the plan of the day |
 | `doll.js`, `boxes.js` | Turning and dressing the characters |
@@ -25,6 +36,8 @@
 | `fa.js` | The Persian texts |
 | `sw.js` | The service worker: opening without a connection, and the morning message |
 | `places*.json` | Countries, provinces and larger cities, also in other alphabets |
+
+The scripts share their names and are loaded in the order of `index.html`. The code is formatted with [Prettier](https://prettier.io/).
 
 Add `?sky=95` to the address to see the sky for a [weather code](https://open-meteo.com/en/docs#weather_variable_documentation) (0, 2, 3, 45, 51, 63, 65, 75, 95).
 
