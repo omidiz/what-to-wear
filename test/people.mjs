@@ -2,6 +2,7 @@
 import fs from "fs";
 import vm from "vm";
 import assert from "assert";
+import { known } from "../tools/known.mjs";
 const D = new URL("../public/", import.meta.url),
   c = vm.createContext({
     navigator: { language: "en-GB" },
@@ -183,3 +184,8 @@ for (const who in PEOPLE)
     S.mine = {};
   }
 console.log("dressing: all right,", m, "changes,", CLOSET.length, "garments of the characters");
+assert.equal(
+  fs.readFileSync(new URL("../src/known.js", import.meta.url), "utf8"),
+  known(),
+  "src/known.js is old: run tools/known.mjs",
+);
