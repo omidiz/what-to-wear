@@ -470,6 +470,7 @@ const FA = {
   "Drop it anywhere to take it off.": "هر جا ولش کنی، درش میاره.",
   "They need something to wear there. Swap it for another one.": "بدون این که نمی‌شه! یکی دیگه جاش بذار.",
   "Something has to be there, so they put on their own.": "بدون اون که نمی‌شه، پس مال خودشو پوشید.",
+  "That one didn't load. Try again.": "این یکی باز نشد. دوباره امتحان کن.",
   "{0} is on.": "{0} رو پوشید.",
   "{0} is off.": "{0} رو درآورد.",
   "From the wardrobe": "از کمد",

@@ -1704,6 +1704,8 @@ dialog .pick select {
 }
 /* The dressing room: the character with what it wears, and all the clothes beside it. On a phone they lie below, on a wide screen at the side. */
 #home.dressing {
+  -webkit-user-select: none;
+  user-select: none;
   position: fixed;
   inset: 0;
   z-index: 2;
@@ -1781,6 +1783,17 @@ dialog .pick select {
 }
 #mark {
   filter: drop-shadow(0 0 4px #fff9);
+}
+#mark.light {
+  opacity: 0.6;
+}
+@media (hover: hover) and (pointer: fine) {
+  .dressing :is(#stage, #figure) {
+    cursor: ew-resize;
+  }
+  .dressing #figure.holds {
+    cursor: grab;
+  }
 }
 #figure.settle {
   animation: settle 0.34s cubic-bezier(0.3, 1.6, 0.5, 1);
@@ -1912,12 +1925,20 @@ dialog .pick select {
 .carrying * {
   cursor: grabbing !important;
 }
+/* The sky holds its breath, so that every frame goes to the piece in the hand. */
+.carrying #sky,
+.carrying #sky *,
+.carrying #sky *::before,
+.carrying #sky *::after {
+  animation-play-state: paused !important;
+}
 #ghost {
   position: fixed;
   z-index: 9;
   top: 0;
   left: 0;
   pointer-events: none;
+  will-change: translate;
 }
 #ghost .thumb {
   width: 104px;

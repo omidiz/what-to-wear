@@ -196,7 +196,12 @@ function dressedFront(layers) {
   for (const l of layers) lay(g, paint(l, true), l.box, 0, 1, true);
   return c;
 }
-const breath = () => new Promise(ok => setTimeout(ok, 0));
+// Heavy work goes in small steps, and rests while a piece is carried.
+let busy = () => false;
+const breath = async () => {
+  do await new Promise(ok => setTimeout(ok, busy() ? 40 : 0));
+  while (busy());
+};
 async function dressedSides(layers, h, alive) {
   const k = h / HIGH,
     many = k =>

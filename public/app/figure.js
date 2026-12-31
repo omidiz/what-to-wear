@@ -92,7 +92,7 @@ function stand(who, v) {
   if (!same) side = 0;
   still();
   spinner.clear();
-  figureLayers = null;
+  if (!room || $("try").hidden) figureLayers = null; // while it is tried on, those layers are the right ones
   turnTo(side);
   const alive = () => seen === key;
   (o.made ? showMade(who, outfit.worn, alive, same) : showOwn(who, o.weather, alive)).catch(() => {
@@ -104,6 +104,21 @@ function stand(who, v) {
 }
 const idle = () =>
   new Promise(ok => (window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 700 }) : setTimeout(ok, 60)));
+// Packed beside the page, so that nothing stands still meanwhile.
+const pictureOf = c =>
+  new Promise((ok, no) =>
+    c.toBlob(
+      b => {
+        if (!b) return no();
+        const r = new FileReader();
+        r.onload = () => ok(r.result);
+        r.onerror = no;
+        r.readAsDataURL(b);
+      },
+      "image/webp",
+      0.95,
+    ),
+  );
 const front = (src, come) =>
   new Promise((ok, no) => {
     const f = $("front");
@@ -175,11 +190,13 @@ async function showMade(who, worn, alive, same) {
   const layers = await layersOf(who, worn);
   if (!alive()) return;
   const c = dressedFront(layers);
-  await front(c.toDataURL("image/webp", 0.95), !same);
+  const src = await pictureOf(c);
+  if (!alive()) return;
+  await front(src, !same);
   if (!alive()) return;
   figureLayers = layers;
   if (room) {
-    tryEnd();
+    if (!carried?.go) tryEnd(); // or the next piece is being tried on already
     mark();
   }
   await idle();
@@ -252,18 +269,20 @@ function turned() {
       k: 150 / px,
       past: [[e.timeStamp, side]],
     };
-    // In the dressing room the piece that is picked up comes along with the finger. Any other one does when it is pulled up or down.
-    held.piece = room && side % 30 === 0 ? pieceAt(e.clientX, e.clientY) : null;
-    if (held.piece && held.piece === room.picked) {
-      const kind = held.piece;
+    // In the dressing room a mouse takes the piece it is on, and turns the character beside the clothes. A finger takes the piece that is picked up, or any other one when it is pulled up or down.
+    const kind = room && pieceAt(e.clientX, e.clientY),
+      x = kind && wears(kind);
+    held.piece = x ? kind : null;
+    if (x && (e.pointerType === "mouse" || kind === room.picked)) {
       held = null;
-      return carry(e, kind, wears(kind).art, true, null);
+      turnTo(Math.round(side / 30) * 30);
+      return carry(e, kind, x.art, true, null, () => pick(room.picked === kind ? null : kind));
     }
     f.setPointerCapture(e.pointerId);
     wanted?.();
   };
   f.onpointermove = e => {
-    if (!held) return;
+    if (!held) return hover(e);
     if (held.piece && !held.turning) {
       const dx = Math.abs(e.clientX - held.x),
         dy = Math.abs(e.clientY - held.y);
@@ -271,6 +290,7 @@ function turned() {
       if (dy > dx * 1.3) {
         const kind = held.piece;
         held = null;
+        turnTo(Math.round(side / 30) * 30);
         carry(e, kind, wears(kind).art, true, null);
         return;
       }
@@ -287,6 +307,16 @@ function turned() {
         return true;
       });
   };
+  f.onpointerleave = () => {
+    if (!under) return;
+    under = null;
+    mark();
+  };
+  // In the dressing room the space around the character turns it too.
+  $("stage").addEventListener(
+    "pointerdown",
+    e => room && !e.target.closest("#figure, button, a") && f.onpointerdown(e),
+  );
   f.onpointerup = f.onpointercancel = e => {
     if (!held) return;
     const [[t0, a]] = held.past,

@@ -1,4 +1,4 @@
-// THE DRESSING ROOM. The clothes lie beside the character. Drag one onto it, or tap it, and it is on. A piece on the character is picked up with a tap and then dragged away, or pulled off upwards or downwards at once.
+// THE DRESSING ROOM. The clothes lie beside the character. Drag one onto it, or tap it, and it is on. With a mouse, any piece on the character is dragged off directly. A finger taps it first, or pulls it up or down, because sideways it turns the character.
 // "room" is null, or { weather, kind, picked, past }: for which weather, which kind of clothes is shown, which piece is picked up, and the outfits before, to go back to.
 const DRESS_KINDS = [
   "coat",
@@ -71,8 +71,9 @@ function enterRoom(kind, picked = null) {
 }
 function leaveRoom() {
   if (!room) return;
-  letGo();
+  giveUp();
   room = null;
+  under = null;
   $("home").classList.remove("dressing");
   $("closet").hidden = $("roombar").hidden = true;
   unmark();
@@ -136,13 +137,21 @@ async function change(list, back) {
     next = text === written(own) ? "" : text;
   if (next === before) return;
   if (!back) room.past.push(before);
+  const old = outfit.worn;
   outfit.worn = list ?? own; // the next change starts from here, also when it comes before this one is drawn
   take({ [key]: next });
   if (!wears(room.picked)) room.picked = null;
   sayPicked();
   const n = ++changes;
-  await tryOn(outfit.worn);
+  const there = await tryOn(outfit.worn);
   if (n !== changes || !room) return;
+  if (!there) {
+    // Its pictures did not come. Nothing is worn that cannot be seen.
+    outfit.worn = old;
+    if (!back) room.past.pop();
+    take({ [key]: before });
+    toast("That one didn't load. Try again.");
+  }
   draw();
   fillCloset(true);
 }
@@ -166,26 +175,35 @@ function shed(kind) {
   room.picked = null;
   tell(t("{0} is off.", t(x.name)));
   const left = takeOff(outfit.who, outfit.worn, SLOT[kind]);
-  if (left.length === outfit.worn.length) toast("Something has to be there, so they put on their own.");
+  if (left.some(y => SLOT[y.key] === SLOT[kind])) toast("Something has to be there, so they put on their own.");
   return change(left);
 }
 
 // TRYING ON: the outfit from the front, laid over the character until the finished one is there.
-let trying = 0;
+let trying = 0,
+  tried = {}; // the last one, and its layers: over the edge and back costs nothing
 async function tryOn(list) {
   const n = ++trying,
-    layers = await layersOf(outfit.who, list).catch(() => null);
-  if (n !== trying || !room || !layers) return;
-  const c = dressedFront(layers),
+    { who } = outfit,
+    text = who + "=" + written(list);
+  if (tried.text !== text) {
+    const layers = await layersOf(who, list).catch(() => null);
+    if (!layers) return false;
+    if (n !== trying || !room) return true;
+    tried = { text, layers, front: dressedFront(layers) };
+  }
+  const { front, layers } = tried,
     to = $("try");
-  to.width = c.width;
-  to.height = c.height;
-  to.getContext("2d").drawImage(c, 0, 0);
+  to.width = front.width;
+  to.height = front.height;
+  to.getContext("2d").drawImage(front, 0, 0);
   if (side % TURN) await faceFront();
-  if (n !== trying || !room) return;
+  if (n !== trying || !room) return true;
   to.hidden = false;
   $("figure").classList.add("tried");
+  if (!carried) figureLayers = layers; // what is on already can be picked up before it is finished
   unmark();
+  return true;
 }
 function tryEnd() {
   trying++;
@@ -206,57 +224,61 @@ const faceFront = () =>
     });
   });
 
-// WHICH PIECE IS THERE? Looks through the layers from the outside inwards, at the side that is in front.
-const probe = sheetOf(1, 1).getContext("2d", { willReadFrequently: true });
-const sideNow = () => ((Math.round(side / 30) % NEAR) + NEAR) % NEAR;
+// WHICH PIECE IS THERE? A small map of the side that is in front says for every point which layer is on top. It is made once for each side.
+const MAP = 0.4,
+  maps = new WeakMap(),
+  sideNow = () => ((Math.round(side / 30) % NEAR) + NEAR) % NEAR;
+function mapOf(layers, i) {
+  if (!maps.has(layers)) maps.set(layers, []);
+  return (maps.get(layers)[i] ??= (() => {
+    const c = sheetOf(SPAN * MAP, HIGH * MAP),
+      g = c.getContext("2d", { willReadFrequently: true }),
+      top = new Uint8Array(c.width * c.height);
+    layers.forEach((l, n) => {
+      g.clearRect(0, 0, c.width, c.height);
+      lay(g, l.pic, l.box, i, MAP);
+      const px = g.getImageData(0, 0, c.width, c.height).data;
+      for (let k = 0; k < top.length; k++) if (px[k * 4 + 3] > 70) top[k] = n + 1;
+    });
+    return { top, w: c.width, h: c.height };
+  })());
+}
 function pieceAt(cx, cy) {
   if (!figureLayers) return null;
   const r = $("front").getBoundingClientRect(),
-    X = ((cx - r.left) / r.width) * SPAN + (HIGH - SPAN) / 2,
-    Y = ((cy - r.top) / r.height) * HIGH,
-    i = sideNow();
-  const full = (l, x, y) => {
-    const [x0, y0, x1, y1] = l.box;
-    if (x < x0 || x >= x1 || y < y0 || y >= y1) return false;
-    const w = l.pic.naturalWidth / 6,
-      h = l.pic.naturalHeight / 2;
-    probe.clearRect(0, 0, 1, 1);
-    probe.drawImage(
-      l.pic,
-      (i % 6) * w + ((x - x0) / (x1 - x0)) * w,
-      Math.floor(i / 6) * h + ((y - y0) / (y1 - y0)) * h,
-      1,
-      1,
-      0,
-      0,
-      1,
-      1,
-    );
-    return probe.getImageData(0, 0, 1, 1).data[3] > 70;
-  };
+    { top, w, h } = mapOf(figureLayers, sideNow()),
+    X = ((cx - r.left) / r.width) * w,
+    Y = ((cy - r.top) / r.height) * h;
   // A finger is wide: a little beside it counts too.
-  for (const far of [0, 9, 18])
+  for (const far of [0, 4, 8])
     for (let a = 0; a < (far ? 8 : 1); a++) {
-      const x = X + far * Math.cos(a * 0.785),
-        y = Y + far * Math.sin(a * 0.785),
-        l = figureLayers.findLast(l => full(l, x, y));
-      if (l?.key) return l.key;
+      const x = Math.floor(X + far * Math.cos(a * 0.785)),
+        y = Math.floor(Y + far * Math.sin(a * 0.785)),
+        key = x >= 0 && x < w && y >= 0 && y < h && figureLayers[top[y * w + x] - 1]?.key;
+      if (key) return key;
     }
   return null;
 }
 // The piece that is picked up gets a bright edge, where it can be seen.
+let under = null, // the piece under the mouse
+  marked = "";
 function unmark() {
   $("mark").hidden = true;
+  marked = "";
 }
 function mark() {
-  const at = $("mark");
-  if (!room?.picked || !figureLayers || side % 30 || !$("try").hidden) return unmark();
+  const at = $("mark"),
+    kind = room?.picked ?? under;
+  if (!room || !kind || !figureLayers || side % 30 || !$("try").hidden) return unmark();
+  at.classList.toggle("light", !room.picked);
+  const now = [seen, sideNow(), kind].join();
+  if (marked === now) return;
   const i = sideNow(),
-    seen = sheetOf(SPAN, HIGH),
-    g = seen.getContext("2d");
+    shape = sheetOf(SPAN, HIGH),
+    g = shape.getContext("2d");
   let there = false;
   for (const l of figureLayers) {
-    const mine = l.key === room.picked;
+    const mine = l.key === kind;
     if (!mine && !there) continue;
     g.globalCompositeOperation = mine ? "source-over" : "destination-out";
     lay(g, l.pic, l.box, i, 1);
@@ -266,63 +288,124 @@ function mark() {
   at.width = SPAN;
   at.height = HIGH;
   const o = at.getContext("2d");
-  for (let a = 0; a < 16; a++) o.drawImage(seen, 2.8 * Math.cos((a * Math.PI) / 8), 2.8 * Math.sin((a * Math.PI) / 8));
+  for (let a = 0; a < 16; a++) o.drawImage(shape, 2.8 * Math.cos((a * Math.PI) / 8), 2.8 * Math.sin((a * Math.PI) / 8));
   o.globalCompositeOperation = "source-in";
   o.fillStyle = "#fff";
   o.fillRect(0, 0, SPAN, HIGH);
   o.globalCompositeOperation = "destination-out";
-  o.drawImage(seen, 0, 0);
+  o.drawImage(shape, 0, 0);
   at.hidden = false;
+  marked = now;
+}
+// The mouse shows what it would take. Beside the clothes it turns the character.
+function hover(e) {
+  if (!room || carried || held || e.pointerType !== "mouse") return;
+  const kind = side % 30 ? null : pieceAt(e.clientX, e.clientY);
+  $("figure").classList.toggle("holds", !!kind);
+  if (kind === under) return;
+  under = kind;
+  mark();
 }
 
-// CARRYING. One piece at a time, from the shelf (on: false) or from the character (on: true).
+// CARRYING. One piece at a time, from the shelf (on: false) or from the character (on: true). "tap" is what happens when it was only a click: a hand is never quite still.
 let carried = null,
-  quiet_ = 0; // until when a click is only the end of a drag
-function carry(e, kind, art, on, from) {
-  if (carried || e.button > 0) return; // -1 while moving
+  spent = 0; // this click was a drag, or has been answered already
+busy = () => !!carried?.go;
+const spend = () => {
+  clearTimeout(spent);
+  spent = setTimeout(() => (spent = 0), 800);
+};
+const isSpent = () => {
+  const was = spent;
+  clearTimeout(spent);
+  spent = 0;
+  return !!was;
+};
+for (const on of ["pointerdown", "keydown"]) addEventListener(on, isSpent, true);
+function carry(e, kind, art, on, from, tap) {
+  if (e.button > 0) return; // -1 while moving
+  if (carried) giveUp();
+  const mouse = e.pointerType === "mouse";
   carried = {
     id: e.pointerId,
     kind,
     art,
     on,
     from,
+    tap: mouse ? tap : null, // a finger's tap comes as a click
     x: e.clientX,
     y: e.clientY,
-    touch: e.pointerType !== "mouse",
+    x0: e.clientX,
+    y0: e.clientY,
+    far: 0,
+    at: performance.now(),
+    touch: !mouse,
+    was: room.picked,
     go: false,
     over: null,
   };
   // On the shelf a finger also scrolls. Holding still for a moment picks the piece up in any direction.
   if (carried.touch && !on) carried.hold = setTimeout(() => carried && !carried.go && lift(), 260);
-  if (!on) layersOf(outfit.who, putOn(outfit.who, outfit.worn, kind, art)).catch(() => {});
+  if (!on) fetchFor(kind, art);
+}
+// Its pictures come before they are needed.
+const fetchFor = (kind, art) => layersOf(outfit.who, putOn(outfit.who, outfit.worn, kind, art)).catch(() => {});
+function measure() {
+  carried.figure = $("figure").getBoundingClientRect();
+  carried.closet = $("closet").getBoundingClientRect();
 }
 function lift() {
   const c = carried,
-    g = $("ghost");
+    g = $("ghost"),
+    r = c.from?.getBoundingClientRect();
   c.go = true;
   clearTimeout(c.hold);
-  g.innerHTML = thumb(c.art).replace('loading="lazy" ', "");
+  for (const a of g.getAnimations({ subtree: true })) a.cancel();
+  // The picture that is there already, so that it is in the hand at once.
+  const pic = c.from?.querySelector("img")?.cloneNode();
+  if (pic) {
+    pic.decoding = "sync";
+    pic.loading = "eager";
+    g.replaceChildren(pic);
+  } else g.innerHTML = thumb(c.art).replace('decoding="async"', 'decoding="sync"');
+  g.classList.remove("on");
   g.hidden = false;
   document.body.classList.add("carrying");
   $("home").classList.toggle("taking", c.on);
   c.from?.classList.add("gone");
+  measure();
+  under = null;
   if (c.on) {
     room.picked = c.kind;
     sayPicked();
     c.over = true;
   }
   follow(c.x, c.y);
+  // It comes to the hand from where it lay.
+  if (r && !calm.matches)
+    g.firstChild.animate(
+      [
+        {
+          translate: `${r.left + r.width / 2 - c.x}px ${r.top + r.width / 2 - c.y}px`,
+          scale: r.width > 90 ? 0.8 : 0.65,
+        },
+        {},
+      ],
+      { duration: 130, easing: "ease-out" },
+    );
 }
-// Over the character counts from its hair to its shoes, with some room at the sides.
+// From the shelf, everything beside the closet is the character's. From the character, a piece is off when it is clearly away from it. The edge moves a little with the piece, so that nothing flickers there.
 function above(x, y) {
-  const r = $("figure").getBoundingClientRect(),
-    more = carried.on ? 6 : 34;
-  return x > r.left - more && x < r.right + more && y > r.top - 20 && y < r.bottom + 24;
+  const { on, over, figure: f, closet: k } = carried,
+    in_ = (r, m) => x > r.left - m && x < r.right + m && y > r.top - m && y < r.bottom + m;
+  if (!on) return x > 0 && y > 0 && x < innerWidth && y < innerHeight && !in_(k, over ? -14 : 0);
+  return in_(f, over ? 14 : 0) || carried.far < 56;
 }
 function follow(x, y) {
   const c = carried;
   c.x = x;
   c.y = y;
+  c.far = Math.max(c.far, Math.hypot(x - c.x0, y - c.y0));
   $("ghost").style.translate = `${x}px ${y - (c.touch ? 46 : 0)}px`;
   const over = above(x, y - (c.touch && !c.on ? 30 : 0));
   if (over === c.over) return;
@@ -341,37 +424,57 @@ function letGo() {
   if (!c) return;
   carried = null;
   clearTimeout(c.hold);
-  c.from?.classList.remove("gone");
+  for (const x of document.querySelectorAll(".gone")) x.classList.remove("gone");
   document.body.classList.remove("carrying");
   $("home").classList.remove("taking", "leaving");
   $("figure").classList.remove("ready");
-  $("ghost").classList.remove("on");
   $("ghost").hidden = true;
   return c;
 }
-async function drop() {
+// Back to how it was before it was picked up.
+function giveUp() {
   const c = letGo();
   if (!c?.go) return;
-  quiet_ = performance.now() + 350;
+  tryEnd();
+  flyBack(c);
+  mark();
+}
+async function drop() {
+  const c = letGo();
+  if (!c) return;
+  const click = c.tap && (!c.go || (c.far < 16 && performance.now() - c.at < 500));
+  if (c.go || click) spend();
+  if (click) {
+    if (c.go) tryEnd();
+    if (c.go && c.on) room.picked = c.was;
+    return c.tap();
+  }
+  if (!c.go) return;
   const done = c.on ? !c.over && canGo(c.kind) : c.over && wears(c.kind)?.art !== c.art;
   if (!done) {
     tryEnd();
     if (c.on && !c.over)
       shed(c.kind); // says why it stays
-    else flyBack(c);
+    else if (!c.over || c.on) flyBack(c);
     return mark();
   }
   $("figure").classList.remove("settle");
   void $("figure").offsetWidth;
   $("figure").classList.add("settle");
-  await (c.on ? shed(c.kind) : wear(c.kind, c.art));
+  if (c.on) return shed(c.kind);
+  // It stays in sight until the character wears it.
+  $("ghost").hidden = !$("try").hidden;
+  await wear(c.kind, c.art);
+  if (!carried) $("ghost").hidden = true;
 }
 // What was let go beside the character goes back to where it came from.
 function flyBack(c) {
-  const r = c.from?.getBoundingClientRect(),
+  const from = c.from?.isConnected ? c.from : $("worn").querySelector(`[data-kind="${c.kind}"]`),
+    r = from?.getBoundingClientRect(),
     g = $("ghost");
   if (!r || calm.matches) return;
   g.hidden = false;
+  g.classList.remove("on");
   const a = g.animate(
     [
       { translate: g.style.translate },
@@ -382,18 +485,19 @@ function flyBack(c) {
       easing: "ease-in",
     },
   );
-  a.onfinish = a.oncancel = () => {
+  a.onfinish = () => {
     if (!carried) g.hidden = true;
   };
 }
 addEventListener("pointermove", e => {
   const c = carried;
   if (!c || e.pointerId !== c.id) return;
+  if (!c.touch && !e.buttons) return giveUp(); // let go where the page could not see it
   if (c.go) return follow(e.clientX, e.clientY);
   const dx = Math.abs(e.clientX - c.x),
     dy = Math.abs(e.clientY - c.y);
   if (!c.touch || c.on) {
-    if (Math.hypot(dx, dy) > 6) (lift(), follow(e.clientX, e.clientY));
+    if (Math.hypot(dx, dy) > 5) (lift(), follow(e.clientX, e.clientY));
     return;
   }
   const down = getComputedStyle($("shelf")).overflowY === "auto"; // the shelf scrolls up and down, so sideways is out
@@ -402,36 +506,44 @@ addEventListener("pointermove", e => {
     else letGo();
   }
 });
-addEventListener("pointerup", e => carried && e.pointerId === carried.id && drop());
-addEventListener("pointercancel", e => {
+addEventListener("pointerup", e => {
   if (!carried || e.pointerId !== carried.id) return;
-  if (carried.go) carried.over = carried.on;
+  if (carried.go) follow(e.clientX, e.clientY);
   drop();
 });
+addEventListener("pointercancel", e => carried && e.pointerId === carried.id && giveUp());
+addEventListener("blur", () => carried && giveUp());
+addEventListener("resize", () => carried?.go && measure());
+addEventListener("dragstart", e => room && e.preventDefault()); // the browser's own dragging would take it out of the hand
 addEventListener("touchmove", e => carried?.go && e.cancelable && e.preventDefault(), { passive: false });
 for (const id of ["shelf", "worn", "figure"]) $(id).addEventListener("contextmenu", e => room && e.preventDefault());
 
+// A tap puts it on, or takes off what is on already.
+const putOrShed = art => (wears(room.kind)?.art === art ? shed(room.kind) : wear(room.kind, art));
 $("shelf").onpointerdown = e => {
   const b = e.target.closest("[data-art]");
-  if (b) carry(e, room.kind, b.dataset.art, false, b);
+  if (b) carry(e, room.kind, b.dataset.art, false, b, () => putOrShed(b.dataset.art));
 };
-// A tap puts it on, or takes off what is on already.
+$("shelf").onpointerover = e => {
+  const b = e.pointerType === "mouse" && !carried && e.target.closest("[data-art]");
+  if (b) fetchFor(room.kind, b.dataset.art);
+};
 $("shelf").onclick = e => {
   const b = e.target.closest("[data-art]");
-  if (!b || performance.now() < quiet_) return;
-  if (wears(room.kind)?.art === b.dataset.art) shed(room.kind);
-  else wear(room.kind, b.dataset.art);
+  if (b && !isSpent()) putOrShed(b.dataset.art);
 };
+const toggle = kind => pick(room.picked === kind ? null : kind);
 $("worn").onpointerdown = e => {
-  const b = room && e.target.closest("[data-kind]");
-  if (b) carry(e, b.dataset.kind, wears(b.dataset.kind).art, true, b);
+  const b = room && e.target.closest("[data-kind]"),
+    x = b && wears(b.dataset.kind);
+  if (x) carry(e, x.key, x.art, true, b, () => toggle(x.key));
 };
 $("worn").onclick = e => {
   const b = e.target.closest("[data-kind]");
-  if (!b || !outfit || performance.now() < quiet_) return;
+  if (!b || !outfit || isSpent()) return;
   const kind = b.dataset.kind || null;
   if (!room) return enterRoom(kind, kind);
-  pick(room.picked === kind ? null : kind);
+  toggle(kind);
 };
 $("worn").onkeydown = e => {
   const b = room && /^(Delete|Backspace)$/.test(e.key) && e.target.closest("[data-kind]");
@@ -466,9 +578,7 @@ $("dress").onclick = () => enterRoom();
 $("ready").onclick = leaveRoom;
 addEventListener("keydown", e => {
   if (e.key !== "Escape" || !room || document.querySelector("dialog[open]")) return;
-  if (carried?.go) {
-    carried.over = carried.on;
-    drop();
-  } else if (room.picked) pick(null);
+  if (carried?.go) giveUp();
+  else if (room.picked) pick(null);
   else leaveRoom();
 });
