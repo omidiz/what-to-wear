@@ -364,7 +364,7 @@ silvermildjeans wide E3DBCA
 silvermildshoes sneakers 4156A9
 silverhottee dress 3756BF
 silverhotsunhat sunhat E6C68C
-silverhotsandals sandals FFD7A0
+silverhotsandals sandals FFDAA1
 silverrainraincoat raincoat ECB33A
 silverrainjeans slim 2F365A
 silverrainboots wellies C6433C
@@ -382,7 +382,7 @@ beardmildjeans jeans 4E617E
 beardmildshoes sneakers 967863
 beardhottee tee FFF6DC s 64826D
 beardhotshorts shorts 374758
-beardhotsandals sandals F4C385
+beardhotsandals sandals F8C787
 beardrainraincoat raincoat 457A88
 beardrainjeans slim 36312D
 beardrainboots wellies 3A4638
