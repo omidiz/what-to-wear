@@ -1,5 +1,5 @@
 // One screen at a time.
-const SCREENS = ["wait", "gate", "code", "named", "sets", "cast", "setup", "home"],
+const SCREENS = ["wait", "gate", "code", "named", "sets", "cast", "setup", "home", "explore"],
   KINDS = Object.keys(WARDROBE).filter(k => WARDROBE[k].men),
   kinds = () =>
     !modest()
@@ -9,23 +9,24 @@ const SCREENS = ["wait", "gate", "code", "named", "sets", "cast", "setup", "home
         : KINDS.filter(k => k !== "shorts"); // what those who dress modestly wear instead
 function go(name) {
   for (const s of SCREENS) $(s).hidden = s !== name;
+  tabs(name);
   scrollTo(0, 0);
   if (name === "home") {
     sign = "";
     hung = new Set();
     draw();
     if (S.place) refresh();
-  } else if (name !== "wait") paintSky("", false);
+  } else if (!["wait", "explore"].includes(name)) paintSky("", false);
 }
 
 // The server. Every answer is { ok, status, data }, status 0 when there is no connection.
 async function api(method, path, data) {
   try {
     const r = await fetch("/api/" + path, {
-      signal: within(15000),
+      signal: within(data instanceof FormData ? 60000 : 15000),
       method,
-      headers: data ? { "content-type": "application/json" } : {},
-      body: data && JSON.stringify(data),
+      headers: data && !(data instanceof FormData) ? { "content-type": "application/json" } : {},
+      body: data instanceof FormData ? data : data && JSON.stringify(data),
     });
     return { ok: r.ok, status: r.status, data: await r.json().catch(() => ({})) };
   } catch {
@@ -56,6 +57,9 @@ function enter(user, fresh) {
   if (!S.user && !fresh) save("unsent", {});
   S.user = user.email;
   called(user.name ?? null);
+  S.person = user.person ?? null;
+  S.owner = !!user.owner;
+  save("person", S.person);
   S.clothes = user.clothes ?? [];
   save("clothes", S.clothes);
   S.mine = { ...user.choices, ...read("unsent", {}) };
@@ -85,11 +89,26 @@ const next = () => {
 function forget() {
   quiet();
   globalThis.caches?.delete("wear-own");
-  for (const k of ["user", "name", "mine", "clothes", "unsent", "place", "w3", "w4", "occasion", "used", "show"])
+  for (const k of [
+    "user",
+    "name",
+    "mine",
+    "clothes",
+    "unsent",
+    "place",
+    "w3",
+    "w4",
+    "occasion",
+    "used",
+    "show",
+    "person",
+  ])
     try {
       localStorage.removeItem("wear." + k);
     } catch {}
-  S.user = S.name = S.place = S.w = null;
+  S.user = S.name = S.place = S.w = S.person = null;
+  S.owner = false;
+  forgetLooks();
   $("name").value = $("myname").value = $("words").value = "";
   S.mine = {};
   S.clothes = [];

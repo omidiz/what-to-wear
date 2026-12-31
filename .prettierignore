@@ -4,3 +4,4 @@ public/places.json
 public/*.html
 public/fa/
 index.html
+src/known.js

@@ -1,7 +1,7 @@
 // Is every character complete? Run it on what comes from the characters' repository before it is merged. The rules are in docs/character-pack.md. node test/pack.mjs [name ...]
 import fs from "fs";
 import vm from "vm";
-import { stampOf } from "../tools/stamp.mjs";
+import { flatOf, frontStamp, stampOf, WEATHERS } from "../tools/stamp.mjs";
 const D = new URL("../public/", import.meta.url),
   c = vm.createContext({
     navigator: { language: "en-GB" },
@@ -44,6 +44,7 @@ const marked = new Set(
 );
 const shapes = LAYERS.filter(s => s !== "legs" && s !== "feet"),
   only = process.argv.slice(2),
+  fronts = JSON.parse(fs.readFileSync(new URL("people/fronts/made.json", D))),
   cast = only.length ? only : Object.keys(PEOPLE);
 for (const who of cast) {
   if (!PEOPLE[who]) {
@@ -108,6 +109,16 @@ for (const who of cast) {
       is(m[s]?.sh < m[s]?.pit && m[s]?.pit < m[s]?.low && m[s]?.a.every(Number.isFinite), who, "wrong measures of", s);
     const pic = size(`people/layers/${who}/coatshut.webp`);
     if (pic) is(pic[0] % 6 === 0 && pic[1] % 2 === 0, who, "coatshut has not 6 x 2 sides");
+  }
+  // The small pictures for Explore, of the layers of today.
+  is(fronts[who] === frontStamp(who), who, "its layers have changed: run tools/fronts.mjs", who);
+  for (const f of flatOf(who)) {
+    const pic = size(`people/fronts/${who}/${f}`);
+    if (pic) is(pic[0] % 3 === 0, who, f, "has not 3 poses");
+  }
+  for (const w of WEATHERS) {
+    const pic = size(`people/fronts/${who}/own-${w}.webp`);
+    if (pic) is(pic[0] % 3 === 0 && pic[1] === 400, who, "own-" + w, "has not 3 poses of 400");
   }
   for (const m of marked) is(has.has(m + ".webp"), who, "no mask", m);
   for (const [s, b] of Object.entries(BOXES[who] ?? {})) {

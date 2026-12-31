@@ -19,7 +19,11 @@ npm test
 |---|---|
 | `test/weather.mjs` | How the forecasts are read |
 | `test/people.mjs` | The outfits of the characters |
-| `test/api.mjs` | The API of the running copy |
+| `test/api.mjs` | The API of the running copy: accounts and clothes |
+| `test/social.mjs` | The API for Explore: posts, likes, following, blocking, reports and the owner |
+| `test/pack.mjs` | The files of the characters |
+
+The local copy has no check against robots, and the account `owner@example.com` is its owner.
 
 The API limits repeated tries, so a second run of the API test within an hour can fail. For a fresh local database, stop the app, delete the folder `.wrangler` and start again.
 
@@ -41,7 +45,9 @@ A new Cloudflare account needs:
 3. The tables: `npx wrangler d1 migrations apply what-to-wear --remote`
 4. A secret for the password hashes, any long random text: `npx wrangler secret put PEPPER`
 5. A key for the morning messages, a P-256 private key as JWK: `npx wrangler secret put VAPID`
-6. Its own Cloudflare Web Analytics token in `index.html`, `privacy.html` and `404.html` in `public/`, or none.
+6. For Explore, a [Turnstile](https://developers.cloudflare.com/turnstile/) widget for the address: its secret with `npx wrangler secret put TURNSTILE`, and its public key as the variable `TURNSTILE_KEY`.
+7. The owner, who sees the reports: the id of an account (`SELECT id FROM users WHERE email = '...'`), with `npx wrangler secret put OWNER`.
+8. Its own Cloudflare Web Analytics token in `index.html`, `privacy.html` and `404.html` in `public/`, or none.
 
 ## Codes by email
 

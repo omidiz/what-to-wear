@@ -131,6 +131,57 @@ const starTile = () => {
 const MOON = `<svg class="moon" viewBox="0 0 200 200"><defs><radialGradient id="mo" cx=".4" cy=".36"><stop offset="0" stop-color="#FFFDF2"/><stop offset=".8" stop-color="#E6E4D6"/><stop offset="1" stop-color="#C6C7BC"/></radialGradient><radialGradient id="mg"><stop offset=".24" stop-color="#CFE0FF" stop-opacity=".42"/><stop offset="1" stop-color="#CFE0FF" stop-opacity="0"/></radialGradient></defs><circle cx="100" cy="100" r="100" fill="url(#mg)"/><circle cx="100" cy="100" r="30" fill="url(#mo)"/><g fill="#B4B5A9" opacity=".5"><circle cx="91" cy="94" r="7"/><circle cx="108" cy="109" r="8.5"/><circle cx="111" cy="90" r="4"/><circle cx="94" cy="115" r="3.5"/><circle cx="102" cy="82" r="2.5"/></g></svg>`;
 const BOLT = `<svg class="bolt" viewBox="0 0 120 300" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M70 0L52 58L66 66L38 132L56 140L22 226L34 230L12 300M56 140L84 188L78 214L98 250" stroke="#B9C4FF" stroke-width="9" opacity=".35"/><path d="M70 0L52 58L66 66L38 132L56 140L22 226L34 230L12 300" stroke="#F4F5FF" stroke-width="3"/><path d="M56 140L84 188L78 214L98 250" stroke="#F4F5FF" stroke-width="1.6"/></svg>`;
 
+// The same skies, small and still, behind a look in Explore: "rain", "rain-night" and so on.
+const SKY_NAMES = {
+  clear: "Clear",
+  partly: "A few clouds",
+  clouds: "Cloudy",
+  fog: "Fog",
+  drizzle: "Drizzle",
+  rain: "Rain",
+  pour: "Pouring",
+  snow: "Snow",
+  thunder: "Thunder",
+};
+const scenes_ = new Set(); // each is written into the page once
+const sceneOf = name => {
+  const [kind, night] = Object.hasOwn(SKIES, name.split("-")[0]) ? name.split("-") : ["clear"],
+    key = kind + (night ? "-night" : "");
+  if (!scenes_.has(key)) {
+    scenes_.add(key);
+    const [high, mid, low] = SKIES[kind][night ? 1 : 0].split(" "),
+      cloud = {
+        clear: ["fair", 0.18],
+        partly: ["fair", 0.4],
+        clouds: ["cover", 0.42],
+        fog: ["cover", 0.3],
+        thunder: ["storm", 0.8],
+      }[kind],
+      wet = {
+        drizzle: [60, 12, 0.8, 0.5],
+        rain: [46, 34, 1, 0.5],
+        pour: [80, 44, 1.1, 0.55],
+        thunder: [64, 40, 1.1, 0.45],
+      }[kind],
+      put = (at, image, size, place, strong) =>
+        `.scene.s-${key}::${at}{background:${image} ${place}/${size};opacity:${strong}}`,
+      style = document.createElement("style");
+    style.textContent =
+      `.scene.s-${key}{background:linear-gradient(${high},${mid} 55%,${low})}` +
+      (cloud
+        ? put("before", `url(/sky-${cloud[0]}.webp)`, "auto 62%", "30% 0", night ? cloud[1] * 0.45 : cloud[1])
+        : "") +
+      (wet
+        ? put("after", rainTile(...wet.slice(0, 3), 320, 640), "160px 320px", "0 0", wet[3])
+        : kind === "snow"
+          ? put("after", snowTile(52, 1.9, 360, 480, 0), "240px 320px", "0 0", 0.85)
+          : night && ["clear", "partly"].includes(kind)
+            ? put("after", starTile(), "360px", "50% 0", 1)
+            : "");
+    document.head.append(style);
+  }
+  return `<i class="scene s-${key}"></i>`;
+};
 function paintSky(kind, night) {
   const root = document.documentElement,
     key = kind + night;

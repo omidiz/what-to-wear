@@ -32,6 +32,7 @@ function again() {
   else if (!$("setup").hidden) ask();
   else if (!$("sets").hidden) askSet();
   else if (!$("cast").hidden) askWho();
+  else if (!$("explore").hidden) drawExplore();
   else if (!$("gate").hidden) {
     const kept = ["password", "recovery"].map(k => [k, $(k).value]);
     mode(doing);
@@ -128,10 +129,10 @@ addEventListener("online", () => S.user && push());
   if (r.ok) {
     const first = !S.user || S.user !== r.data.email;
     enter(r.data);
-    if (first || $("home").hidden) next();
+    if (first || ($("home").hidden && $("explore").hidden)) next();
     else draw();
   } else if (r.status === 401 && S.user) forget();
-  else if (!S.user && $("home").hidden && $("cast").hidden) next();
+  else if (!S.user && $("home").hidden && $("cast").hidden && $("explore").hidden) next();
   {
     const on = read("morning", null);
     if (on && on.zone !== zone() && canPush()) ring(on.hour, on.minute).catch(() => {});

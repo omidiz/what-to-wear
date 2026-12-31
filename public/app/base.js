@@ -32,6 +32,7 @@ Object.assign(S, {
   clothes: read("clothes", []),
   name: read("name", null),
   user: read("user", null),
+  person: read("person", null), // the public name, see post.js
 });
 {
   const o = read("occasion", null);
