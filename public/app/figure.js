@@ -38,7 +38,14 @@ function stand(who, v) {
     wide = W >= 900,
     comma = L === "fa" ? "، " : ", ";
   outfit = v
-    ? { who, weather: o.weather, worn: madeLook(who, o.weather) ?? ownLook(who, o.weather), made: o.made }
+    ? {
+        who,
+        weather: o.weather,
+        worn: madeLook(who, o.weather) ?? ownLook(who, o.weather),
+        made: o.made,
+        items: v.items,
+        hours: v.hours,
+      }
     : null;
   const [from, to] = o.made ? figureOf.made[1](who) : (PLACES[id] ?? [0, 1]),
     k = o.made ? SPAN / HIGH : o.weather === "rain" ? 0.7 : 0.606,

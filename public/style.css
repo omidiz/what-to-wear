@@ -1843,6 +1843,13 @@ dialog .pick select {
   font-size: 15px;
   line-height: 1.3;
 }
+#tip b {
+  display: block;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+}
 #tip.picked {
   color: var(--ink);
   font-size: 18px;
@@ -1857,6 +1864,8 @@ dialog .pick select {
   grid-template-rows: repeat(2, auto);
   grid-auto-flow: column;
   grid-auto-columns: 82px;
+  align-content: start;
+  height: 200px; /* the same for every group, so that the character keeps its size */
   gap: 6px 4px;
   padding: 2px calc(var(--gap) - 8px) 4px;
   overflow: auto hidden;
@@ -1898,6 +1907,44 @@ dialog .pick select {
 }
 .piece[aria-pressed="true"] b {
   font-weight: 700;
+}
+.piece small {
+  color: var(--soft);
+  font-size: 12.5px;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+}
+/* The tips: three pieces with a reason, and what to do beside them. */
+#shelf.tips {
+  grid-template: auto / repeat(3, minmax(0, 1fr)) minmax(0, 1.15fr);
+  grid-auto-flow: row;
+  align-content: center;
+  overflow: hidden;
+}
+.tips .piece {
+  align-content: start;
+}
+.tips .thumb {
+  width: 78px;
+  height: 78px;
+}
+#ideas {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+}
+#ideas .pill {
+  background: #ffffff29;
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 15px;
+  line-height: 1.2;
+}
+#ideas .link {
+  min-height: 44px;
+  font-size: 15px;
 }
 .piece.gone .thumb {
   opacity: 0.35;
@@ -1967,17 +2014,43 @@ dialog .pick select {
 @media (max-width: 899px) and (max-height: 740px) {
   #shelf {
     grid-template-rows: auto;
+    height: 114px;
+    align-content: center;
   }
   .piece .thumb {
     width: 60px;
     height: 60px;
   }
+  .tips .piece {
+    padding-block: 0;
+  }
+  .tips .thumb {
+    width: 46px;
+    height: 46px;
+  }
+  .tips .piece small {
+    font-size: 12px;
+    line-height: 1.2;
+  }
+  #ideas {
+    gap: 0;
+  }
 }
 /* On a very small phone the names show only once a piece is picked up. */
 @media (max-width: 899px) and (max-height: 620px) and (orientation: portrait) {
+  .dressing .wear .thumb {
+    width: 44px;
+    height: 44px;
+  }
   .dressing .wear b {
     position: absolute;
     clip-path: inset(50%);
+  }
+}
+@media (max-width: 350px) {
+  #shelf.tips {
+    grid-template-columns: repeat(3, 100px) 112px;
+    overflow: auto hidden;
   }
 }
 @media (hover: hover) {
@@ -2006,10 +2079,27 @@ dialog .pick select {
     grid-auto-flow: row;
     grid-auto-columns: auto;
     align-content: start;
+    height: auto;
     gap: 12px 4px;
     padding-bottom: 24px;
     overflow: hidden auto;
     scrollbar-width: thin;
+  }
+  #shelf.tips {
+    grid-template: auto / repeat(3, minmax(0, 1fr));
+    align-content: start;
+    overflow: hidden auto;
+  }
+  .tips .thumb {
+    width: 72px;
+    height: 72px;
+  }
+  #ideas {
+    grid-column: 1 / -1;
+    grid-auto-flow: column;
+    justify-content: start;
+    gap: 20px;
+    padding: 8px 8px 0;
   }
   .piece {
     touch-action: pan-y;
@@ -2025,6 +2115,16 @@ dialog .pick select {
   }
   .piece b {
     font-size: 14.5px;
+  }
+  .piece small {
+    font-size: 14px;
+  }
+  .tips .piece {
+    padding: 10px 8px;
+  }
+  .tips .thumb {
+    width: 128px;
+    height: 128px;
   }
   .dressing .wear {
     max-width: 150px;

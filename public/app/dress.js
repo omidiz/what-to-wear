@@ -1,5 +1,6 @@
 // THE DRESSING ROOM. The clothes lie beside the character. Drag one onto it, or tap it, and it is on. With a mouse, any piece on the character is dragged off directly. A finger taps it first, or pulls it up or down, because sideways it turns the character.
-// "room" is null, or { weather, kind, picked, past }: for which weather, which kind of clothes is shown, which piece is picked up, and the outfits before, to go back to.
+// "room" is null, or { weather, kind, picked, past, tips, shown }: for which weather, which kind of clothes is shown, which piece is picked up, the outfits before, to go back to, the styling tips, and those that were shown before.
+const YOU = "you"; // the first group: the styling tips of tips.js
 const DRESS_KINDS = [
   "coat",
   "jacket",
@@ -17,10 +18,6 @@ const DRESS_KINDS = [
   "sunhat",
   "umbrella",
 ];
-const KIND_OF = {};
-for (const k in WARDROBE) for (const s in SETS) for (const x of WARDROBE[k][s] ?? []) KIND_OF[x] ??= k;
-for (const o of Object.values(OCCASIONS))
-  for (const x of Object.values(o)) for (const k in x) for (const a of x[k].split(" ")) KIND_OF[a] ??= k;
 // Every design of a kind that a character can wear, those of the wardrobe in use first.
 const everyDesign = kind => {
   const all = WARDROBE[kind],
@@ -41,17 +38,7 @@ const written = list => list.map(x => x.key + ":" + x.art).join("|");
 
 function enterRoom(kind, picked = null) {
   if (!outfit || room) return;
-  const has = s => covers(outfit.worn, s) || outfit.worn.some(x => SLOT[x.key] === s),
-    next = !has("hat")
-      ? /cold|cool|rain/.test(outfit.weather)
-        ? "woolhat"
-        : "sunhat"
-      : !has("scarf")
-        ? "scarf"
-        : !has("outer")
-          ? "jacket"
-          : "sweater";
-  room = { weather: outfit.weather, kind: shelfOf(kind) || next, picked, past: [] };
+  room = { weather: outfit.weather, kind: shelfOf(kind) || YOU, picked, past: [], tips: null, shown: [] };
   $("home").classList.add("dressing");
   $("closet").hidden = $("roombar").hidden = false;
   $("weatherof").textContent = t(
@@ -82,34 +69,75 @@ function leaveRoom() {
   $("dress").focus({ preventScroll: true });
 }
 const shelfOf = kind => (kind === "socks" ? "shoes" : kind);
+const piece = (kind, art, name, i, why = "") =>
+  `<button type="button" class="piece" data-kind="${kind}" data-art="${art}" aria-pressed="${wears(kind)?.art === art}">${i < 16 ? thumb(art) : thumb(art).replace("<img ", '<img loading="lazy" ')}<b><bdi>${esc(name)}</bdi></b>${why && `<small>${esc(why)}</small>`}</button>`;
 function fillCloset(keep) {
-  const kind = room.kind,
-    now = wears(kind)?.art,
-    theirs = closet(kind, outfit.who),
-    mine = theirs.filter(([art]) => CLOTHES_OF[art].who === outfit.who),
-    all = [...mine, ...everyDesign(kind), ...theirs.filter(x => !mine.includes(x))];
-  $("kindsof").innerHTML = DRESS_KINDS.map(
-    k =>
-      `<button type="button" data-kind="${k}" aria-pressed="${k === kind}"${wears(k) ? ' class="has"' : ""}>${title(k)}</button>`,
-  ).join("");
-  if (keep) for (const b of $("shelf").children) b.setAttribute("aria-pressed", b.dataset.art === now);
-  else {
-    $("shelf").innerHTML = all
-      .map(
-        ([art, name], i) =>
-          `<button type="button" class="piece" data-art="${art}" aria-pressed="${art === now}">${i < 16 ? thumb(art) : thumb(art).replace("<img ", '<img loading="lazy" ')}<b><bdi>${esc(name)}</bdi></b></button>`,
-      )
+  const { kind } = room,
+    you = kind === YOU;
+  $("kindsof").innerHTML = [YOU, ...DRESS_KINDS]
+    .map(
+      k =>
+        `<button type="button" data-kind="${k}" aria-pressed="${k === kind}"${wears(k) ? ' class="has"' : ""}>${k === YOU ? t("For you") : title(k)}</button>`,
+    )
+    .join("");
+  $("shelf").classList.toggle("tips", you);
+  if (you) fillTips(keep);
+  else if (!keep) {
+    const theirs = closet(kind, outfit.who),
+      mine = theirs.filter(([art]) => CLOTHES_OF[art].who === outfit.who);
+    $("shelf").innerHTML = [...mine, ...everyDesign(kind), ...theirs.filter(x => !mine.includes(x))]
+      .map(([art, name], i) => piece(kind, art, name, i))
       .join("");
     $("shelf").scrollTo(0, 0);
   }
+  if (keep)
+    for (const b of $("shelf").querySelectorAll("[data-art]"))
+      b.setAttribute("aria-pressed", wears(b.dataset.kind)?.art === b.dataset.art);
   $("kindsof").querySelector("[aria-pressed=true]")?.scrollIntoView({ inline: "center", block: "nearest" });
   sayPicked();
+}
+// The three tips. While one after the other is put on, they stay where they are. New ones come when all are on, when what they go with is gone, or when asked for.
+function fillTips(keep) {
+  const old = room.tips,
+    on = x => wears(x.kind)?.art === x.art,
+    stay = keep && old && outfit.worn.some(x => x.art === old.focus.art) && !old.tips.every(on);
+  if (!stay) {
+    const ask = { ...outfit, list: outfit.worn, picked: room.picked };
+    room.tips = tipsFor({ ...ask, past: room.shown });
+    room.shown.push(...room.tips.tips.map(x => x.art));
+    if (room.shown.length > 45) room.shown = room.shown.slice(-9); // then the first ones come back
+    $("shelf").innerHTML =
+      room.tips.tips.map((x, i) => piece(x.kind, x.art, look(x.art)[1], i, reason(x.reason))).join("") +
+      `<div id="ideas"><button type="button" class="pill" id="finish">${t("Finish the look")}</button><button type="button" class="link" id="others">${t("Other ideas")}</button></div>`;
+    $("shelf").scrollTo(0, 0);
+    if (!navigator.connection?.saveData) for (const x of room.tips.tips) fetchFor(x.kind, x.art);
+  }
+  $("finish").hidden = !missing(outfit.worn, outfit.items).length;
+}
+// What the outfit lacks for the weather, or what is too much. Only a note.
+function weatherNote() {
+  const names = list => list.map(x => t(x)).join(L === "fa" ? "، " : ", "),
+    gone = missing(outfit.worn, outfit.items),
+    much = tooWarm(outfit.worn, outfit.items, outfit.hours);
+  return gone.length
+    ? t("Still missing: {0}", names(gone.map(k => MORE[k])))
+    : much.length
+      ? t("Might be too warm: {0}", names(much.map(x => x.name)))
+      : "";
 }
 // The line above the clothes: what is picked up, or what to do.
 function sayPicked() {
   const x = room.picked && wears(room.picked);
-  $("tip").textContent = x ? t(x.name) : t("Drag clothes onto your character, or tap them.");
-  $("tip").classList.toggle("picked", !!x);
+  const you = room.kind === YOU && room.tips,
+    with_ = you && outfit.worn.find(y => y.art === you.focus.art),
+    note = you && weatherNote();
+  $("tip").innerHTML =
+    x && !(with_ && x.art === with_.art)
+      ? esc(t(x.name))
+      : with_
+        ? `<b>${esc(t("Goes well with your {0}", L === "fa" ? t(with_.name) : with_.name.toLowerCase()))}</b>${note && `<span>${esc(note)}</span>`}`
+        : t("Drag clothes onto your character, or tap them.");
+  $("tip").classList.toggle("picked", !!x && !with_);
   $("off").hidden = !x;
   $("undo").disabled = !room.past.length;
   $("undress").hidden = !!x || !S.mine[lookKey(outfit.who, room.weather)];
@@ -121,7 +149,11 @@ function sayPicked() {
 }
 function pick(kind, show = true) {
   room.picked = kind;
-  if (kind && show && room.kind !== shelfOf(kind)) {
+  if (room.kind === YOU) {
+    if (kind)
+      fillCloset(); // tips for this piece
+    else sayPicked();
+  } else if (kind && show && room.kind !== shelfOf(kind)) {
     room.kind = shelfOf(kind);
     fillCloset();
   } else sayPicked();
@@ -519,19 +551,32 @@ addEventListener("touchmove", e => carried?.go && e.cancelable && e.preventDefau
 for (const id of ["shelf", "worn", "figure"]) $(id).addEventListener("contextmenu", e => room && e.preventDefault());
 
 // A tap puts it on, or takes off what is on already.
-const putOrShed = art => (wears(room.kind)?.art === art ? shed(room.kind) : wear(room.kind, art));
+const putOrShed = ({ kind, art }) => (wears(kind)?.art === art ? shed(kind) : wear(kind, art));
 $("shelf").onpointerdown = e => {
   const b = e.target.closest("[data-art]");
-  if (b) carry(e, room.kind, b.dataset.art, false, b, () => putOrShed(b.dataset.art));
+  if (b) carry(e, b.dataset.kind, b.dataset.art, false, b, () => putOrShed(b.dataset));
 };
 $("shelf").onpointerover = e => {
   const b = e.pointerType === "mouse" && !carried && e.target.closest("[data-art]");
-  if (b) fetchFor(room.kind, b.dataset.art);
+  if (b) fetchFor(b.dataset.kind, b.dataset.art);
 };
 $("shelf").onclick = e => {
+  if (e.target.id === "finish") return finishLook();
+  if (e.target.id === "others") {
+    fillCloset();
+    return $("others").focus({ preventScroll: true });
+  }
   const b = e.target.closest("[data-art]");
-  if (b && !isSpent()) putOrShed(b.dataset.art);
+  if (b && !isSpent()) putOrShed(b.dataset);
 };
+// All that is missing at once. One "Undo" takes it back.
+function finishLook() {
+  const list = finish(outfit.who, outfit.worn, outfit.items);
+  room.picked = null;
+  tell(t("That's everything for this weather."));
+  $("roomtitle").focus({ preventScroll: true });
+  return change(list);
+}
 const toggle = kind => pick(room.picked === kind ? null : kind);
 $("worn").onpointerdown = e => {
   const b = room && e.target.closest("[data-kind]"),
