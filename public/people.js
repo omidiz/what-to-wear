@@ -22,9 +22,10 @@ const PEOPLE = {
   silver: { cold: "coat:Long coat|scarf:Chunky scarf|jeans:Slim trousers|boots:Lace-up boots", cool: "jacket:Work jacket|longtee:Striped top|jeans:Wide trousers|shoes:Sneakers", mild: "longtee:Long-sleeve top|jeans:Wide trousers|shoes:Sneakers", hot: "+tee:Summer dress|sunhat:Straw hat|sandals:Sandals", rain: "raincoat:Yellow raincoat|jeans:Slim trousers|boots:Rain boots|umbrella:Umbrella" },
   beard: { cold: "coat:Long coat|scarf:Chunky scarf|woolhat:Beanie|jeans:Slim trousers|boots:Lace-up boots", cool: "sweater:Cable sweater|jeans:Corduroys|shoes:Lace-up shoes", mild: "longtee:Checked shirt|jeans:Straight jeans|shoes:Lace-up shoes", hot: "tee:Striped T-shirt|shorts:Shorts|sandals:Sandals", rain: "raincoat:Sea-green raincoat|jeans:Slim trousers|boots:Rain boots|umbrella:Umbrella" },
   braids: { cold: "coat:Puffer coat|woolhat:Earmuffs|jeans:Slim trousers|boots:Fluffy boots", cool: "jacket:Track jacket|tee:Tank top|jeans:Wide trousers|shoes:Sneakers", mild: "longtee:Striped top|jeans:Wide trousers|shoes:Sneakers", hot: "tee:Tank top|shorts:Shorts|shoes:Sneakers", rain: "raincoat:Green raincoat|jeans:Slim trousers|boots:Rain boots|umbrella:Umbrella" },
+  stars: { cold: "coat:Long coat|scarf:Chunky scarf|woolhat:Beanie|jeans:Slim trousers|boots:Lace-up boots", cool: "coat:Star coat|jeans:Slim trousers|boots:Winter boots", mild: "longtee:Striped top|jeans:Straight trousers|shoes:Sneakers", hot: "tee:Star T-shirt|shorts:Shorts|sandals:Sandals", rain: "raincoat:Sea-green raincoat|jeans:Slim trousers|boots:Rain boots|umbrella:Umbrella" },
 };
 // Where the figure stands in its picture: from the left edge to the right one, as parts of the width.
-const PLACES = {"puffs-cold": [0.276, 0.754], "puffs-cool": [0.244, 0.723], "puffs-mild": [0.276, 0.754], "puffs-hot": [0.276, 0.754], "puffs-rain": [0.235, 0.805], "jam-cold": [0.287, 0.72], "jam-cool": [0.228, 0.757], "jam-mild": [0.29, 0.716], "jam-hot": [0.3, 0.716], "jam-rain": [0.196, 0.733], "joy-cold": [0.281, 0.69], "joy-cool": [0.056, 0.936], "joy-mild": [0.281, 0.662], "joy-hot": [0.281, 0.665], "joy-rain": [0.251, 0.786], "fluff-cold": [0.155, 0.711], "fluff-cool": [0.181, 0.802], "fluff-mild": [0.155, 0.675], "fluff-hot": [0.155, 0.684], "fluff-rain": [0.154, 0.734], "pink-cold": [0.301, 0.728], "pink-cool": [0.186, 0.721], "pink-mild": [0.315, 0.728], "pink-hot": [0.318, 0.766], "pink-rain": [0.256, 0.832], "cap-cold": [0.285, 0.713], "cap-cool": [0.22, 0.669], "cap-mild": [0.32, 0.705], "cap-hot": [0.309, 0.691], "cap-rain": [0.267, 0.822], "bob-cold": [0.312, 0.69], "bob-cool": [0.098, 0.876], "bob-mild": [0.296, 0.684], "bob-hot": [0.325, 0.69], "bob-rain": [0.262, 0.837], "messy-cold": [0.264, 0.718], "messy-cool": [0.296, 0.86], "messy-mild": [0.271, 0.689], "messy-hot": [0.306, 0.701], "messy-rain": [0.243, 0.837], "tall-cold": [0.297, 0.703], "tall-cool": [0.297, 0.701], "tall-mild": [0.26, 0.741], "tall-hot": [0.311, 0.703], "tall-rain": [0.261, 0.843], "long-cold": [0.291, 0.681], "long-cool": [0.195, 0.759], "long-mild": [0.291, 0.651], "long-hot": [0.284, 0.669], "long-rain": [0.249, 0.843], "bun-cold": [0.311, 0.909], "bun-cool": [0.159, 0.901], "bun-mild": [0.301, 0.909], "bun-hot": [0.326, 0.909], "bun-rain": [0.155, 0.807], "tache-cold": [0.291, 0.714], "tache-cool": [0.216, 0.766], "tache-mild": [0.286, 0.671], "tache-hot": [0.321, 0.726], "tache-rain": [0.257, 0.863], "quiff-cold": [0.307, 0.686], "quiff-cool": [0.221, 0.719], "quiff-mild": [0.316, 0.672], "quiff-hot": [0.32, 0.682], "quiff-rain": [0.195, 0.767], "hoodie-cold": [0.27, 0.726], "hoodie-cool": [0.237, 0.774], "hoodie-mild": [0.275, 0.716], "hoodie-hot": [0.275, 0.691], "hoodie-rain": [0.251, 0.834], "beanie-cold": [0.255, 0.745], "beanie-cool": [0.225, 0.775], "beanie-mild": [0.266, 0.703], "beanie-hot": [0.302, 0.718], "beanie-rain": [0.258, 0.857], "kid-cold": [0.27, 0.805], "kid-cool": [0.215, 0.79], "kid-mild": [0.278, 0.805], "kid-hot": [0.281, 0.805], "kid-rain": [0.168, 0.77], "specs-cold": [0.318, 0.689], "specs-cool": [0.3, 0.651], "specs-mild": [0.275, 0.694], "specs-hot": [0.338, 0.694], "specs-rain": [0.182, 0.748], "pony-cold": [0.305, 0.695], "pony-cool": [0.33, 0.676], "pony-mild": [0.299, 0.676], "pony-hot": [0.32, 0.69], "pony-rain": [0.239, 0.854], "braids-cold": [0.251, 0.749], "braids-cool": [0.276, 0.77], "braids-mild": [0.261, 0.715], "braids-hot": [0.275, 0.715], "braids-rain": [0.302, 0.823], "silver-cold": [0.245, 0.755], "silver-cool": [0.198, 0.799], "silver-mild": [0.209, 0.748], "silver-hot": [0.16, 0.801], "silver-rain": [0.269, 0.856], "beard-cold": [0.22, 0.78], "beard-cool": [0.191, 0.811], "beard-mild": [0.228, 0.776], "beard-hot": [0.22, 0.784], "beard-rain": [0.287, 0.878]};
+const PLACES = {"puffs-cold": [0.276, 0.754], "puffs-cool": [0.244, 0.723], "puffs-mild": [0.276, 0.754], "puffs-hot": [0.276, 0.754], "puffs-rain": [0.235, 0.805], "jam-cold": [0.287, 0.72], "jam-cool": [0.228, 0.757], "jam-mild": [0.29, 0.716], "jam-hot": [0.3, 0.716], "jam-rain": [0.196, 0.733], "joy-cold": [0.281, 0.69], "joy-cool": [0.056, 0.936], "joy-mild": [0.281, 0.662], "joy-hot": [0.281, 0.665], "joy-rain": [0.251, 0.786], "fluff-cold": [0.155, 0.711], "fluff-cool": [0.181, 0.802], "fluff-mild": [0.155, 0.675], "fluff-hot": [0.155, 0.684], "fluff-rain": [0.154, 0.734], "pink-cold": [0.301, 0.728], "pink-cool": [0.186, 0.721], "pink-mild": [0.315, 0.728], "pink-hot": [0.318, 0.766], "pink-rain": [0.256, 0.832], "cap-cold": [0.285, 0.713], "cap-cool": [0.22, 0.669], "cap-mild": [0.32, 0.705], "cap-hot": [0.309, 0.691], "cap-rain": [0.267, 0.822], "bob-cold": [0.312, 0.69], "bob-cool": [0.098, 0.876], "bob-mild": [0.296, 0.684], "bob-hot": [0.325, 0.69], "bob-rain": [0.262, 0.837], "messy-cold": [0.264, 0.718], "messy-cool": [0.296, 0.86], "messy-mild": [0.271, 0.689], "messy-hot": [0.306, 0.701], "messy-rain": [0.243, 0.837], "tall-cold": [0.297, 0.703], "tall-cool": [0.297, 0.701], "tall-mild": [0.26, 0.741], "tall-hot": [0.311, 0.703], "tall-rain": [0.261, 0.843], "long-cold": [0.291, 0.681], "long-cool": [0.195, 0.759], "long-mild": [0.291, 0.651], "long-hot": [0.284, 0.669], "long-rain": [0.249, 0.843], "bun-cold": [0.311, 0.909], "bun-cool": [0.159, 0.901], "bun-mild": [0.301, 0.909], "bun-hot": [0.326, 0.909], "bun-rain": [0.155, 0.807], "tache-cold": [0.291, 0.714], "tache-cool": [0.216, 0.766], "tache-mild": [0.286, 0.671], "tache-hot": [0.321, 0.726], "tache-rain": [0.257, 0.863], "quiff-cold": [0.307, 0.686], "quiff-cool": [0.221, 0.719], "quiff-mild": [0.316, 0.672], "quiff-hot": [0.32, 0.682], "quiff-rain": [0.195, 0.767], "hoodie-cold": [0.27, 0.726], "hoodie-cool": [0.237, 0.774], "hoodie-mild": [0.275, 0.716], "hoodie-hot": [0.275, 0.691], "hoodie-rain": [0.251, 0.834], "beanie-cold": [0.255, 0.745], "beanie-cool": [0.225, 0.775], "beanie-mild": [0.266, 0.703], "beanie-hot": [0.302, 0.718], "beanie-rain": [0.258, 0.857], "kid-cold": [0.27, 0.805], "kid-cool": [0.215, 0.79], "kid-mild": [0.278, 0.805], "kid-hot": [0.281, 0.805], "kid-rain": [0.168, 0.77], "specs-cold": [0.318, 0.689], "specs-cool": [0.3, 0.651], "specs-mild": [0.275, 0.694], "specs-hot": [0.338, 0.694], "specs-rain": [0.182, 0.748], "pony-cold": [0.305, 0.695], "pony-cool": [0.33, 0.676], "pony-mild": [0.299, 0.676], "pony-hot": [0.32, 0.69], "pony-rain": [0.239, 0.854], "braids-cold": [0.251, 0.749], "braids-cool": [0.276, 0.77], "braids-mild": [0.261, 0.715], "braids-hot": [0.275, 0.715], "braids-rain": [0.302, 0.823], "silver-cold": [0.245, 0.755], "silver-cool": [0.198, 0.799], "silver-mild": [0.209, 0.748], "silver-hot": [0.16, 0.801], "silver-rain": [0.269, 0.856], "beard-cold": [0.22, 0.78], "beard-cool": [0.191, 0.811], "beard-mild": [0.228, 0.776], "beard-hot": [0.22, 0.784], "beard-rain": [0.287, 0.878], "stars-cold": [0.29, 0.71], "stars-cool": [0.292, 0.708], "stars-mild": [0.284, 0.685], "stars-hot": [0.287, 0.679], "stars-rain": [0.31, 0.808]};
 // THEIR CLOTHES as things of the wardrobe. Each has a name of its own: who, the weather, the kind (jamcoldcoat), a picture like every design of clothes.js, and a small one without the hook, people/clothes/<id>.webp. How each looks on another character: its shape and colors, as in doll.js. "own" is what belongs to the head of its character.
 const CUT = `puffscoldcoat puffer E8702C y 5A48B0
 puffscoldscarf scarf 35ABA3
@@ -368,7 +369,7 @@ silverhotsandals sandals FFDAA1
 silverrainraincoat raincoat ECB33A
 silverrainjeans slim 2F365A
 silverrainboots wellies C6433C
-silverrainumbrella brolly 918E8C
+silverrainumbrella brolly 3754BA
 beardcoldcoat coat 385C4A
 beardcoldscarf scarf F9EDD3
 beardcoldwoolhat beanie D16843
@@ -386,7 +387,7 @@ beardhotsandals sandals F8C787
 beardrainraincoat raincoat 457A88
 beardrainjeans slim 36312D
 beardrainboots wellies 3A4638
-beardrainumbrella brolly 7A7367
+beardrainumbrella brolly B0543A
 braidscoldcoat puffer AE99DE
 braidscoldwoolhat muffs F0F2EA
 braidscoldjeans slim 293A35
@@ -395,16 +396,34 @@ braidscooljacket bomber 9E8ACB
 braidscooltee tank F7F3E9
 braidscooljeans wide 284A3E
 braidscoolshoes sneakers FFFDF5
-braidsmildlongtee longtee FEFAEF s 9F98A3
+braidsmildlongtee longtee FEFAEF s 7F6FB8
 braidsmildjeans wide 9883C3
-braidsmildshoes sneakers 848785
+braidsmildshoes sneakers 2C5243
 braidshottee tank B29BE1
 braidshotshorts shorts 294D40
 braidshotshoes sneakers FFFFF4
 braidsrainraincoat raincoat 3B8168
 braidsrainjeans slim 2B2C35
-braidsrainboots wellies D4CFD1
-braidsrainumbrella brolly 665986`;
+braidsrainboots wellies 8D7CC1
+braidsrainumbrella brolly 9883C3
+starscoldcoat coat 5B3957
+starscoldscarf scarf EFB54D
+starscoldwoolhat beanie 2A3568
+starscoldjeans slim 252E56
+starscoldboots boots 71574C
+starscoolcoat coat 2B325C
+starscooljeans slim 4B344E
+starscoolboots boots 694A3A
+starsmildlongtee longtee FFF7E3 s 2D3568
+starsmildjeans jeans 583753
+starsmildshoes sneakers E3AE4A
+starshottee tee 2D3562 e E6B84C
+starshotshorts shorts E2D6BD
+starshotsandals sandals F6C586
+starsrainraincoat raincoat 2F5B70
+starsrainjeans slim 2D293C
+starsrainboots wellies DCA648
+starsrainumbrella brolly 2D3568`;
 const CLOTHES_OF = {}; for (const who in PEOPLE) for (const weather in PEOPLE[who]) for (const x of PEOPLE[who][weather].split("|")) { const [kind, name] = x.replace("+", "").split(":"), id = who + weather + kind; CLOTHES_OF[id] = { id, who, weather, kind, name, whole: x[0] === "+" }; NAMES[id] = x[0] === "+" ? [name, "whole"] : name; }
 // The same garment comes back in other weather: the wardrobe shows it once.
 const CLOSET = (() => { const seen = new Set(), looks = Object.fromEntries(CUT.split(/[|\n]/).map(x => [x.split(" ")[0], x.split(" ").slice(1).join(" ")])); return Object.values(CLOTHES_OF).filter(x => { const k = [x.who, x.kind, x.name, looks[x.id]].join(); if (x.kind === "socks" || seen.has(k)) return false; seen.add(k); return true; }); })();
