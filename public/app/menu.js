@@ -76,4 +76,3 @@ function choosePlace(place) {
   draw();
   return load();
 }
-

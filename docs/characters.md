@@ -30,6 +30,8 @@ There are eighteen characters, rendered beforehand from 3D models made with Blen
 - `CUT` in `public/people.js` does the same for the characters' own clothes.
 - `public/boxes.js` says where each layer stands.
 
+In the dressing room (`public/app/dress.js`), `tryOn` lays the new outfit over the character while a piece is still being carried, `pieceAt` finds the garment under a finger, and `mark` draws the edge around it.
+
 Outfits put together by the visitor are kept as the choice `look.<name>.<weather>`, as `kind:design|kind:design`. Empty means the original one.
 
 The characters' clothes hang in the wardrobe too, as `public/clothes/<name><weather><kind>.webp`.

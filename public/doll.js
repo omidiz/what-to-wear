@@ -61,7 +61,7 @@ function stack(who, worn) {
               ? { shape: "own" }
               : DOLL[x.art],
           file = ownLayer(who, x.art);
-        return file ? { shape: d.shape, file, plain: d } : { ...d };
+        return file ? { shape: d.shape, file, plain: d, key: x.key } : { ...d, key: x.key };
       })
       .filter(x => x.shape),
     has = (...s) => on.some(x => s.includes(x.shape)),

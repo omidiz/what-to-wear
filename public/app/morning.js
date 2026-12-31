@@ -90,4 +90,3 @@ $("time").onchange = async () => {
     toast(typeof e === "string" ? e : "Something broke on our side. Try again.");
   }
 };
-

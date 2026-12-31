@@ -267,4 +267,3 @@ function finder(form, input, ul, use, shown) {
 }
 const towns = finder($("search"), $("town"), $("list"), choosePlace, () => (S.place ? label(S.place) : ""));
 $("here").onclick = $("here2").onclick = locate;
-

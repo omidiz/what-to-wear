@@ -22,7 +22,8 @@
 | `app/menu.js` | The line under the weather |
 | `app/place.js` | The current location and the search for places |
 | `app/account.js` | The server, login, new accounts, messages and the name |
-| `app/wardrobe.js` | Choosing designs, dressing the character, how warm someone feels |
+| `app/wardrobe.js` | Choosing designs, the profile, how warm someone feels |
+| `app/dress.js` | The dressing room: dragging clothes onto the character and off again |
 | `app/week.js` | The week, and packing for a trip |
 | `app/picture.js` | The outfit as a picture |
 | `app/own.js` | Photos of one's own clothes |

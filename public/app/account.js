@@ -346,4 +346,3 @@ $("rename").onsubmit = async e => {
     draw();
   }
 };
-

@@ -75,50 +75,24 @@ $("rest").onclick = () => {
   go("home");
 };
 
-// Changing a design later: from the rail or from the profile. Or, "dressing", what the character wears.
-let kindOpen = null,
-  dressing = false;
+// Changing a design later: from the rail or from the profile. What the character wears is changed in dress.js.
+let kindOpen = null;
 const shelf = (all, now) =>
   `<div class="shelf">${all.map(([art, name]) => `<button type="button" class="item choice" data-art="${art}" aria-pressed="${art === now}">${pic(art, 146).replace("<img ", '<img loading="lazy" ')}<b><bdi>${esc(name)}</bdi></b></button>`).join("")}</div>`;
 function fillPick() {
   const kind = kindOpen,
-    now = dressing ? outfit.worn.find(x => x.key === kind)?.art : design(kind)[0],
-    mine = !dressing && own(now),
-    theirs = closet(kind, dressing ? outfit.who : S.mine.character).filter(
-      x => !modest() || !/^(tee|shorts)$/.test(kind),
-    );
-  $("kindsof").hidden = !dressing;
+    now = design(kind)[0],
+    mine = own(now),
+    theirs = closet(kind, S.mine.character).filter(x => !modest() || !/^(tee|shorts)$/.test(kind));
   $("options").innerHTML =
-    (dressing
-      ? `<h3>${t("From the wardrobe")}</h3>` + shelf(everyDesign(kind), now)
-      : options(kind, { width: 940, height: innerHeight * 0.7, now })) +
+    options(kind, { width: 940, height: innerHeight * 0.7, now }) +
     (theirs.length ? `<h3>${t("From the characters")}</h3>` + shelf(theirs, now) : "");
-  $("drop").hidden = !(mine || (dressing && canGo(kind)));
-  $("drop").textContent = mine ? t("Delete {0}", mine.name) : t("Take it off");
-  $("addown").hidden = dressing;
-  $("forocc").hidden = !dressing && !S.occasion;
-  $("forocc").textContent = dressing
-    ? t(
-        {
-          cold: "This outfit is for cold days.",
-          cool: "This outfit is for cool days.",
-          mild: "This outfit is for mild days.",
-          hot: "This outfit is for hot days.",
-          rain: "This outfit is for rainy days.",
-        }[outfit.weather],
-      )
-    : S.occasion
-      ? t("This is just for: {0}", t(S.occasion === "work" && set() === "children" ? "School" : OCCASION[S.occasion]))
-      : "";
-  if (dressing)
-    $("kindsof").innerHTML = DRESS_KINDS.map(
-      k =>
-        `<button type="button" data-kind="${k}" aria-pressed="${k === kind}"${outfit.worn.some(x => x.key === k) ? ' class="has"' : ""}>${title(k)}</button>`,
-    ).join("");
-}
-function choose5(kind) {
-  dressing = false;
-  openPick(kind);
+  $("drop").hidden = !mine;
+  $("drop").textContent = mine ? t("Delete {0}", mine.name) : "";
+  $("forocc").hidden = !S.occasion;
+  $("forocc").textContent = S.occasion
+    ? t("This is just for: {0}", t(S.occasion === "work" && set() === "children" ? "School" : OCCASION[S.occasion]))
+    : "";
 }
 function openPick(kind) {
   kindOpen = kind;
@@ -131,7 +105,6 @@ function openPick(kind) {
 $("options").onclick = e => {
   const b = e.target.closest("[data-art]");
   if (!b) return;
-  if (dressing) return wearIt(putOn(outfit.who, outfit.worn, kindOpen, b.dataset.art));
   take({
     [[set(), S.occasion, kindOpen].filter(Boolean).join(".")]: b.dataset.art,
     ...(own(b.dataset.art) ? { [set() + "." + kindOpen]: b.dataset.art } : {}),
@@ -141,91 +114,9 @@ $("options").onclick = e => {
   if ($("profile").open) wardrobe();
   ($("profile").open ? $("mine") : $("rails")).querySelector(`[data-kind=${kindOpen}]`)?.focus({ preventScroll: true });
 };
-// Dressing the character. Every design of a kind is there, those of the wardrobe in use first.
-const DRESS_KINDS = [
-  "coat",
-  "jacket",
-  "raincoat",
-  "sweater",
-  "longtee",
-  "tee",
-  "jeans",
-  "shorts",
-  "shoes",
-  "sandals",
-  "boots",
-  "scarf",
-  "woolhat",
-  "sunhat",
-  "umbrella",
-];
-const everyDesign = kind => {
-  const all = WARDROBE[kind],
-    more = Object.values(OCCASIONS)
-      .flatMap(o => Object.values(o).flatMap(x => x[kind]?.split(" ") ?? []))
-      .filter(x => KIND_OF[x] === kind);
-  return [...new Set([...(all[set()] ?? []), ...all.women, ...all.men, ...all.children, ...more])]
-    .filter(x => DOLL[x])
-    .map(look);
-};
-const KIND_OF = {};
-for (const k in WARDROBE) for (const s in SETS) for (const x of WARDROBE[k][s] ?? []) KIND_OF[x] ??= k;
-for (const o of Object.values(OCCASIONS))
-  for (const x of Object.values(o)) for (const k in x) for (const a of x[k].split(" ")) KIND_OF[a] ??= k;
-const canGo = kind => {
-  const x = outfit.worn.find(x => x.key === kind);
-  if (!x) return false;
-  const left = takeOff(outfit.who, outfit.worn, SLOT[kind]);
-  return !left.some(y => y.art === x.art);
-};
-function wearIt(list) {
-  const { who, weather } = outfit,
-    text = list.map(x => x.key + ":" + x.art).join("|"),
-    first = ownLook(who, weather)
-      .map(x => x.key + ":" + x.art)
-      .join("|");
-  take({ [lookKey(who, weather)]: text === first ? "" : text });
-  $("pick").close();
-  draw();
-  $("worn").querySelector(`[data-kind=${kindOpen}]`)?.focus({ preventScroll: true });
-}
-$("worn").onclick = e => {
-  const b = e.target.closest("[data-kind]");
-  if (!b || !outfit) return;
-  dressing = true;
-  const has = s => covers(outfit.worn, s) || outfit.worn.some(x => SLOT[x.key] === s);
-  let kind = b.dataset.kind;
-  if (kind === "socks") kind = "shoes";
-  openPick(
-    kind ||
-      (!has("hat")
-        ? /cold|cool|rain/.test(outfit.weather)
-          ? "woolhat"
-          : "sunhat"
-        : !has("scarf")
-          ? "scarf"
-          : !has("outer")
-            ? "jacket"
-            : "sweater"),
-  );
-  $("kindsof").querySelector("[aria-pressed=true]")?.scrollIntoView({ inline: "center", block: "nearest" });
-};
-$("kindsof").onclick = e => {
-  const b = e.target.closest("[data-kind]");
-  if (!b) return;
-  openPick(b.dataset.kind);
-  const now = $("kindsof").querySelector("[aria-pressed=true]");
-  now.focus({ preventScroll: true });
-  now.scrollIntoView({ inline: "center", block: "nearest" });
-};
-$("undress").onclick = () => {
-  take({ [lookKey(outfit.who, outfit.weather)]: "" });
-  draw();
-  $("other").focus({ preventScroll: true });
-};
 $("rails").onclick = $("mine").onclick = e => {
   const b = e.target.closest("[data-kind]");
-  if (b) choose5(b.dataset.kind);
+  if (b) openPick(b.dataset.kind);
 };
 const wardrobe = () => {
   $("mine").innerHTML = kinds()
@@ -339,4 +230,3 @@ $("join2").onclick = () => {
   go("gate");
   $("email").focus();
 };
-

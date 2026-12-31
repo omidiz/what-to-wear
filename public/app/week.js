@@ -134,4 +134,3 @@ $("trip").onclick = e => {
   const b = e.target.closest(".bag .item");
   if (b) b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true");
 };
-

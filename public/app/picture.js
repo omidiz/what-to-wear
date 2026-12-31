@@ -134,4 +134,3 @@ $("share").onclick = async () => {
   }
   $("share").disabled = false;
 };
-

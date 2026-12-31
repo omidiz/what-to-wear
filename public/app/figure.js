@@ -4,7 +4,9 @@ const person = () =>
     ? S.mine.character
     : null;
 // It stands in the middle, with what it wears around it. Its front is a picture; as soon as it turns, spinner in doll.js takes over.
-let side = 0,
+let room = null, // the dressing room, see dress.js
+  figureLayers = null, // what the character on the screen is made of, when it was dressed here
+  side = 0,
   seen = "",
   held = null,
   outfit = null,
@@ -25,7 +27,12 @@ const TURN = 360,
 const thumb = art =>
   `<img class="thumb${CLOTHES_OF[art] ? "" : " hung"}" src="${CLOTHES_OF[art] ? `/people/clothes/${art}.webp?1` : `/clothes/small/${art}.webp?1`}" alt="" draggable="false" decoding="async">`;
 function stand(who, v) {
-  const o = v ? outfitOf(who, v.items, v.hours) : { weather: "cool", worn: [], more: [] },
+  const worn = room && (madeLook(who, room.weather) ?? ownLook(who, room.weather));
+  const o = room
+      ? { weather: room.weather, worn, more: [], made: true }
+      : v
+        ? outfitOf(who, v.items, v.hours)
+        : { weather: "cool", worn: [], more: [] },
     id = who + "-" + o.weather,
     W = document.documentElement.clientWidth,
     wide = W >= 900,
@@ -38,11 +45,13 @@ function stand(who, v) {
     half = Math.max(0.5 - from, to - 0.5) + 0.01;
   const tile = x =>
       `<li><button type="button" class="wear" data-kind="${x.key}" aria-haspopup="dialog">${thumb(x.art)}<span><b>${t(x.name)}</b>${x.time ? `<small>${x.time}</small>` : ""}</span></button></li>`,
-    n = o.worn.length + 1;
-  $("worn").innerHTML = v
-    ? o.worn.map(tile).join("") +
-      `<li><button type="button" class="wear" data-kind="" aria-haspopup="dialog"><i class="thumb plus" aria-hidden="true"></i><span><b>${t("Add")}</b></span></button></li>`
-    : "";
+    n = o.worn.length + (room ? 0 : 1);
+  $("worn").innerHTML = room
+    ? o.worn.map(tile).join("")
+    : v
+      ? o.worn.map(tile).join("") +
+        `<li><button type="button" class="wear" data-kind="" aria-haspopup="dialog"><i class="thumb plus" aria-hidden="true"></i><span><b>${t("Add")}</b></span></button></li>`
+      : "";
   $("person").style.setProperty("--rows", Math.ceil(n / 2));
   $("more").innerHTML = o.more.length
     ? `${t("Don't forget:")} ` +
@@ -52,14 +61,21 @@ function stand(who, v) {
     : "";
   $("more").hidden = !o.more.length;
   $("drag").hidden = read("turned", false);
-  $("undress").hidden = !o.made;
-  const room =
+  const free =
       innerHeight -
       $("times").offsetHeight -
       (wide ? $("now").offsetTop + 6 : $("stage").offsetTop + $("under").offsetHeight) -
       12,
-    most = wide ? 860 : Math.min(640, (W - 2 * 92) / (2 * half * k)),
-    h = Math.round(Math.min(Math.max(room, wide ? 420 : 330), most)),
+    most = room
+      ? Math.min(860, ($("stage").clientWidth - 2 * 90) / (2 * half * k))
+      : wide
+        ? 860
+        : Math.min(640, (W - 2 * 92) / (2 * half * k)),
+    h = Math.round(
+      room
+        ? Math.max(180, Math.min($("stage").clientHeight - 12, most))
+        : Math.min(Math.max(free, wide ? 420 : 330), most),
+    ),
     full = h * k,
     box = $("home").style;
   box.setProperty("--h", h + "px");
@@ -69,13 +85,14 @@ function stand(who, v) {
   box.setProperty("--foot", $("times").offsetHeight + "px");
   box.setProperty("--below", wide ? $("under").offsetHeight + "px" : "0px");
   $("figure").setAttribute("aria-valuetext", [...o.worn, ...o.more].map(x => t(x.name)).join(comma));
-  const key = id + (o.made ? S.mine[lookKey(who, o.weather)] : "");
+  const key = id + (o.made ? "=" + (S.mine[lookKey(who, o.weather)] || "own") : "");
   if (seen === key) return turnTo(side);
   const same = seen.startsWith(id);
   seen = key;
   if (!same) side = 0;
   still();
   spinner.clear();
+  figureLayers = null;
   turnTo(side);
   const alive = () => seen === key;
   (o.made ? showMade(who, outfit.worn, alive, same) : showOwn(who, o.weather, alive)).catch(() => {
@@ -154,12 +171,17 @@ async function ownSides(who, weather, alive) {
 }
 // An outfit put together here: colored and laid over each other on this device.
 async function showMade(who, worn, alive, same) {
-  if (same) $("front").style.opacity = 0.55;
+  if (same && !room) $("front").style.opacity = 0.55;
   const layers = await layersOf(who, worn);
   if (!alive()) return;
   const c = dressedFront(layers);
   await front(c.toDataURL("image/webp", 0.95), !same);
   if (!alive()) return;
+  figureLayers = layers;
+  if (room) {
+    tryEnd();
+    mark();
+  }
   await idle();
   const all = await dressedSides(layers, (navigator.deviceMemory ?? 8) < 4 ? 560 : 726, alive);
   if (!all || !alive()) return;
@@ -175,6 +197,7 @@ function turnTo(at) {
   $("sides").hidden = !on;
   $("front").style.visibility = on ? "hidden" : "";
   $("figure").setAttribute("aria-valuenow", Math.round(a) % TURN);
+  if (room && !carried?.go) mark();
 }
 function still() {
   cancelAnimationFrame(moving_);
@@ -220,12 +243,39 @@ function turned() {
     if (e.button) return;
     still();
     const px = Math.max(110, f.offsetWidth);
-    held = { x: e.clientX, from: side, to: side, k: 150 / px, past: [[e.timeStamp, side]] };
+    held = {
+      x: e.clientX,
+      y: e.clientY,
+      at: e.timeStamp,
+      from: side,
+      to: side,
+      k: 150 / px,
+      past: [[e.timeStamp, side]],
+    };
+    // In the dressing room the piece that is picked up comes along with the finger. Any other one does when it is pulled up or down.
+    held.piece = room && side % 30 === 0 ? pieceAt(e.clientX, e.clientY) : null;
+    if (held.piece && held.piece === room.picked) {
+      const kind = held.piece;
+      held = null;
+      return carry(e, kind, wears(kind).art, true, null);
+    }
     f.setPointerCapture(e.pointerId);
     wanted?.();
   };
   f.onpointermove = e => {
     if (!held) return;
+    if (held.piece && !held.turning) {
+      const dx = Math.abs(e.clientX - held.x),
+        dy = Math.abs(e.clientY - held.y);
+      if (Math.hypot(dx, dy) < 8) return;
+      if (dy > dx * 1.3) {
+        const kind = held.piece;
+        held = null;
+        carry(e, kind, wears(kind).art, true, null);
+        return;
+      }
+      held.turning = true;
+    }
     held.to = held.from - (e.clientX - held.x) * held.k;
     held.past.push([e.timeStamp, held.to]);
     if (held.past.length > 6) held.past.shift();
@@ -242,9 +292,12 @@ function turned() {
     const [[t0, a]] = held.past,
       ms = e.timeStamp - t0;
     speed = ms > 0 && ms < 160 ? Math.max(-1.4, Math.min(1.4, (held.to - a) / ms)) : 0;
+    const tap =
+      e.type === "pointerup" && Math.hypot(e.clientX - held.x, e.clientY - held.y) < 7 && e.timeStamp - held.at < 600;
     side = held.to;
     held = null;
     settle();
+    if (tap) tapped(e.clientX, e.clientY);
   };
   f.onkeydown = e => {
     const d = { ArrowLeft: 1, ArrowRight: -1, ArrowUp: 1, ArrowDown: -1 }[e.key];
@@ -267,6 +320,12 @@ function turned() {
     }
     turned();
   };
+}
+// A tap on the character picks up what it wears there. Outside the dressing room it opens it.
+function tapped(x, y) {
+  if (!room) return enterRoom();
+  const kind = pieceAt(x, y);
+  pick(kind === room.picked ? null : kind);
 }
 // Choosing a character: once at the start, and again from the outfit.
 function askWho() {
@@ -299,4 +358,3 @@ $("show").onclick = () => {
   draw();
   $("show").focus({ preventScroll: true });
 };
-

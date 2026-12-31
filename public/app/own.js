@@ -237,7 +237,6 @@ $("ownform").onsubmit = async e => {
   toast("It's on the rail!");
 };
 $("drop").onclick = async () => {
-  if (dressing) return wearIt(takeOff(outfit.who, outfit.worn, SLOT[kindOpen]));
   const id = design(kindOpen)[0],
     x = own(id);
   if (!x) return;
@@ -261,4 +260,3 @@ $("drop").onclick = async () => {
 const closeAll = () => {
   for (const d of document.querySelectorAll("dialog[open]")) d.close();
 };
-

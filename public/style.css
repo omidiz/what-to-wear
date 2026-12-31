@@ -1623,13 +1623,13 @@ dialog .pick select {
   .with #now h1 {
     font-size: clamp(34px, 3.7vw, 56px);
   }
-  .with #stage {
+  #home:not(.dressing) #stage {
     position: static;
   }
   #home.with {
     position: relative;
   }
-  #person {
+  #home:not(.dressing) #person {
     position: absolute;
     z-index: 1;
     bottom: calc(var(--foot) + 6px);
@@ -1640,15 +1640,15 @@ dialog .pick select {
     padding: 0;
     pointer-events: none;
   }
-  #person > * {
+  #home:not(.dressing) #person > * {
     pointer-events: auto;
   }
-  #figure {
+  #home:not(.dressing) #figure {
     position: absolute;
     top: 0;
     left: calc(50vw - var(--w) / 2);
   }
-  #worn {
+  #home:not(.dressing) #worn {
     position: absolute;
     inset-inline-start: calc(50vw + var(--w) / 2 + 22px);
     top: 0;
@@ -1662,10 +1662,10 @@ dialog .pick select {
     margin: 0;
     padding: 0;
   }
-  #worn li {
+  #home:not(.dressing) #worn li {
     display: block;
   }
-  .wear {
+  #home:not(.dressing) .wear {
     display: flex;
     align-items: center;
     gap: 14px;
@@ -1673,16 +1673,16 @@ dialog .pick select {
     padding: 3px 16px 3px 3px;
     text-align: start;
   }
-  [dir="rtl"] .wear {
+  [dir="rtl"] #home:not(.dressing) .wear {
     padding: 3px 3px 3px 16px;
   }
-  .wear b {
+  #home:not(.dressing) .wear b {
     font-size: 18px;
   }
-  .wear small {
+  #home:not(.dressing) .wear small {
     font-size: 15px;
   }
-  .thumb {
+  #home:not(.dressing) .thumb {
     flex: none;
     width: clamp(52px, 8.4vh, 84px);
     height: clamp(52px, 8.4vh, 84px);
@@ -1702,19 +1702,327 @@ dialog .pick select {
     justify-content: flex-start;
   }
 }
-/* Putting something else on. */
+/* The dressing room: the character with what it wears, and all the clothes beside it. On a phone they lie below, on a wide screen at the side. */
+#home.dressing {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+}
+#roombar,
+#closet {
+  text-shadow: none;
+}
+.dressing > :is(header, #now, #tools, #times),
+.dressing #under,
+#home:not(.dressing) > :is(#roombar, #closet) {
+  display: none !important;
+}
+#roombar {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  gap: 8px 18px;
+  padding: max(12px, env(safe-area-inset-top)) var(--gap) 4px;
+}
+#roombar div {
+  flex: 1;
+}
+#roombar h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  outline: 0;
+}
+#roombar p {
+  margin: 0;
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 1.3;
+}
+#roombar :is(h2, p, .link) {
+  text-shadow: 0 1px 4px #0008;
+}
+#ready {
+  background: var(--ink);
+  color: #0e3337;
+}
+#undo:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.dressing #stage {
+  grid-area: 2 / 1;
+  overflow: hidden;
+  padding: 0;
+}
+.dressing #figure {
+  touch-action: none;
+}
+.dressing .wear {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+.wear[aria-pressed="true"] .thumb {
+  background: #ffffff4d;
+  box-shadow: 0 0 0 2.5px var(--ink);
+}
+.wear.gone .thumb {
+  opacity: 0.35;
+}
+#figure.tried > :is(#front, #sides) {
+  opacity: 0;
+  transition: none;
+}
+#mark {
+  filter: drop-shadow(0 0 4px #fff9);
+}
+#figure.settle {
+  animation: settle 0.34s cubic-bezier(0.3, 1.6, 0.5, 1);
+  transform-origin: 50% 97%;
+}
+@keyframes settle {
+  from {
+    transform: scale(1.025, 0.975);
+  }
+}
+#figure::after {
+  content: "";
+  position: absolute;
+  inset: -3% -14%;
+  z-index: -1;
+  border-radius: 45%;
+  background: radial-gradient(closest-side, #fff4 30%, #fff0);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.carrying #home:not(.taking) #figure::after {
+  opacity: 0.6;
+}
+.carrying #figure.ready::after {
+  opacity: 1 !important;
+}
+#closet {
+  grid-area: 3 / 1;
+  position: relative;
+  display: grid;
+  grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
+  background: var(--deep);
+  border-radius: 24px 24px 0 0;
+  padding: 8px 0 max(8px, env(safe-area-inset-bottom));
+}
+#picked {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  padding: 0 var(--gap);
+}
+#tip {
+  flex: 1;
+  margin: 0;
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 1.3;
+}
+#tip.picked {
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 600;
+}
+#off {
+  min-height: 44px;
+  background: #ffffff29;
+}
+#shelf {
+  display: grid;
+  grid-template-rows: repeat(2, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: 82px;
+  gap: 6px 4px;
+  padding: 2px calc(var(--gap) - 8px) 4px;
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+#shelf::-webkit-scrollbar {
+  display: none;
+}
+.piece {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 4px 2px;
+  border-radius: 16px;
+  touch-action: pan-x;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+.piece b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.piece .thumb {
+  width: 64px;
+  height: 64px;
+  pointer-events: none;
+}
+.piece[aria-pressed="true"] .thumb {
+  background: #ffffff4d;
+  box-shadow: 0 0 0 2.5px var(--ink);
+}
+.piece[aria-pressed="true"] b {
+  font-weight: 700;
+}
+.piece.gone .thumb {
+  opacity: 0.35;
+}
+#leaves {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  padding: 0 var(--gap);
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--deep), transparent 8%);
+  font-size: 18px;
+  font-weight: 600;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+.taking #leaves {
+  opacity: 1;
+}
+.carrying,
+.carrying * {
+  cursor: grabbing !important;
+}
+#ghost {
+  position: fixed;
+  z-index: 9;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+#ghost .thumb {
+  width: 104px;
+  height: 104px;
+  margin: -52px 0 0 -52px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 10px 12px #0009);
+  transition:
+    scale 0.18s,
+    opacity 0.18s;
+}
+#ghost.on .thumb {
+  scale: 0.5;
+  opacity: 0.75;
+}
+#said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (max-width: 899px) and (max-height: 740px) {
+  #shelf {
+    grid-template-rows: auto;
+  }
+  .piece .thumb {
+    width: 60px;
+    height: 60px;
+  }
+}
+/* On a very small phone the names show only once a piece is picked up. */
+@media (max-width: 899px) and (max-height: 620px) and (orientation: portrait) {
+  .dressing .wear b {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+@media (hover: hover) {
+  .piece:hover .thumb {
+    background: #ffffff47;
+  }
+}
+@media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
+  #home.dressing {
+    grid-template: auto minmax(0, 1fr) / minmax(300px, 46vw) minmax(0, 1fr);
+  }
+  #closet {
+    grid-area: 1 / 1 / 3 / 2;
+    border-radius: 0;
+    padding: max(12px, env(safe-area-inset-top)) 0 0;
+  }
+  #roombar {
+    grid-area: 1 / 2;
+  }
+  .dressing #stage {
+    grid-area: 2 / 2;
+  }
+  #shelf {
+    grid-template: none;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    align-content: start;
+    gap: 12px 4px;
+    padding-bottom: 24px;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+  }
+  .piece {
+    touch-action: pan-y;
+  }
+}
+@media (min-width: 900px) {
+  #shelf {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  }
+  .piece .thumb {
+    width: 84px;
+    height: 84px;
+  }
+  .piece b {
+    font-size: 14.5px;
+  }
+  .dressing .wear {
+    max-width: 150px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #figure.settle {
+    animation: none;
+  }
+}
 #kindsof {
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  padding: 2px 24px 14px;
+  padding: 2px var(--gap) 10px;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
 }
 #kindsof::-webkit-scrollbar {
-  display: none;
-}
-#kindsof[hidden] {
   display: none;
 }
 #kindsof button {
@@ -1722,7 +2030,7 @@ dialog .pick select {
   min-height: 44px;
   padding: 0 17px;
   border-radius: 22px;
-  background: var(--lift);
+  background: #ffffff1c;
   font-weight: 600;
   font-size: 15.5px;
 }

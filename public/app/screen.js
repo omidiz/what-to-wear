@@ -146,4 +146,3 @@ $("times").onclick = e => {
   draw();
   $("times").querySelector("[aria-pressed=true]").focus({ preventScroll: true });
 };
-
