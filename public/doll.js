@@ -114,18 +114,20 @@ const kept_ = src => {
   }
   return get_.get(src);
 };
-async function layersOf(who, worn) {
+// "flat": only what the front needs, for a small picture. It is not kept.
+async function layersOf(who, worn, flat) {
   return Promise.all(
     stack(who, worn).map(async l => {
       const file = l.file ?? l.shape,
         get = (name, needed) => {
-          const p = kept_(layerPic(who, name));
+          const src = layerPic(who, name),
+            p = flat ? (get_.get(src) ?? loadPic(src)) : kept_(src);
           return needed ? p : p.catch(() => null);
         },
         keep = !l.file && ["sneakers", "hightops", "boots", "sandals", "brolly"].includes(l.shape);
       const [pic, deep, over, own] = await Promise.all([
         get(file, true),
-        get(file + "-depth", true),
+        flat ? null : get(file + "-depth", true),
         l.mark && !l.file ? get(l.shape + "-" + MARKS[l.mark]) : null,
         keep ? get(l.shape + "-own") : null,
       ]);

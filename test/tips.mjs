@@ -16,7 +16,7 @@ vm.runInContext(
   ["fa.js", "clothes.js", "outfit.js", "people.js", "boxes.js", "doll.js", "tips.js"]
     .map(f => fs.readFileSync(new URL(f, D), "utf8"))
     .join("\n") +
-    "\nglobalThis.X = { S, FA, SETS, PEOPLE, WARDROBE, SLOT, KIND_OF, CLOTHES_OF, NAMES, REASONS, NOUN, NOUN_OF, choose, putOn, ownLook, covers, thing, pieceOf, shown, missing, tooWarm, kindsFor, tipsFor, finish, reason, colorName, lch, setL: x => (L = x) };",
+    "\nglobalThis.X = { S, FA, SETS, PEOPLE, WARDROBE, SLOT, KIND_OF, CLOTHES_OF, NAMES, REASONS, NOUN, NOUN_OF, choose, putOn, ownLook, covers, thing, pieceOf, shown, clearly, missing, tooWarm, kindsFor, tipsFor, finish, reason, harmony, looksFor, THEMES, STYLES, colorName, lch, setL: x => (L = x) };",
   c,
 );
 const X = c.X,
@@ -82,36 +82,30 @@ for (const wardrobe in SETS)
               );
             // Is it true?
             const others = seen.filter(y => y !== x),
-              [a, b] = reason.words;
-            if (["same", "shade", "accent", "bold", "fresh"].includes(reason.type)) assert.equal(x.name, a, at + art);
-            if (["same", "shade"].includes(reason.type))
-              assert.ok(
-                others.some(y => y.noun === b && y.name === a),
-                at + art,
+              [a, b] = reason.words,
+              { type } = reason,
+              says = (ok, what = "not true") => assert.ok(ok, [at, what, art, type, a, b].join(" "));
+            if (["same", "lighter", "deeper", "accent", "bold", "fresh"].includes(type)) says(x.name === a);
+            if (["same", "lighter", "deeper"].includes(type))
+              says(
+                others.some(
+                  y =>
+                    y.noun === b && y.name === a && (type === "same" || y.color.l < x.color.l === (type === "lighter")),
+                ),
               );
-            if (reason.type === "picks")
-              assert.ok(
-                others.some(y => y.noun === b && y.second?.name === a),
-                at + art,
-              );
-            if (reason.type === "bold")
-              assert.ok(
-                others.some(y => y.name === b),
-                at + art,
-              );
-            if (["calm", "smart", "dressy", "sporty"].includes(reason.type))
-              assert.ok(
-                others.some(y => y.noun === a),
-                at + art,
-              );
-            if (["accent", "fresh", "bold"].includes(reason.type))
-              assert.ok(!others.some(y => y.name === a), at + " is there already: " + art);
-            if (reason.type === "easy") assert.ok(x.quiet, at + art);
-            if (reason.type === "warm") assert.ok(!["hot", "mild"].includes(weather), at + art);
+            if (type === "picks") says(others.some(y => y.noun === b && y.second?.name === a));
+            if (type === "bold") says(others.some(y => y.name === b));
+            if (["calm", "smart", "dreamy", "active", "fun", "outside"].includes(type))
+              says(others.some(y => y.noun === a));
+            if (["accent", "fresh", "bold"].includes(type)) says(!others.some(y => y.name === a), "is there already");
+            if (type === "easy") says(x.quiet);
+            if (["coat", "scarf", "woolhat"].includes(type)) says(!["hot", "mild"].includes(weather));
+            if (["umbrella", "raincoat", "puddles"].includes(type)) says(weather === "rain");
+            if (type === "sun") says(weather === "hot");
             for (const w of reason.words) assert.ok(FA[w], "no Persian for " + w);
             for (const l of ["en", "fa"]) {
               X.setL(l);
-              const text = X.reason(reason);
+              const text = X.reason(reason, art);
               assert.ok(!/[{}]|undefined/.test(text), text);
               if (l === "fa") assert.ok(!/[a-z]/i.test(text), text);
             }
@@ -119,7 +113,11 @@ for (const wardrobe in SETS)
           }
         }
         slow = Math.max(slow, performance.now() - t0);
-        const done = X.finish(who, list, items);
+        const done = X.finish(who, list, items, weather);
+        assert.ok(
+          weather !== "cold" || !done.some(x => x.key === "shoes" && !list.includes(x)),
+          at + " finishes with shoes in the frost",
+        );
         assert.deepEqual([...X.missing(done, items)], [], at + " still missing");
         assert.ok(X.covers(done, "legs") && done.some(x => ["top", "sweater", "outer"].includes(SLOT[x.key])), at);
         assert.equal(
@@ -132,8 +130,45 @@ for (const wardrobe in SETS)
           at + " finished too warm",
         );
       }
-for (const x of [...Object.values(X.REASONS), ...Object.values(X.NOUN), ...Object.values(X.NOUN_OF)])
-  assert.ok(FA[x], "no Persian for " + x);
+// The whole looks: three at once, three times in a row, each really what its name says and complete for the weather.
+const themes = {};
+let looks = 0,
+  slowest = 0;
+for (const wardrobe in SETS)
+  for (const who in PEOPLE)
+    for (const weather in DAYS) {
+      S.mine = { wardrobe };
+      const hours = DAYS[weather],
+        items = X.choose(hours).map(([key]) => ({ key })),
+        past = [],
+        used = [],
+        at = [wardrobe, who, weather].join(" ");
+      for (let round = 0; round < 3; round++) {
+        const t0 = performance.now(),
+          three = X.looksFor({ who, weather, items, hours }, past, used);
+        slowest = Math.max(slowest, performance.now() - t0);
+        assert.ok(three.length === 3 || round > 0, `${at}: ${three.length} looks in round ${round}`);
+        for (const x of three) {
+          looks++;
+          themes[x.theme] = (themes[x.theme] ?? 0) + 1;
+          past.push(x.theme);
+          used.push(...x.list.map(y => y.art));
+          assert.ok(X.THEMES[x.theme].is(X.clearly(x.list)), at + " is not " + x.theme);
+          assert.deepEqual([...X.missing(x.list, items)], [], at + " " + x.theme);
+          assert.equal(X.tooWarm(x.list, items, hours).length, 0, at + " too warm");
+          assert.equal(new Set(x.list.map(y => SLOT[y.key])).size, x.list.length, at + " two for one place");
+          assert.ok(X.covers(x.list, "legs"), at);
+          if (wardrobe === "children")
+            for (const y of x.list)
+              assert.ok(CLOTHES_OF[y.art]?.who === who || WARDROBE[y.key].children.includes(y.art), at);
+        }
+      }
+    }
+const texts = Object.values(X.THEMES).flatMap(x => [...x.name, ...x.line]);
+for (const x of [...texts, ...Object.values(X.REASONS).flat()]) assert.ok(FA[x], "no Persian for " + x);
+for (const x in KIND_OF) if (!["tunic", "headscarf"].includes(KIND_OF[x])) assert.ok(X.STYLES[x], "no style for " + x);
+for (const x in X.STYLES) assert.ok(KIND_OF[x], "no such design: " + x);
+for (const x of [...Object.values(X.NOUN), ...Object.values(X.NOUN_OF)]) assert.ok(FA[x], "no Persian for " + x);
 assert.deepEqual(
   [
     "F2F1EE",
@@ -154,3 +189,4 @@ assert.deepEqual(
   ),
 );
 console.log("tips: all right,", count, "tips,", JSON.stringify(types));
+console.log("looks: all right,", looks, "looks, slowest", Math.round(slowest), "ms,", JSON.stringify(themes));

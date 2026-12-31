@@ -32,7 +32,7 @@
 | `outfit.js` | What to wear in which weather. Also used by `sw.js` for the morning message |
 | `people.js` | What each character wears, and which outfit suits the plan of the day |
 | `doll.js`, `boxes.js` | Turning and dressing the characters |
-| `tips.js` | Styling tips: what goes well with what, and why |
+| `tips.js` | Styling tips: whole looks for the weather, what goes well with what, and why |
 | `clothes.js` | The designs of the wardrobe |
 | `sky.js` | The sky in the background |
 | `fa.js` | The Persian texts |
