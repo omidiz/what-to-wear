@@ -4,5 +4,4 @@ The app does not use this folder. Its characters are in [`public/people`](../pub
 
 | Folder | What it holds |
 |---|---|
-| [`to-use`](to-use) | Reference pictures for characters |
 | [`saved`](saved) | Earlier sets, kept for later |
