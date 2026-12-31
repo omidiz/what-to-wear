@@ -1,6 +1,7 @@
 // Is every character complete? Run it on what comes from the characters' repository before it is merged. The rules are in docs/character-pack.md. node test/pack.mjs [name ...]
 import fs from "fs";
 import vm from "vm";
+import { stampOf } from "../tools/stamp.mjs";
 const D = new URL("../public/", import.meta.url),
   c = vm.createContext({
     navigator: { language: "en-GB" },
@@ -23,7 +24,7 @@ const WEATHER = ["cold", "cool", "mild", "hot", "rain"],
   MOST_FILES = 20000, // of Cloudflare Pages without a paid plan
   MOST_BYTES = 5.5e6, // of the layers of one character
   bad = [];
-const is = (ok, ...what) => ok || bad.push(what.join(" "));
+const is = (ok, ...what) => ok || (bad.push(what.join(" ")), false);
 // The size of a WebP picture, from its first bytes.
 function size(file) {
   const u = new URL(file, D);
@@ -94,6 +95,19 @@ for (const who of cast) {
     is(BOXES[who]?.[s], who, "no box for", s);
     is(has.has(s + ".webp"), who, "no layer", s);
     is(has.has(s + "-depth.webp"), who, "no depth of", s);
+  }
+  // What photos of the visitor's own clothes are laid on. It must belong to the layers of today.
+  if (
+    ["measures.json", "coatshut.webp", "coatshut-depth.webp"].every(f =>
+      is(has.has(f), who, "has no", f, "- run tools/measures.mjs"),
+    )
+  ) {
+    const m = JSON.parse(fs.readFileSync(new URL(`people/layers/${who}/measures.json`, D)));
+    is(m.made === stampOf(who), who, "its layers have changed: run tools/measures.mjs", who);
+    for (const s of ["tee", "longtee", "sweater", "coat"])
+      is(m[s]?.sh < m[s]?.pit && m[s]?.pit < m[s]?.low && m[s]?.a.every(Number.isFinite), who, "wrong measures of", s);
+    const pic = size(`people/layers/${who}/coatshut.webp`);
+    if (pic) is(pic[0] % 6 === 0 && pic[1] % 2 === 0, who, "coatshut has not 6 x 2 sides");
   }
   for (const m of marked) is(has.has(m + ".webp"), who, "no mask", m);
   for (const [s, b] of Object.entries(BOXES[who] ?? {})) {
