@@ -6,12 +6,28 @@ const D = new URL("../public/", import.meta.url),
 export function known() {
   const c = vm.createContext({ navigator: { language: "en" }, Intl, AbortSignal, Date, Math, devicePixelRatio: 1 });
   vm.runInContext(
-    ["fa.js", "clothes.js", "outfit.js", "people.js", "boxes.js", "doll.js", "sky.js"]
+    ["fa.js", "clothes.js", "outfit.js", "people.js", "boxes.js", "doll.js", "tips.js", "sky.js", "themes.js"]
       .map(f => fs.readFileSync(new URL(f, D), "utf8"))
-      .join("\n") + "\nglobalThis.X = { WARDROBE, OCCASIONS, CLOTHES_OF, PEOPLE, SLOT, SKIES, DOLL };",
+      .join("\n") +
+      "\nglobalThis.X = { WARDROBE, OCCASIONS, CLOTHES_OF, PEOPLE, SLOT, SKIES, DOLL, DAILY, SHADES, themeOf, fits, patterned, lch, colorName };",
     c,
   );
-  const { WARDROBE, OCCASIONS, CLOTHES_OF, PEOPLE, SLOT, SKIES, DOLL } = c.X,
+  const {
+      WARDROBE,
+      OCCASIONS,
+      CLOTHES_OF,
+      PEOPLE,
+      SLOT,
+      SKIES,
+      DOLL,
+      DAILY,
+      SHADES,
+      themeOf,
+      fits,
+      patterned,
+      lch,
+      colorName,
+    } = c.X,
     // A design may be there for more than one kind, such as loafers in place of sandals. So they are listed by where they go.
     of = slot =>
       [
@@ -28,7 +44,10 @@ export function known() {
                 .map(x => x.id),
             ]),
         ),
-      ].filter(a => DOLL[a]);
+      ].filter(a => DOLL[a]),
+    arts = [...new Set(Object.values(SLOT))].flatMap(of),
+    shades = {};
+  for (const a of new Set(arts)) (shades[colorName(lch(DOLL[a].color))] ??= []).push(a);
   return `// Made by tools/known.mjs from the files of the app: what a post may contain.
 export const CAST = ${JSON.stringify(Object.keys(PEOPLE).join(" "))}.split(" ");
 export const SKY = ${JSON.stringify(
@@ -41,6 +60,36 @@ export const SLOT = ${JSON.stringify(SLOT)};
 export const DESIGNS = {
 ${[...new Set(Object.values(SLOT))].map(s => `  ${s}: new Set("${of(s).join(" ")}".split(" ")),`).join("\n")}
 };
+// The theme of the day, as in public/themes.js.
+const DAILY = ${JSON.stringify(DAILY)},
+  SHADES = ${JSON.stringify(SHADES)},
+  lch = ${lch},
+  colorName = ${colorName};
+const COLOR = {};
+for (const [color, all] of Object.entries({
+${Object.entries(shades)
+  .map(([c, all]) => `  ${c}: "${all.join(" ")}",`)
+  .join("\n")}
+}))
+  for (const art of all.split(" ")) COLOR[art] = color;
+const PATTERNED = new Set("${[...new Set(arts)].filter(patterned).join(" ")}".split(" "));
+export const THEMES = Object.keys(DAILY);
+export ${themeOf}
+${fits}
+// "worn" as in a post, "own": the colors and patterns of clothes from photos. The theme that it fits on that day, or an empty text.
+export function themeFor(day, worn, own = {}) {
+  const pieces = worn.split("|").map(x => {
+      const [kind, art] = x.split(":"),
+        my = own[art];
+      return {
+        slot: SLOT[kind],
+        color: my ? colorName(lch(my.color)) : COLOR[art],
+        pattern: my ? !!my.pattern : PATTERNED.has(art),
+      };
+    }),
+    theme = themeOf(day);
+  return fits(theme, pieces) ? theme : "";
+}
 `;
 }
 if (process.argv[1]?.endsWith("known.mjs")) {

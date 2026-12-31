@@ -1,12 +1,13 @@
 // POSTS AND EXPLORE: public names, looks that are public for 24 hours, likes, following, blocking, reports, and the page of the owner.
 // A look is a recipe: a character, its clothes, a pose and a background. The app draws it. Only clothes from the visitors' own photos come as pictures, already laid around the character.
 import { HEADERS, MINUTE, Stop, body, bytesOf, calm, hex, limit, random, reply, who } from "./base.js";
-import { CAST, DESIGNS, SKY, SLOT } from "./known.js";
+import { CAST, DESIGNS, SKY, SLOT, THEMES, themeFor } from "./known.js";
 import { nameTaken } from "./names.js";
 
 const DAY = 1440 * MINUTE,
   PAGE = 24, // looks in one answer
   TO_HIDE = 3, // reports by different people that hide a look
+  KEEPS = 100, // looks that one account can keep
   STRIKES = 2, // removed clothes, after which someone shows no more of their own
   SMALL = 40000,
   LARGE = 250000,
@@ -29,6 +30,8 @@ export const CLEAR_OF = [
   "DELETE FROM reports WHERE user_id = ?",
   "DELETE FROM reports WHERE post_id IN (SELECT id FROM posts WHERE user_id = ?)",
   "DELETE FROM likes WHERE post_id IN (SELECT id FROM posts WHERE user_id = ?)",
+  "DELETE FROM kept WHERE user_id = ?",
+  "DELETE FROM kept WHERE post_id IN (SELECT id FROM posts WHERE user_id = ?)",
   "DELETE FROM post_clothes WHERE user_id = ?",
   "DELETE FROM posts WHERE user_id = ?",
   "DELETE FROM people WHERE user_id = ?",
@@ -163,16 +166,19 @@ async function looksOf(env, rows, me, owner) {
     until: x.until,
     likes: x.likes,
     liked: !!x.liked,
+    kept: !!x.kept,
+    theme: x.theme,
     mine: !!me && x.user_id === me.id,
     ...(of[x.id] && { cloth: of[x.id] }),
     ...((owner || (me && x.user_id === me.id)) && { state: x.state }),
   }));
 }
-const FIELDS = `p.*, n.name, EXISTS (SELECT 1 FROM likes l WHERE l.post_id = p.id AND l.user_id = ?1) AS liked`,
+const FIELDS = `p.*, n.name, EXISTS (SELECT 1 FROM likes l WHERE l.post_id = p.id AND l.user_id = ?1) AS liked, EXISTS (SELECT 1 FROM kept k WHERE k.post_id = p.id AND k.user_id = ?1) AS kept`,
   // Public now, and nobody here has blocked the other. Who reported a look does not see it any more.
-  OPEN = `p.until > ?2 AND p.state IN ('open', 'fine') AND n.state = 'ok'
+  FREE = `p.state IN ('open', 'fine') AND n.state = 'ok'
     AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.user_id = ?1 AND b.other_id = p.user_id) OR (b.user_id = p.user_id AND b.other_id = ?1))
-    AND NOT EXISTS (SELECT 1 FROM reports r WHERE r.post_id = p.id AND r.user_id = ?1)`;
+    AND NOT EXISTS (SELECT 1 FROM reports r WHERE r.post_id = p.id AND r.user_id = ?1)`,
+  OPEN = `p.until > ?2 AND ${FREE}`;
 
 async function explore({ request, env, url }) {
   const me = await perhaps(request, env),
@@ -180,23 +186,25 @@ async function explore({ request, env, url }) {
     weather = q.get("weather") ?? "",
     occasion = q.get("occasion"),
     of = q.get("of") ?? "",
+    theme = q.get("theme") ?? "",
     [at, id] = (q.get("before") ?? "").split("-"),
     now = Date.now();
   if (
     (weather && !WEATHERS.includes(weather)) ||
     (occasion !== null && !OCCASIONS.includes(occasion)) ||
     !["", "following"].includes(of) ||
+    (theme && !THEMES.includes(theme)) ||
     (at && (!/^\d{13}$/.test(at) || !/^[0-9a-f]{16}$/.test(id ?? "")))
   )
     throw new Stop(400, "filter");
   if (of && !me) throw new Stop(401, "login");
   const r = await env.DB.prepare(
       `SELECT ${FIELDS} FROM posts p JOIN people n ON n.user_id = p.user_id
-      WHERE p.created_at > ?3 AND (p.created_at, p.id) < (?4, ?5) AND (?6 = '' OR p.weather = ?6) AND (?7 = 'any' OR p.occasion = ?7)
+      WHERE p.created_at > ?3 AND (p.created_at, p.id) < (?4, ?5) AND (?6 = '' OR p.weather = ?6) AND (?7 = 'any' OR p.occasion = ?7) AND (?8 = '' OR p.theme = ?8)
       ${of ? "AND p.user_id IN (SELECT other_id FROM follows WHERE user_id = ?1)" : ""} AND ${OPEN}
       ORDER BY p.created_at DESC, p.id DESC LIMIT ${PAGE + 1}`,
     )
-      .bind(me?.id ?? "", now, now - DAY, at ? +at : now + DAY, id ?? "g", weather, occasion ?? "any")
+      .bind(me?.id ?? "", now, now - DAY, at ? +at : now + DAY, id ?? "g", weather, occasion ?? "any", theme)
       .all(),
     rows = r.results.slice(0, PAGE),
     last = rows.at(-1);
@@ -227,6 +235,62 @@ async function mine({ request, env }) {
       .bind(me.id)
       .all();
   return reply(200, { looks: await looksOf(env, r.results, me) });
+}
+// KEPT LOOKS. After its 24 hours a look has no name here, and a similar piece takes the place of clothes from a photo. It goes when the look goes, or when one of the two blocks the other.
+async function keep({ request, env, id }) {
+  const user = await who(request, env);
+  await calm(env, "keep:" + user.id, 300, 60);
+  if (request.method === "DELETE") {
+    await env.DB.prepare("DELETE FROM kept WHERE user_id = ? AND post_id = ?").bind(user.id, id).run();
+    return reply(200, { kept: false });
+  }
+  const x = await find(env, id, user);
+  if (x.user_id === user.id) throw new Stop(400, "own"); // one's own looks stay anyway
+  const [n, cloth] = await env.DB.batch([
+    env.DB.prepare("SELECT COUNT(*) AS n FROM kept WHERE user_id = ? AND post_id <> ?").bind(user.id, id),
+    env.DB.prepare("SELECT art, color, pattern FROM post_clothes WHERE post_id = ?").bind(id),
+  ]);
+  if (n.results[0].n >= KEEPS) throw new Stop(409, "full");
+  await env.DB.prepare("INSERT INTO kept (user_id, post_id, at, cloth) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING")
+    .bind(
+      user.id,
+      id,
+      Date.now(),
+      JSON.stringify(Object.fromEntries(cloth.results.map(c => [c.art, { color: c.color, pattern: c.pattern }]))),
+    )
+    .run();
+  return reply(200, { kept: true });
+}
+async function keptLooks({ request, env }) {
+  const me = await who(request, env),
+    now = Date.now(),
+    r = await env.DB.prepare(
+      `SELECT ${FIELDS}, k.cloth FROM kept k JOIN posts p ON p.id = k.post_id JOIN people n ON n.user_id = p.user_id
+      WHERE k.user_id = ?1 AND ${FREE} ORDER BY k.at DESC LIMIT ${KEEPS}`,
+    )
+      .bind(me.id)
+      .all(),
+    looks = await looksOf(env, r.results, me);
+  return reply(200, {
+    looks: looks.map((x, i) => {
+      if (x.until > now) return x;
+      const cloth = JSON.parse(r.results[i].cloth);
+      // Only what the drawing needs
+      return {
+        id: x.id,
+        who: x.who,
+        worn: x.worn,
+        weather: x.weather,
+        occasion: x.occasion,
+        pose: x.pose,
+        sky: x.sky,
+        kept: true,
+        mine: false,
+        past: true,
+        cloth: Object.fromEntries(Object.entries(cloth).map(([art, c]) => [art, { ...c, seen: false }])),
+      };
+    }),
+  });
 }
 // The pictures of clothes from a photo, for everyone who may see the look.
 async function clothPicture({ request, env, id, art, part }) {
@@ -350,14 +414,14 @@ async function post({ request, env, ctx }) {
   }
   await env.DB.batch([
     ...(today
-      ? ["likes", "reports", "post_clothes"].map(t =>
+      ? ["likes", "reports", "post_clothes", "kept"].map(t =>
           env.DB.prepare(`DELETE FROM ${t} WHERE post_id = ?`).bind(today.id),
         )
       : []),
     ...(today ? [env.DB.prepare("DELETE FROM posts WHERE id = ?").bind(today.id)] : []),
     env.DB.prepare("UPDATE posts SET until = ? WHERE user_id = ? AND until > ?").bind(now, user.id, now), // only the newest one is public
     env.DB.prepare(
-      "INSERT INTO posts (id, user_id, day, who, worn, weather, occasion, pose, sky, created_at, until) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO posts (id, user_id, day, who, worn, weather, occasion, pose, sky, created_at, until, theme) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     ).bind(
       id,
       user.id,
@@ -370,6 +434,7 @@ async function post({ request, env, ctx }) {
       look.sky,
       today?.created_at ?? now, // a change does not bring it to the top again
       today?.until ?? now + DAY,
+      themeFor(look.day, look.worn, Object.fromEntries(clothes.map(c => [c.art, c]))),
     ),
     ...clothes.map(c =>
       env.DB.prepare(
@@ -399,7 +464,9 @@ async function unpost({ request, env, id }) {
     x = await env.DB.prepare("SELECT id FROM posts WHERE id = ? AND user_id = ?").bind(id, user.id).first();
   if (!x) throw new Stop(404, "none");
   await env.DB.batch([
-    ...["likes", "reports", "post_clothes"].map(t => env.DB.prepare(`DELETE FROM ${t} WHERE post_id = ?`).bind(id)),
+    ...["likes", "reports", "post_clothes", "kept"].map(t =>
+      env.DB.prepare(`DELETE FROM ${t} WHERE post_id = ?`).bind(id),
+    ),
     env.DB.prepare("DELETE FROM posts WHERE id = ?").bind(id),
   ]);
   return reply(200, {});
@@ -618,6 +685,7 @@ const FIXED = {
     "GET /api/looks": explore,
     "POST /api/looks": post,
     "GET /api/looks/mine": mine,
+    "GET /api/looks/kept": keptLooks,
     "GET /api/public": async ({ env }) =>
       reply(200, {
         open: env.TURNSTILE === "off" || !!(env.TURNSTILE && env.TURNSTILE_KEY),
@@ -631,6 +699,7 @@ const FIXED = {
   WITH = [
     [/^\/api\/looks\/(?<id>[0-9a-f]{16})$/, { GET: oneLook, DELETE: unpost }],
     [/^\/api\/looks\/(?<id>[0-9a-f]{16})\/like$/, { PUT: like, DELETE: like }],
+    [/^\/api\/looks\/(?<id>[0-9a-f]{16})\/keep$/, { PUT: keep, DELETE: keep }],
     [/^\/api\/looks\/(?<id>[0-9a-f]{16})\/report$/, { POST: report }],
     [/^\/api\/looks\/(?<id>[0-9a-f]{16})\/(?<art>own-[0-9a-f]{16})\/(?<part>small|pic|deep)$/, { GET: clothPicture }],
     [/^\/api\/people\/(?<name>\w{3,20})$/, { GET: onePerson }],

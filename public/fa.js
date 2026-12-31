@@ -830,4 +830,18 @@ const FA = {
   Rain: "بارون",
   Snow: "برف",
   Thunder: "رعدوبرق",
+  // The theme of the day
+  "Something yellow": "یه چیز زرد",
+  "A hat": "کلاه",
+  "Something blue": "یه چیز آبی",
+  "A pattern": "یه چیز طرح‌دار",
+  "The colors of the earth": "رنگای خاک",
+  "All in one color": "همه‌ش یه رنگ",
+  "Something green": "یه چیز سبز",
+  "Blue and white, like the sea": "آبی و سفید، مثل دریا",
+  "Something red": "یه چیز قرمز",
+  "Four different colors": "چهار تا رنگ مختلف",
+  "Something white": "یه چیز سفید",
+  "Yellow and blue, like sun and sky": "زرد و آبی، مثل خورشید و آسمون",
+  "Red and white, like strawberries and cream": "قرمز و سفید، مثل توت‌فرنگی و خامه",
 };

@@ -1,4 +1,5 @@
 // Posts, Explore, following, reports and the owner's page, on a running copy with its local database: node test/social.mjs [address]. It makes five accounts and deletes them at the end.
+import { DESIGNS, SLOT, THEMES, themeFor, themeOf } from "../src/known.js";
 import { execFileSync } from "child_process";
 const BASE = process.argv[2] ?? "http://localhost:8787",
   K = "a".repeat(64),
@@ -309,10 +310,105 @@ is("free again", (await ids()).includes(name.dan), true);
 is("rename", (await call("PUT", "public", { name: name.cat + "x" }, cat)).d.person?.name, name.cat + "x");
 is("again too soon", (await call("PUT", "public", { name: name.cat + "y" }, cat)).d, { error: "renamed" });
 
+// The theme of the day. The server works it out itself.
+const theme = themeOf(day),
+  any = slot => {
+    const kind = Object.keys(SLOT).find(k => SLOT[k] === slot),
+      all = [...DESIGNS[slot]];
+    return kind + ":" + all[Math.floor(Math.random() * all.length)];
+  };
+let good = "",
+  poor = "";
+while (!good || !poor) {
+  const worn = [any("sweater"), any("legs"), any("feet"), any("hat")].slice(Math.random() * 2).join("|");
+  if (themeFor(day, worn)) good = worn;
+  else poor = worn;
+}
+const fit = (await send({ worn: good }, ann)).d,
+  inTheme = async t => (await ids(null, "?theme=" + t)).includes(name.ann);
+is("a look for the theme", [fit.theme, await inTheme(theme)], [theme, true]);
+is("not for another theme", await inTheme(THEMES.find(t => t !== theme)), false);
+is("a theme that is not there", (await call("GET", "looks?theme=constructor")).s, 400);
+const poorLook = (await send({ worn: poor, theme }, ann)).d;
+is("a false theme does not help", [poorLook.theme, await inTheme(theme)], ["", false]);
+
+// Keeping looks.
+const keptBy = async c => (await call("GET", "looks/kept", null, c)).d.looks,
+  P = poorLook.id;
+is("keep without an account", (await call("PUT", `looks/${P}/keep`)).s, 401);
+is("the kept ones without an account", (await call("GET", "looks/kept")).s, 401);
+is("one's own", (await call("PUT", `looks/${P}/keep`, null, ann)).d, { error: "own" });
+is("one that is not there", (await call("PUT", "looks/0123456789abcdef/keep", null, ben)).s, 404);
+is("keep", (await call("PUT", `looks/${P}/keep`, null, ben)).d, { kept: true });
+is("twice is once", (await call("PUT", `looks/${P}/keep`, null, ben)).s, 200);
+is(
+  "it is there, with its name",
+  (await keptBy(ben)).filter(x => x.id === P).map(x => [x.by, x.kept, x.past]),
+  [[name.ann, true, undefined]],
+);
+is("without a public name too", (await call("PUT", `looks/${P}/keep`, null, owner)).s, 200);
+is(
+  "only for oneself",
+  [
+    (await keptBy(cat)).length,
+    (await call("GET", "looks/" + P, null, cat)).d.kept,
+    (await call("GET", "looks/" + P)).d.kept,
+  ],
+  [0, false, false],
+);
+await call("PUT", `people/${name.ben}/block`, null, ann);
+is("not when blocked", (await keptBy(ben)).length, 0);
+await call("DELETE", `people/${name.ben}/block`, null, ann);
+is("let go", (await call("DELETE", `looks/${P}/keep`, null, owner)).d, { kept: false });
+is(
+  "it is gone",
+  (await keptBy(owner)).some(x => x.id === P),
+  false,
+);
+// Clothes from a photo, after a day
+await call("POST", "desk", { do: "free", name: name.dan }, owner);
+const art3 = await hang(dan),
+  D6 = (await withOwn(art3, dan, 6)).d.id;
+await call("PUT", `looks/${D6}/keep`, null, cat);
+is("with the clothes from the photo", (await keptBy(cat))[0].cloth[art3].seen, true);
+sql(`UPDATE posts SET until = until - 90000000, created_at = created_at - 90000000 WHERE id = '${D6}'`);
+is("after a day only the look", (await keptBy(cat))[0], {
+  id: D6,
+  who: "jam",
+  worn: `sweater:${art3}|jeans:flared`,
+  weather: "cool",
+  occasion: "",
+  pose: 1,
+  sky: "partly-night",
+  kept: true,
+  mine: false,
+  past: true,
+  cloth: { [art3]: { color: "C8141E", pattern: 0, seen: false } },
+});
+is("its picture stays private", (await call("GET", `looks/${D6}/${art3}/pic`, null, cat, true)).s, 404);
+is("nobody else can keep it now", (await call("PUT", `looks/${D6}/keep`, null, ben)).s, 404);
+await call("POST", "desk", { do: "remove", id: D6 }, owner);
+is("removed by the owner", (await keptBy(cat)).length, 0);
+await call("DELETE", "looks/" + P, null, ann);
+is("deleted by its poster", (await keptBy(ben)).length, 0);
+// At most 100
+sql(
+  `INSERT INTO kept (user_id, post_id, at) SELECT (SELECT user_id FROM people WHERE name = '${name.ben}'), id, 1 FROM (WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 100) SELECT '${T}x' || i AS id FROM n)`.replace(
+    "INSERT INTO kept",
+    `INSERT INTO posts (id, user_id, day, who, worn, weather, sky, created_at, until) WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 100) SELECT '${T}x' || i, (SELECT user_id FROM people WHERE name = '${name.cat}x'), 'd' || i, 'jam', 'sweater:cable', 'cool', 'clear', 1, 1 FROM n; INSERT INTO kept`,
+  ),
+);
+const more = (await send({}, ann)).d.id;
+is("not more than 100", (await call("PUT", `looks/${more}/keep`, null, ben)).d, { error: "full" });
+is("all of them come", (await keptBy(ben)).length, 100);
+sql(`DELETE FROM kept WHERE post_id LIKE '${T}x%'; DELETE FROM posts WHERE id LIKE '${T}x%'`);
+await call("PUT", `looks/${more}/keep`, null, ben);
+const A2 = more;
+
 // After a day.
 const B = (await send({}, ben)).d.id;
 sql(
-  `UPDATE posts SET created_at = created_at - 90000000, until = until - 90000000, day = '2020-01-01' WHERE id IN ('${B}', '${A}'); UPDATE post_clothes SET at = at - 90000000`,
+  `UPDATE posts SET created_at = created_at - 90000000, until = until - 90000000, day = '2020-01-01' WHERE id IN ('${B}', '${A}', '${A2}'); UPDATE post_clothes SET at = at - 90000000`,
 );
 is(
   "gone after a day",
@@ -352,7 +448,7 @@ is(
   [],
 );
 const rest = sql(
-  `SELECT ${["posts", "post_clothes", "likes", "follows", "blocks", "reports", "people"]
+  `SELECT ${["posts", "post_clothes", "likes", "follows", "blocks", "reports", "people", "kept"]
     .map(t => `(SELECT COUNT(*) FROM ${t} WHERE user_id NOT IN (SELECT id FROM users))`)
     .join(" + ")} AS rest`,
 ).toString();
