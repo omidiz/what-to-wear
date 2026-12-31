@@ -18,7 +18,7 @@ Characters, shapes of clothing and scenes are made in a repository of their own,
 ## How a pack arrives
 
 1. The pack is a branch `characters/<what>`, started from `next`, with only the files above.
-2. When the tank top, T-shirt, long-sleeve top, sweater, coat or jeans of a character have changed, or their boxes, `node tools/measures.mjs <name>` has measured it again.
+2. When the tank top, T-shirt, long-sleeve top, sweater, coat or jeans of a character have changed, or their boxes, `node tools/measures.mjs <name>` has measured it again. When any layer or box has changed, `node tools/fronts.mjs <name>` has made the small pictures again.
 3. `node test/pack.mjs <name>` and `node test/people.mjs` pass.
 4. It comes with a picture of the character: the front in all five outfits, and all around in one.
 5. It is looked at and merged into `next` here. Only this repository is ever put online.
@@ -37,6 +37,7 @@ Characters, shapes of clothing and scenes are made in a repository of their own,
 | `layers/<name>/<shape>-depth.webp` | The same, its depth |
 | `layers/<name>/<shape>-<mark>.webp` | Masks for the stripes, checks, dots and so on that some design uses |
 | `layers/<name>/measures.json`, `coatshut.webp`, `coatshut-depth.webp` | For photos of the visitors' own clothes: how wide the body and the arms are at each height, and the coat closed in front. `node tools/measures.mjs <name>` makes all three |
+| `fronts/<name>/<layer>.webp`, `fronts/made.json` | The small pictures for Explore: every layer at half size, in three poses. `node tools/fronts.mjs <name>` makes them |
 | `clothes/<name><weather><kind>.webp` | Each of its own clothes, 240 x 240 |
 
 In `people.js`: its clothes in `PEOPLE`, its places in `PLACES`, the shapes and colors of its clothes in `CUT`. In `boxes.js`: a box for each layer and its camera distance in `AWAY`.
@@ -44,7 +45,7 @@ In `people.js`: its clothes in `PEOPLE`, its places in `PLACES`, the shapes and 
 ## Limits
 
 - The layers of one character stay under 5.5 MB. Today they take about 3 MB.
-- The whole site stays under 18,000 files. Free hosting ends at 20,000. A character takes about 215.
+- The whole site stays under 18,000 files. Free hosting ends at 20,000. A character takes about 300.
 - Every name of a garment has a Persian word in `fa.js`. New words come with the pack as a list.
 
 ## Where characters come from

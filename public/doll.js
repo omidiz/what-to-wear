@@ -29,6 +29,7 @@ const LAYERS =
     ),
   HATS = ["muffs", "beanie", "cap", "sunhat"],
   OWNHAT = ["cap", "beanie"],
+  KEEPS = ["sneakers", "hightops", "boots", "sandals", "brolly"], // a part of these is never colored, such as a sole
   MARKS = { s: "stripes", c: "checks", d: "dots", h: "heart", e: "star", y: "part" };
 const NEAR = 12,
   HIGH = 800,
@@ -139,7 +140,7 @@ async function layersOf(who, worn, flat) {
             p = flat ? (get_.get(src) ?? loadPic(src)) : kept_(src);
           return needed ? p : p.catch(() => null);
         },
-        keep = !l.file && ["sneakers", "hightops", "boots", "sandals", "brolly"].includes(l.shape);
+        keep = !l.file && KEEPS.includes(l.shape);
       const [pic, deep, over, own] = await Promise.all([
         get(file, true),
         flat ? null : get(file + "-depth", true),
@@ -150,12 +151,12 @@ async function layersOf(who, worn, flat) {
     }),
   );
 }
-// One layer in its colors: all its sides, or only the first.
+// One layer in its colors: all its sides, or only the first. "alone": the picture has only one side.
 function paint(l, one) {
   const W = l.pic.naturalWidth,
     H = l.pic.naturalHeight,
-    w = one ? W / 6 : W,
-    h = one ? H / 2 : H,
+    w = one && !l.alone ? W / 6 : W,
+    h = one && !l.alone ? H / 2 : H,
     c = sheetOf(w, h),
     g = c.getContext("2d"),
     put = (g, i) => {
@@ -211,6 +212,38 @@ function dressedFront(layers) {
   const c = sheetOf(SPAN, HIGH),
     g = c.getContext("2d");
   for (const l of layers) lay(g, paint(l, true), l.box, 0, 1, true);
+  return c;
+}
+// SMALL PICTURES OF LOOKS, for Explore: people/fronts/<who>/<layer>.webp has each layer at half size, in the POSES side by side. tools/fronts.mjs makes them.
+const POSES = [0, 1, 11], // the sides: the front, and a little to each side
+  HALF = 0.5,
+  frontPic = (who, name) => `/people/fronts/${who}/${name}.webp?1`;
+// "cloth": finished pieces of someone's own clothes, by their place among the clothes: { pic, box }.
+async function smallLook(who, worn, pose = 0, cloth = {}) {
+  const cut = async (name, needed) => {
+      const i = await loadPic(frontPic(who, name)).catch(e => (needed ? Promise.reject(e) : null));
+      if (!i) return null;
+      const w = i.naturalWidth / POSES.length,
+        h = i.naturalHeight,
+        p = Object.assign(sheetOf(w, h), { naturalWidth: w, naturalHeight: h });
+      p.getContext("2d").drawImage(i, pose * w, 0, w, h, 0, 0, w, h);
+      return p;
+    },
+    layers = await Promise.all(
+      stack(who, worn).map(async l => {
+        if (l.mine) return cloth[l.mine] ? { alone: true, ...cloth[l.mine] } : null;
+        const file = l.file ?? l.shape,
+          [pic, over, own] = await Promise.all([
+            cut(file, true),
+            l.mark && !l.file ? cut(l.shape + "-" + MARKS[l.mark]) : null,
+            !l.file && KEEPS.includes(l.shape) ? cut(l.shape + "-own") : null,
+          ]);
+        return { ...l, alone: true, pic, over, own, box: BOXES[who][file] };
+      }),
+    ),
+    c = sheetOf(SPAN * HALF, HIGH * HALF),
+    g = c.getContext("2d");
+  for (const l of layers) if (l) lay(g, paint(l, true), l.box, 0, HALF, true);
   return c;
 }
 // Heavy work goes in small steps, and rests while a piece is carried.

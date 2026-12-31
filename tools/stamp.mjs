@@ -12,3 +12,16 @@ export function stampOf(who) {
     h.update(fs.readFileSync(new URL(`people/layers/${who}/${f}.webp`, D)));
   return h.digest("hex").slice(0, 12);
 }
+// The same for the small pictures in people/fronts: all layers without their depth.
+export const flatOf = who =>
+  fs
+    .readdirSync(new URL(`people/layers/${who}`, D))
+    .filter(f => /\.webp$/.test(f) && !/-depth\.webp$|^coatshut/.test(f))
+    .sort();
+export function frontStamp(who) {
+  const h = crypto.createHash("sha256"),
+    box = JSON.parse(fs.readFileSync(new URL("boxes.js", D), "utf8").match(/const BOXES = (\{.*\});/)[1])[who];
+  h.update(JSON.stringify(box));
+  for (const f of flatOf(who)) h.update(f).update(fs.readFileSync(new URL(`people/layers/${who}/${f}`, D)));
+  return h.digest("hex").slice(0, 12);
+}
