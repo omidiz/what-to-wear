@@ -29,6 +29,7 @@ const LAYERS =
     ),
   HATS = ["muffs", "beanie", "cap", "sunhat"],
   OWNHAT = ["cap", "beanie"],
+  KEEPS = ["sneakers", "hightops", "boots", "sandals", "brolly"], // a part of these is never colored, such as a sole
   MARKS = { s: "stripes", c: "checks", d: "dots", h: "heart", e: "star", y: "part" };
 const NEAR = 12,
   HIGH = 800,
@@ -125,12 +126,12 @@ const kept_ = src => {
   }
   return get_.get(src);
 };
-// "flat": only what the front needs, for a small picture. It is not kept.
-async function layersOf(who, worn, flat) {
+// "flat": only what the front needs, for a small picture. It is not kept. "cloth": finished pieces of someone else's own clothes.
+async function layersOf(who, worn, flat, cloth = {}) {
   return Promise.all(
     stack(who, worn).map(async l => {
       if (l.mine) {
-        const made = await wornOn(l.mine, who);
+        const made = await (cloth[l.mine] ?? wornOn(l.mine, who));
         return { ...l, ...made, color: null, over: null, own: null };
       }
       const file = l.file ?? l.shape,
@@ -139,7 +140,7 @@ async function layersOf(who, worn, flat) {
             p = flat ? (get_.get(src) ?? loadPic(src)) : kept_(src);
           return needed ? p : p.catch(() => null);
         },
-        keep = !l.file && ["sneakers", "hightops", "boots", "sandals", "brolly"].includes(l.shape);
+        keep = !l.file && KEEPS.includes(l.shape);
       const [pic, deep, over, own] = await Promise.all([
         get(file, true),
         flat ? null : get(file + "-depth", true),
@@ -150,12 +151,12 @@ async function layersOf(who, worn, flat) {
     }),
   );
 }
-// One layer in its colors: all its sides, or only the first.
+// One layer in its colors: all its sides, or only the first. "alone": the picture has only one side.
 function paint(l, one) {
   const W = l.pic.naturalWidth,
     H = l.pic.naturalHeight,
-    w = one ? W / 6 : W,
-    h = one ? H / 2 : H,
+    w = one && !l.alone ? W / 6 : W,
+    h = one && !l.alone ? H / 2 : H,
     c = sheetOf(w, h),
     g = c.getContext("2d"),
     put = (g, i) => {
@@ -213,12 +214,89 @@ function dressedFront(layers) {
   for (const l of layers) lay(g, paint(l, true), l.box, 0, 1, true);
   return c;
 }
+// SMALL PICTURES OF LOOKS, for Explore: people/fronts/<who>/<layer>.webp has each layer at half size, in the POSES side by side. tools/fronts.mjs makes them.
+const POSES = [0, 1, 11], // the sides: the front, and a little to each side
+  HALF = 0.5,
+  frontPic = (who, name) => `/people/fronts/${who}/${name}.webp?1`;
+// "cloth": finished pieces of someone's own clothes, by their place among the clothes: { pic, box }.
+// "weather": then an outfit that the character came with is shown as it is.
+async function smallLook(who, worn, pose = 0, cloth = {}, weather) {
+  if (weather && isOwnLook(who, weather, worn)) {
+    const i = await loadPic(frontPic(who, "own-" + weather)),
+      c = sheetOf(SPAN * HALF, HIGH * HALF),
+      w = i.naturalWidth / POSES.length;
+    c.getContext("2d").drawImage(i, pose * w, 0, w, c.height, (c.width - w) / 2, 0, w, c.height);
+    return c;
+  }
+  const cut = async (name, needed) => {
+      const i = await loadPic(frontPic(who, name)).catch(e => (needed ? Promise.reject(e) : null));
+      if (!i) return null;
+      const w = i.naturalWidth / POSES.length,
+        h = i.naturalHeight,
+        p = Object.assign(sheetOf(w, h), { naturalWidth: w, naturalHeight: h });
+      p.getContext("2d").drawImage(i, pose * w, 0, w, h, 0, 0, w, h);
+      return p;
+    },
+    layers = await Promise.all(
+      stack(who, worn).map(async l => {
+        if (l.mine) return cloth[l.mine] ? { alone: true, ...cloth[l.mine] } : null;
+        const file = l.file ?? l.shape,
+          [pic, over, own] = await Promise.all([
+            cut(file, true),
+            l.mark && !l.file ? cut(l.shape + "-" + MARKS[l.mark]) : null,
+            !l.file && KEEPS.includes(l.shape) ? cut(l.shape + "-own") : null,
+          ]);
+        return { ...l, alone: true, pic, over, own, box: BOXES[who][file] };
+      }),
+    ),
+    c = sheetOf(SPAN * HALF, HIGH * HALF),
+    g = c.getContext("2d");
+  for (const l of layers) if (l) lay(g, paint(l, true), l.box, 0, HALF, true);
+  return c;
+}
 // Heavy work goes in small steps, and rests while a piece is carried.
 let busy = () => false;
 const breath = async () => {
   do await new Promise(ok => setTimeout(ok, busy() ? 40 : 0));
   while (busy());
 };
+// All sides of the outfit that a character came with. "first": its front.
+async function ownFrames(who, weather, first, alive) {
+  const [turn, deep] = await Promise.all([
+    loadPic(personPic(who, weather, "-turn")),
+    loadPic(personPic(who, weather, "-depth")),
+  ]);
+  if (!alive()) return;
+  const w = turn.naturalWidth / 11,
+    h = turn.naturalHeight,
+    dw = deep.naturalWidth / 6,
+    dh = deep.naturalHeight / 2,
+    pics = [],
+    deeps = [];
+  for (let i = 0; i < 12; i++) {
+    const c = sheetOf(w, h),
+      g = c.getContext("2d"),
+      d = sheetOf(dw, dh);
+    g.imageSmoothingQuality = "high";
+    if (i) g.drawImage(turn, (i - 1) * w, 0, w, h, 0, 0, w, h);
+    else g.drawImage(first, 0, 0, w, h);
+    d.getContext("2d", { willReadFrequently: true }).drawImage(
+      deep,
+      (i % 6) * dw,
+      Math.floor(i / 6) * dh,
+      dw,
+      dh,
+      0,
+      0,
+      dw,
+      dh,
+    );
+    pics.push(c);
+    deeps.push(d);
+    if (i % 4 === 3) await breath();
+  }
+  return [pics, deeps];
+}
 async function dressedSides(layers, h, alive) {
   const k = h / HIGH,
     many = k =>
@@ -259,7 +337,8 @@ async function dressedSides(layers, h, alive) {
 }
 
 // TURNING. 12 pictures go around, 30 degrees apart, each with a picture of how far every point stands out. In between, the two nearest ones are really turned in space, as a fine net of points, and blended: so it turns without steps, and a phone draws it easily.
-const spinner = (() => {
+// One for each canvas on which something turns.
+const spinnerOn = id => {
   let gl,
     u,
     canvas,
@@ -389,7 +468,7 @@ void main(){v=p.xy;float eye=.5-.12*o/4.2,z=p.z;vec2 q=vec2((p.x-.5)*s.x/s.y,p.y
     },
     // pics and depths: 12 canvases each. far: how far the camera was, in heights of the picture.
     async load(pics, depths, far, alive) {
-      if (!canvas) start(document.getElementById("sides"));
+      if (!canvas) start(document.getElementById(id));
       const w = pics[0].width,
         h = pics[0].height;
       if (!gl || gl.isContextLost()) {
@@ -494,4 +573,5 @@ void main(){v=p.xy;float eye=.5-.12*o/4.2,z=p.z;vec2 q=vec2((p.x-.5)*s.x/s.y,p.y
       part(P, a);
     },
   };
-})();
+};
+const spinner = spinnerOn("sides");

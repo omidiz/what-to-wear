@@ -435,4 +435,6 @@ function outfitOf(who, items, hours) {
   const order = Object.keys(MORE), hour = x => x?.time && !(x.open && x.last && !x.off) ? x.time : "";
   return { weather, made: !!made, worn: worn.filter(p => p.item || p.key !== "umbrella" || made).map(p => ({ key: p.key, art: p.art, name: p.name, whole: p.whole, time: hour(p.item) })), more: left.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key)).map(x => ({ key: x.key, name: MORE[x.key], time: hour(x) })) };
 }
+// Is it the outfit the character came with? Then its own picture is shown, with all its patterns.
+const isOwnLook = (who, weather, list) => { const all = l => l.filter(x => x.key !== "umbrella").map(x => x.key + ":" + x.art).sort().join("|"); return all(list) === all(ownLook(who, weather)); };
 const personPic = (who, weather, side = "") => `/people/${who}-${weather}${side}.webp?1`;

@@ -7,7 +7,7 @@
 | Part | Where |
 |---|---|
 | Frontend | `public/`, plain HTML, CSS and JavaScript with no build step |
-| Backend | `src/worker.js`, the Cloudflare Worker `wear`, under `/api/` |
+| Backend | The Cloudflare Worker `wear`, under `/api/`: `src/worker.js` for accounts and clothes, `src/social.js` for Explore, `src/base.js` for what both use |
 | Database | Cloudflare D1, tables in `migrations/` |
 | Address | `deploy/pages/`, the Cloudflare Pages project `mywear`. It serves the files of `public/` itself, which is free and has no daily limit, and hands only `/api/*` and the short links `/fa` and `/en` to the Worker |
 | Old addresses | The Worker's own address and `deploy/old-address/` send visitors to the new one. `index.html` and `sw.js` in the main folder do the same for the GitHub Pages address |
@@ -28,6 +28,10 @@
 | `app/picture.js` | The outfit as a picture |
 | `app/own.js` | Adding photos of one's own clothes: the preview, the points and the back |
 | `app/worn.js` | One's own clothes on a character: fetched, wrapped and kept |
+| `app/explore.js` | The tabs, Explore, one look from all sides, a person's page |
+| `app/post.js` | Posting today's look, and the public name |
+| `app/owner.js` | The page of the owner: reports and new clothes from photos. Nobody else loads it |
+| `similar.js` | The design of the wardrobe that comes closest to one's own piece |
 | `app/morning.js` | The morning message |
 | `app/start.js` | Changing the language, and the start |
 | `outfit.js` | What to wear in which weather. Also used by `sw.js` for the morning message |
@@ -59,6 +63,15 @@ The browser asks these services itself. The place and the forecast are not sent 
 - The database has the name, the email address, those hashes, the settings, the chosen designs and the photos of clothes. Photos may take 350 MB for everyone together, so that the database stays within the free 500 MB.
 - A forgotten password needs the recovery code shown at sign-up. The Worker can also email a code, but that is off until a domain is set up (see [Development](development.md#codes-by-email)).
 - Email addresses are not verified.
+
+## Explore
+
+- **A look is a recipe,** not a picture: the character, the designs, the kind of weather, the occasion, the pose and the background. Every device draws it itself. For a grid there are small pictures of all layers in three poses (`public/people/fronts/`).
+- **One's own clothes from a photo** are sent as the finished layer, so that other devices only have to lay it on. They are deleted after 24 hours.
+- **Only known things get in.** `src/known.js` lists the characters, designs and backgrounds. `node tools/known.mjs` makes it from the files of the app, and `test/people.mjs` notices when it is old. The only text that people write is their public name, which `src/names.js` checks.
+- **Never public:** the email address, the name of the account, the place, the exact temperature and the names people give their clothes.
+- **Reports.** One report hides the clothes from a photo, three hide the look, until the owner has decided. Clothes that were removed twice can't be shown by that person any more.
+- **Public names** need Cloudflare Turnstile, against robots. Without its secret nobody can choose one, and Explore can only be looked at.
 
 ## Morning message
 

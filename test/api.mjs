@@ -71,6 +71,7 @@ is(
     name: "سارا Lee",
     choices: { "men.tee": "tank", wardrobe: "women", "women.coat": "cape" },
     clothes: [],
+    person: null,
   },
 );
 is("wrong password", (await call("POST", "/api/login", { email: mail, key: K("b") })).s, 401);

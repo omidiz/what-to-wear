@@ -135,7 +135,7 @@ function draw(note) {
     stand(who, v);
     return forMorning();
   }
-  hang(items, H - $("now").offsetTop - $("now").offsetHeight - $("times").offsetHeight - 50);
+  hang(items, H - $("now").offsetTop - $("now").offsetHeight - $("times").offsetHeight - barHeight() - 50);
   $("rails").style.opacity = v || !p ? 1 : 0.4;
   forMorning();
 }
