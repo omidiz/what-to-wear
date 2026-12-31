@@ -1,5 +1,5 @@
 // THE THEME OF THE DAY: the same one everywhere on the same date. A look fits by its colors, patterns and pieces, so nobody has to say so.
-// tools/known.mjs takes DAILY, SHADES, themeOf and fits from here for the server, which decides in the same way. test/themes.mjs checks that every wardrobe can do every theme in every weather. After a change: node tools/known.mjs.
+// tools/known.mjs takes DAILY, SHADES, themeOf and fitsTheme from here for the server, which decides in the same way. test/themes.mjs checks that every wardrobe can do every theme in every weather. After a change: node tools/known.mjs.
 const DAILY = {
   yellow: { text: "Something yellow", some: ["yellow"] },
   hat: { text: "A hat", slot: "hat" },
@@ -29,7 +29,7 @@ function themeOf(day) {
   return all[Math.floor(Date.parse(day + "T12:00:00Z") / 86400000) % all.length];
 }
 // "pieces": { slot, color, pattern } of everything that is worn. What is covered does not count, and socks don't either.
-function fits(theme, pieces) {
+function fitsTheme(theme, pieces) {
   const on = slot => pieces.some(x => x.slot === slot),
     seen = pieces.filter(
       x =>

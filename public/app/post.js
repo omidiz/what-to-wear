@@ -24,8 +24,7 @@ $("share").onclick = async () => {
   $("postmine").checked = S.person?.photos !== false;
   $("postbad").hidden = true;
   stepOf("post");
-  $("sharing").showModal();
-  $("sharing").scrollTo(0, 0);
+  raise($("sharing"));
   drawPost();
   if (S.person) {
     const p = posting_,
@@ -71,6 +70,13 @@ function sayPost() {
           ? "Everyone can see it for 24 hours, with your own clothes from the photo."
           : "Everyone can see it for 24 hours. In place of your own clothes they see something similar.",
   );
+  const day = themeOf(dayOf(new Date())),
+    fit = fitsTheme(day, piecesOf(postList()));
+  $("postthemesay").textContent = t(
+    fit ? "Your look fits today's theme: {0}." : "Today's theme: {0}.",
+    t(DAILY[day].text),
+  );
+  $("todress").hidden = fit;
   $("postgo").textContent = t(posting_.today ? "Replace today's look" : "Post it");
 }
 let draws = 0;
@@ -101,6 +107,10 @@ $("postsky").onchange = $("posttime").onchange = () => {
   drawPost();
 };
 $("postmine").onchange = drawPost;
+$("todress").onclick = () => {
+  $("sharing").close();
+  enterRoom();
+};
 $("postsave").onclick = () => savePicture($("postsave"));
 $("sharing").addEventListener("close", () => {
   posting_ = afterName = null;
@@ -197,7 +207,7 @@ async function sendPost() {
 // THE PUBLIC NAME, once before the first post, like, follow or report. "then" goes on afterwards.
 let robot = null;
 async function askName(then) {
-  if (!$("sharing").open) $("sharing").showModal();
+  if (!$("sharing").open) raise($("sharing"));
   afterName = then;
   stepOf("name");
   $("firsttime").hidden = !!S.person;

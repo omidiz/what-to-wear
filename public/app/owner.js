@@ -93,6 +93,6 @@
   };
   globalThis.openDesk = async () => {
     await fill();
-    if (!box.open) box.showModal();
+    if (!box.open) raise(box);
   };
 }

@@ -28,10 +28,19 @@ $("whose").onchange = e => {
   draw();
 };
 let toastTimer;
+// Windows can lie over each other. "raise" opens one on top, also when it is open further down.
+let risen = 0;
+function raise(box) {
+  if (box.open) box.close();
+  box.risen = ++risen;
+  box.showModal();
+  box.scrollTo(0, 0);
+}
+const topBox = () =>
+  [...document.querySelectorAll("dialog[open]")].sort((a, b) => (a.risen ?? 0) - (b.risen ?? 0)).at(-1);
 function toast(text) {
   clearTimeout(toastTimer);
-  const box = document.querySelector("dialog[open]:last-of-type");
-  (box ?? document.body).append($("toast"));
+  (topBox() ?? document.body).append($("toast"));
   $("toast").textContent = t(text);
   $("toast").hidden = false;
   toastTimer = setTimeout(() => {

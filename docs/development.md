@@ -22,6 +22,7 @@ npm test
 | `test/api.mjs` | The API of the running copy: accounts and clothes |
 | `test/social.mjs` | The API for Explore: posts, likes, following, blocking, reports and the owner |
 | `test/pack.mjs` | The files of the characters |
+| `test/themes.mjs` | The themes of the day |
 
 The local copy has no check against robots, and the account `owner@example.com` is its owner.
 

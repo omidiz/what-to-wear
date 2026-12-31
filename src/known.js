@@ -84,7 +84,7 @@ export function themeOf(day) {
   const all = Object.keys(DAILY);
   return all[Math.floor(Date.parse(day + "T12:00:00Z") / 86400000) % all.length];
 }
-function fits(theme, pieces) {
+function fitsTheme(theme, pieces) {
   const on = slot => pieces.some(x => x.slot === slot),
     seen = pieces.filter(
       x =>
@@ -115,5 +115,5 @@ export function themeFor(day, worn, own = {}) {
       };
     }),
     theme = themeOf(day);
-  return fits(theme, pieces) ? theme : "";
+  return fitsTheme(theme, pieces) ? theme : "";
 }

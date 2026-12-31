@@ -2646,8 +2646,35 @@ dialog .pick select {
   text-decoration-thickness: 2.5px;
   text-underline-offset: 7px;
 }
-#mypage {
+#ofmine {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 4vw, 28px);
   margin-inline-start: auto;
+}
+#daily {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+#daily p {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.35;
+}
+#daily .pill {
+  flex: none;
+}
+@media (max-width: 600px) {
+  #daily {
+    justify-content: space-between;
+  }
+}
+#posttheme p {
+  margin: 0;
+}
+#posttheme .link {
+  padding-inline: 0;
 }
 #nolooks {
   margin: 0;

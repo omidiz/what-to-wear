@@ -8,6 +8,10 @@ const tabs = name => {
   ])
     name === is ? $(tab).setAttribute("aria-current", "page") : $(tab).removeAttribute("aria-current");
 };
+const shutAll = () => {
+  linked = false;
+  for (const d of document.querySelectorAll("dialog[open]")) d.close();
+};
 const barHeight = () =>
   $("tabs").hidden || getComputedStyle($("tabs")).position !== "fixed" ? 0 : $("tabs").offsetHeight;
 $("tab1").onclick = () => {
@@ -23,7 +27,7 @@ $("tab2").onclick = () => {
 // "Back" on a phone leads from Explore to today.
 addEventListener("popstate", () => {
   if ($("explore").hidden) return;
-  for (const d of document.querySelectorAll("dialog[open]")) d.close();
+  shutAll();
   go("home");
 });
 
@@ -159,7 +163,7 @@ const emptyGrid = box => {
 };
 
 // THE SCREEN.
-const sift = { weather: "", occasion: "any", following: false };
+const sift = { weather: "", occasion: "any", following: false, theme: "" };
 let feed = [],
   nextLooks = null,
   asks = 0;
@@ -184,6 +188,11 @@ function drawExplore() {
   $("sifted").hidden = $("mypage").hidden = !S.person;
   if (!S.person) sift.following = false;
   $("sifted").setAttribute("aria-pressed", sift.following);
+  $("keptones").hidden = !S.user;
+  const day = themeOf(dayOf(new Date()));
+  if (sift.theme) sift.theme = day;
+  $("dailyname").innerHTML = `${t("Today's theme:")} <b>${t(DAILY[day].text)}</b>`;
+  drawDaily();
   emptyGrid($("looks"));
   $("looks").append(...feed.map(x => cardOf(x, openLook)));
   drawIdeas();
@@ -194,6 +203,7 @@ async function fetchLooks(more) {
   if (sift.weather) q.set("weather", sift.weather);
   if (sift.occasion !== "any") q.set("occasion", sift.occasion);
   if (sift.following) q.set("of", "following");
+  if (sift.theme) q.set("theme", sift.theme);
   if (more && nextLooks) q.set("before", nextLooks);
   $("morelooks").disabled = true;
   if (!more) $("looks").classList.add("old");
@@ -216,10 +226,14 @@ async function fetchLooks(more) {
   $("morelooks").hidden = !nextLooks;
   $("nolooks").textContent = t(
     sift.following
-      ? "Nobody you follow has posted today."
-      : sift.weather || sift.occasion !== "any"
+      ? sift.theme || sift.weather || sift.occasion !== "any"
         ? "No looks like that right now."
-        : "Nobody has posted today. Be the first!",
+        : "Nobody you follow has posted today."
+      : sift.theme && !sift.weather && sift.occasion === "any"
+        ? "Nobody has done today's theme yet. Be the first!"
+        : sift.weather || sift.occasion !== "any"
+          ? "No looks like that right now."
+          : "Nobody has posted today. Be the first!",
   );
   $("nolooks").hidden = feed.length > 0;
   drawIdeas();
@@ -238,6 +252,15 @@ $("sifted").onclick = () => {
   $("sifted").setAttribute("aria-pressed", sift.following);
   fetchLooks();
 };
+const drawDaily = () => {
+  $("dailyshow").setAttribute("aria-pressed", !!sift.theme);
+  $("dailyshow").textContent = t(sift.theme ? "Show all" : "Show them");
+};
+$("dailyshow").onclick = () => {
+  sift.theme = sift.theme ? "" : themeOf(dayOf(new Date()));
+  drawDaily();
+  fetchLooks();
+};
 $("mypage").onclick = () => S.person && openPerson(S.person.name);
 function forgetLooks() {
   feed = [];
@@ -245,12 +268,12 @@ function forgetLooks() {
   asks++;
   guests.clear();
   emptyGrid($("looks"));
-  Object.assign(sift, { weather: "", occasion: "any", following: false });
+  Object.assign(sift, { weather: "", occasion: "any", following: false, theme: "" });
 }
 // As long as few people post, the app shows some of its own ideas below, and says so.
 let ideas = null;
 function drawIdeas() {
-  const on = feed.length < 8 && !sift.following && !!outfit?.items;
+  const on = feed.length < 8 && !sift.following && !sift.theme && !!outfit?.items;
   $("fromwear").hidden = !on;
   if (!on) return;
   const key = [outfit.weather, today(), set()].join();
@@ -283,7 +306,7 @@ function drawIdeas() {
 function tryLook(x) {
   const list = wornIn(x, true),
     leave = () => {
-      for (const d of document.querySelectorAll("dialog[open]")) d.close();
+      shutAll();
       if (history.state?.explore) history.replaceState(null, "");
     };
   if (!person()) {
@@ -332,11 +355,13 @@ function openLook(x) {
     list = wornIn(x),
     alive = () => now_ === x && box.open;
   if (!list) return;
-  $("lookby").textContent = x.by;
-  $("lookby").dir = "ltr";
-  $("lookabout").textContent = [t(WEATHER_NAMES[x.weather]), t(OCCASION[x.occasion]), ago(x.at)].join(
-    L === "fa" ? "، " : ", ",
-  );
+  $("lookby").textContent = x.past ? t("A look you kept") : x.by;
+  $("lookby").dir = x.past ? "" : "ltr";
+  $("lookabout").textContent = [
+    t(WEATHER_NAMES[x.weather]),
+    t(OCCASION[x.occasion]),
+    ...(x.past ? [] : [ago(x.at)]),
+  ].join(L === "fa" ? "، " : ", ");
   $("lookscene").innerHTML = sceneOf(x.sky);
   $("lookworn").innerHTML = list
     .map(y => {
@@ -345,7 +370,8 @@ function openLook(x) {
     })
     .join("");
   $("lookperson").textContent = t("More from {0}", x.by);
-  $("lookperson").hidden = $("lookreport").hidden = !!x.mine;
+  $("lookperson").hidden = $("lookreport").hidden = !!x.mine || !!x.past;
+  $("looklink").hidden = !(x.until > Date.now()) || (x.mine && ["hidden", "removed"].includes(x.state));
   $("lookdelete").hidden = !x.mine;
   $("looktry").hidden = !!x.mine;
   $("lookwhy").hidden = true;
@@ -365,9 +391,10 @@ function openLook(x) {
   );
   $("lookstate").hidden = !x.mine;
   drawLike(x);
+  drawKeep(x);
   cancelAnimationFrame(spin_);
   lookTurner.clear();
-  if (!box.open) box.showModal();
+  if (topBox() !== box) raise(box);
   box.scrollTo(0, 0);
   turnLook(POSES[x.pose] * 30);
   showLook(x, list, alive).catch(() => alive() && toast("That one didn't load. Try again."));
@@ -415,6 +442,8 @@ async function showLook(x, list, alive) {
   if (alive()) turnLook(angle);
 }
 $("lookat").addEventListener("close", () => {
+  if ($("lookat").open) return; // it was only raised
+  afterLink();
   now_ = null;
   lookTurner.clear();
   $("looksides").hidden = true;
@@ -470,7 +499,7 @@ $("lookperson").onclick = () => now_ && openPerson(now_.by);
 
 // LIKING, REPORTING, DELETING. They need an account and a public name.
 function drawLike(x) {
-  $("looklike").hidden = !!x.mine && !x.likes;
+  $("looklike").hidden = !!x.past || (!!x.mine && !x.likes);
   $("looklike").disabled = !!x.mine;
   $("looklike").setAttribute("aria-pressed", !!x.liked);
   $("looklike").textContent = x.mine ? likesOf(x.likes) : t("I like it") + (x.likes ? ` (${D(x.likes)})` : "");
@@ -482,7 +511,7 @@ function drawLike(x) {
 // Those without an account are asked to make one, those without a public name to choose one. Then it goes on.
 const whenMember = then => {
   if (!S.user) {
-    for (const d of document.querySelectorAll("dialog[open]")) d.close();
+    shutAll();
     toast("Make a free account first.");
     mode("signup");
     return go("gate");
@@ -513,6 +542,93 @@ $("looklike").onclick = () =>
     if (now_ === x) drawLike(x);
     if (!r.ok) oops(r);
   });
+// KEEPING: only for oneself. It needs an account, but no public name.
+function drawKeep(x) {
+  $("lookkeep").hidden = !!x.mine;
+  $("lookkeep").setAttribute("aria-pressed", !!x.kept);
+  $("lookkeep").textContent = t(x.kept ? "Kept" : "Keep");
+}
+$("lookkeep").onclick = async () => {
+  const x = now_;
+  if (!x) return;
+  if (!S.user) return whenMember(() => {});
+  x.kept = !x.kept;
+  drawKeep(x);
+  const r = await api(x.kept ? "PUT" : "DELETE", `looks/${x.id}/keep`);
+  if (!r.ok) {
+    x.kept = !x.kept;
+    if (now_ === x) drawKeep(x);
+    return r.data.error === "full" ? toast("You can keep 100 looks. Take one out first.") : oops(r);
+  }
+  toast(x.kept ? "Kept. You'll find it in Explore." : "Taken out.");
+  for (const y of feed) if (y.id === x.id) y.kept = x.kept;
+  if ($("keptbox").open) fillKept();
+};
+let fills = 0;
+async function fillKept() {
+  const n = ++fills,
+    r = await api("GET", "looks/kept");
+  if (n !== fills) return;
+  if (!r.ok) return oops(r);
+  const all = r.data.looks.filter(x => Object.hasOwn(PEOPLE, x.who));
+  $("keptabout").textContent = t(
+    all.length
+      ? "Only you see them. After 24 hours they have no name any more, and they go when their owner deletes them."
+      : "Nothing here yet. Open a look and tap Keep.",
+  );
+  emptyGrid($("keptlooks"));
+  $("keptlooks").append(
+    ...all.map(x =>
+      cardOf(
+        x.past ? { ...x, by: t(WEATHER_NAMES[x.weather]) } : x,
+        () => openLook(x),
+        x.past ? t(OCCASION[x.occasion]) : likesOf(x.likes),
+      ),
+    ),
+  );
+  return true;
+}
+$("keptones").onclick = async () => {
+  if ((await fillKept()) && !$("keptbox").open) raise($("keptbox"));
+};
+$("keptbox").addEventListener("close", () => emptyGrid($("keptlooks")));
+
+// A LINK TO A LOOK: /?look=<id>. It works as long as the look is public.
+let linked = false;
+$("looklink").onclick = async () => {
+  const x = now_,
+    url = `${location.origin}/?look=${x.id}`;
+  if (navigator.share && matchMedia("(pointer:coarse)").matches)
+    try {
+      return await navigator.share({ title: "Wear", text: t("Look at this outfit!"), url });
+    } catch (e) {
+      if (e.name === "AbortError") return;
+    }
+  try {
+    await navigator.clipboard.writeText(url);
+    toast("Copied the link. It works for 24 hours after posting.");
+  } catch {
+    toast(url);
+  }
+};
+async function openLinked(id) {
+  const r = /^[0-9a-f]{16}$/.test(id) ? await api("GET", "looks/" + id) : { status: 404 };
+  if (r.ok && Object.hasOwn(PEOPLE, r.data.who)) {
+    linked = true;
+    return openLook(r.data);
+  }
+  if (r.status !== 404) return oops(r);
+  linked = true;
+  raise($("gone"));
+}
+// Then on to Explore, or to the start for someone who has not chosen anything yet.
+function afterLink() {
+  if (!linked) return;
+  linked = false;
+  if ((S.user || S.mine.wardrobe) && $("explore").hidden) $("tab2").onclick();
+}
+$("goneok").onclick = () => $("gone").close();
+$("gone").addEventListener("close", afterLink);
 $("lookreport").onclick = () =>
   whenMember(() => {
     $("lookwhy").hidden = !$("lookwhy").hidden;
@@ -572,7 +688,7 @@ async function openPerson(name) {
   $("blockedbox").hidden = true;
   drawPerson();
   emptyGrid($("theirs"));
-  if (!$("someone").open) $("someone").showModal();
+  if (topBox() !== $("someone")) raise($("someone"));
   $("someone").scrollTo(0, 0);
   if (!p.me) {
     if (p.look) $("theirs").append(cardOf({ ...p.look, by: t("Today's look") }, () => openLook(p.look)));
@@ -649,6 +765,7 @@ $("blocked").onclick = async e => {
   $("blockedbox").hidden = !$("blocked").children.length;
 };
 $("someone").addEventListener("close", () => {
+  if ($("someone").open) return;
   who_ = null;
   emptyGrid($("theirs"));
 });

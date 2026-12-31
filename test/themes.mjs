@@ -8,10 +8,10 @@ vm.runInContext(
   ["fa.js", "clothes.js", "outfit.js", "people.js", "boxes.js", "doll.js", "tips.js", "themes.js"]
     .map(f => fs.readFileSync(new URL(f, D), "utf8"))
     .join("\n") +
-    "\nglobalThis.X = { WARDROBE, DOLL, DAILY, FA, PEOPLE, thing, themeOf, fits, piecesOf, ownLook, guests };",
+    "\nglobalThis.X = { WARDROBE, DOLL, DAILY, FA, PEOPLE, thing, themeOf, fitsTheme, piecesOf, ownLook, guests };",
   c,
 );
-const { WARDROBE, DOLL, DAILY, FA, PEOPLE, thing, fits, piecesOf, ownLook, guests } = c.X,
+const { WARDROBE, DOLL, DAILY, FA, PEOPLE, thing, fitsTheme, piecesOf, ownLook, guests } = c.X,
   bad = [],
   is = (ok, ...what) => ok || bad.push(what.join(" "));
 
@@ -39,7 +39,7 @@ function possible(theme, set, weather) {
     for (const s of slots)
       if (by[s].length && (["top", "legs", "feet"].includes(s) || Math.random() < 0.5))
         list.push(thing(...pick(by[s])));
-    if (fits(theme, piecesOf(list))) ways++;
+    if (fitsTheme(theme, piecesOf(list))) ways++;
   }
   return ways / 3000;
 }
@@ -65,7 +65,7 @@ let same = 0,
   yes = 0;
 const alike = (list, d, own) => {
   const theme = themeOf(d),
-    app = fits(theme, piecesOf(list)) ? theme : "",
+    app = fitsTheme(theme, piecesOf(list)) ? theme : "",
     server = themeFor(d, list.map(x => x.key + ":" + x.art).join("|"), own);
   is(app === server, "not alike:", d, app, server, list.map(x => x.art).join());
   same++;

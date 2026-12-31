@@ -107,13 +107,18 @@ addEventListener("visibilitychange", () => {
 });
 addEventListener("online", () => S.user && push());
 (async () => {
+  let link = null;
   {
     const url = new URL(location);
     if (url.searchParams.has("lang")) {
       save("lang", L);
       url.searchParams.delete("lang");
-      history.replaceState(null, "", url);
     }
+    if (url.searchParams.has("look")) {
+      link = url.searchParams.get("look");
+      url.searchParams.delete("look");
+    }
+    if (url.href !== location.href) history.replaceState(null, "", url);
   }
   dressPage();
   namePlace();
@@ -125,6 +130,7 @@ addEventListener("online", () => S.user && push());
     new Promise(done => setTimeout(done, 700)),
   ]).catch(() => {});
   if (S.user || S.mine.wardrobe) next();
+  if (link !== null) openLinked(link);
   const r = await api("GET", "me");
   if (r.ok) {
     const first = !S.user || S.user !== r.data.email;

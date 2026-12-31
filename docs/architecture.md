@@ -31,6 +31,7 @@
 | `app/explore.js` | The tabs, Explore, one look from all sides, a person's page |
 | `app/post.js` | Posting today's look, and the public name |
 | `app/owner.js` | The page of the owner: reports and new clothes from photos. Nobody else loads it |
+| `themes.js` | The theme of the day |
 | `similar.js` | The design of the wardrobe that comes closest to one's own piece |
 | `app/morning.js` | The morning message |
 | `app/start.js` | Changing the language, and the start |
@@ -71,6 +72,9 @@ The browser asks these services itself. The place and the forecast are not sent 
 - **Only known things get in.** `src/known.js` lists the characters, designs and backgrounds. `node tools/known.mjs` makes it from the files of the app, and `test/people.mjs` notices when it is old. The only text that people write is their public name, which `src/names.js` checks.
 - **Never public:** the email address, the name of the account, the place, the exact temperature and the names people give their clothes.
 - **Reports.** One report hides the clothes from a photo, three hide the look, until the owner has decided. Clothes that were removed twice can't be shown by that person any more.
+- **The theme of the day** follows from the date (`public/themes.js`). The server works out by itself whether a look fits, from its colors, patterns and pieces. `test/themes.mjs` checks that every wardrobe can do every theme in every weather.
+- **A kept look** only points to the original, so deleting the original deletes it everywhere. After 24 hours the server leaves out the name.
+- **A link** is `/?look=<id>` and works while the look is public.
 - **Public names** need Cloudflare Turnstile, against robots. Without its secret nobody can choose one, and Explore can only be looked at.
 
 ## Morning message

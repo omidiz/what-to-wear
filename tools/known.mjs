@@ -9,7 +9,7 @@ export function known() {
     ["fa.js", "clothes.js", "outfit.js", "people.js", "boxes.js", "doll.js", "tips.js", "sky.js", "themes.js"]
       .map(f => fs.readFileSync(new URL(f, D), "utf8"))
       .join("\n") +
-      "\nglobalThis.X = { WARDROBE, OCCASIONS, CLOTHES_OF, PEOPLE, SLOT, SKIES, DOLL, DAILY, SHADES, themeOf, fits, patterned, lch, colorName };",
+      "\nglobalThis.X = { WARDROBE, OCCASIONS, CLOTHES_OF, PEOPLE, SLOT, SKIES, DOLL, DAILY, SHADES, themeOf, fitsTheme, patterned, lch, colorName };",
     c,
   );
   const {
@@ -23,7 +23,7 @@ export function known() {
       DAILY,
       SHADES,
       themeOf,
-      fits,
+      fitsTheme,
       patterned,
       lch,
       colorName,
@@ -75,7 +75,7 @@ ${Object.entries(shades)
 const PATTERNED = new Set("${[...new Set(arts)].filter(patterned).join(" ")}".split(" "));
 export const THEMES = Object.keys(DAILY);
 export ${themeOf}
-${fits}
+${fitsTheme}
 // "worn" as in a post, "own": the colors and patterns of clothes from photos. The theme that it fits on that day, or an empty text.
 export function themeFor(day, worn, own = {}) {
   const pieces = worn.split("|").map(x => {
@@ -88,7 +88,7 @@ export function themeFor(day, worn, own = {}) {
       };
     }),
     theme = themeOf(day);
-  return fits(theme, pieces) ? theme : "";
+  return fitsTheme(theme, pieces) ? theme : "";
 }
 `;
 }
