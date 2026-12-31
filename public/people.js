@@ -368,7 +368,7 @@ silverhotsandals sandals FFDAA1
 silverrainraincoat raincoat ECB33A
 silverrainjeans slim 2F365A
 silverrainboots wellies C6433C
-silverrainumbrella brolly 918E8C
+silverrainumbrella brolly 3754BA
 beardcoldcoat coat 385C4A
 beardcoldscarf scarf F9EDD3
 beardcoldwoolhat beanie D16843
@@ -386,7 +386,7 @@ beardhotsandals sandals F8C787
 beardrainraincoat raincoat 457A88
 beardrainjeans slim 36312D
 beardrainboots wellies 3A4638
-beardrainumbrella brolly 7A7367
+beardrainumbrella brolly B0543A
 braidscoldcoat puffer AE99DE
 braidscoldwoolhat muffs F0F2EA
 braidscoldjeans slim 293A35
@@ -395,16 +395,16 @@ braidscooljacket bomber 9E8ACB
 braidscooltee tank F7F3E9
 braidscooljeans wide 284A3E
 braidscoolshoes sneakers FFFDF5
-braidsmildlongtee longtee FEFAEF s 9F98A3
+braidsmildlongtee longtee FEFAEF s 7F6FB8
 braidsmildjeans wide 9883C3
-braidsmildshoes sneakers 848785
+braidsmildshoes sneakers 2C5243
 braidshottee tank B29BE1
 braidshotshorts shorts 294D40
 braidshotshoes sneakers FFFFF4
 braidsrainraincoat raincoat 3B8168
 braidsrainjeans slim 2B2C35
-braidsrainboots wellies D4CFD1
-braidsrainumbrella brolly 665986`;
+braidsrainboots wellies 8D7CC1
+braidsrainumbrella brolly 9883C3`;
 const CLOTHES_OF = {}; for (const who in PEOPLE) for (const weather in PEOPLE[who]) for (const x of PEOPLE[who][weather].split("|")) { const [kind, name] = x.replace("+", "").split(":"), id = who + weather + kind; CLOTHES_OF[id] = { id, who, weather, kind, name, whole: x[0] === "+" }; NAMES[id] = x[0] === "+" ? [name, "whole"] : name; }
 // The same garment comes back in other weather: the wardrobe shows it once.
 const CLOSET = (() => { const seen = new Set(), looks = Object.fromEntries(CUT.split(/[|\n]/).map(x => [x.split(" ")[0], x.split(" ").slice(1).join(" ")])); return Object.values(CLOTHES_OF).filter(x => { const k = [x.who, x.kind, x.name, looks[x.id]].join(); if (x.kind === "socks" || seen.has(k)) return false; seen.add(k); return true; }); })();
