@@ -4,7 +4,7 @@
 
 **[Open the app: mywear.pages.dev](https://mywear.pages.dev/)** · [نسخهٔ فارسی](https://mywear.pages.dev/fa) · free, no account needed
 
-![Wear on a computer and a phone: one character in a coat and scarf in the snow, another in a tank top and shorts in the sun](docs/images/hero.webp)
+![Wear on a computer and a phone: one character in a red coat and scarf in a snowy park, another in a tank top and shorts on the beach](docs/images/hero.webp)
 
 A full-stack web app: an installable frontend in plain JavaScript with its own WebGL viewer, and a serverless API with accounts on Cloudflare Workers and D1. No framework, no build step, no runtime dependencies.
 
@@ -22,10 +22,15 @@ A full-stack web app: an installable frontend in plain JavaScript with its own W
 </tr>
 </table>
 
+| Start with a character | Tap your city |
+|---|---|
+| ![The start: a character under an umbrella on a bright yellow page](docs/images/start.webp) | ![A map with cities, and a character next to it](docs/images/map.webp) |
+| Pick who you are today, and see everyone in rain, snow, sun and wind. | The map opens near you, without asking for your location. |
+
 | Change any item | Or use your own wardrobe |
 |---|---|
-| ![Choosing another raincoat](docs/images/change-clothes.webp) | ![Clothes on a rail under a blue sky](docs/images/wardrobe.webp) |
-| Put any garment on any character, from over 500 designs. | Women's, men's and children's clothes, for every day, work, sport or going out. Photos of your own clothes can hang there too, and your tops and coats can be worn. |
+| ![The dressing room: raincoats to drag onto a character](docs/images/change-clothes.webp) | ![Clothes on a rail under a blue sky](docs/images/wardrobe.webp) |
+| Drag any garment onto any character, from over 500 designs, or put on a whole look at once. | Women's, men's and children's clothes, for every day, work, sport or going out. Photos of your own clothes can hang there too, and your tops and coats can be worn. |
 
 | Plan ahead | English and Persian, on any screen |
 |---|---|
@@ -34,6 +39,7 @@ A full-stack web app: an installable frontend in plain JavaScript with its own W
 
 It also has:
 
+- Explore, where people post their looks for a day, for everyone or for their city
 - a morning message with the outfit of the day
 - settings for people who are always cold or always warm, and for modest clothes
 - a picture of the outfit to share, without your location
