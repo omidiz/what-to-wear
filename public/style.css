@@ -1505,6 +1505,9 @@ form.card .big {
 #map canvas:active {
   cursor: grabbing;
 }
+#home:not(.lost) > :is(#map, #guide, #wide) {
+  display: none;
+}
 #home.lost {
   position: relative;
   flex: none;
