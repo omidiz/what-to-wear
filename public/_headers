@@ -12,6 +12,8 @@
   Cache-Control: public, max-age=2592000
 /people/*
   Cache-Control: public, max-age=2592000
+/map.json
+  Cache-Control: public, max-age=86400
 /places*
   Cache-Control: public, max-age=86400
 /cities*

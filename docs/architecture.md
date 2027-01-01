@@ -28,6 +28,7 @@
 | `app/picture.js` | The outfit as a picture |
 | `app/own.js` | Adding photos of one's own clothes: the preview, the points and the back |
 | `app/welcome.js` | The start: a poster with a short story, and the page where a character is picked |
+| `app/map.js` | The map on the page "Where are you?", for those who have no place yet. Drawn on the device from `map.json` and `places.json`, without a map service |
 | `app/worn.js` | One's own clothes on a character: fetched, wrapped and kept |
 | `app/explore.js` | The tabs, Explore, one look from all sides, a person's page |
 | `app/city.js` | "My city" in Explore: picking one, and showing one's own looks there |
@@ -67,6 +68,7 @@ The character stands in a street, a park, on a beach or in a room. `skyOver` in 
 ## Weather and places
 
 - [Open-Meteo](https://open-meteo.com/) is the first source and [MET Norway](https://www.met.no/en) the second. Neither needs a key. Open-Meteo's free service is for non-commercial use.
+- `map.json` is the land of [Natural Earth](https://www.naturalearthdata.com/) (public domain), made by `tools/map.mjs`. It has no borders. The map opens near the largest city of the device's time zone, which is not sent anywhere.
 - `places.json` and `places-alphabets.json` are made from [Natural Earth](https://www.naturalearthdata.com/) (public domain). Open-Meteo adds the smaller towns, and [BigDataCloud](https://www.bigdatacloud.com/) names the current location.
 
 - `cities.json`, `cities-fa.json` and `src/cities.js` are made from [GeoNames](https://www.geonames.org/) (CC BY 4.0), see [Development](development.md#the-list-of-cities).

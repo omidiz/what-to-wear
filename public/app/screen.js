@@ -153,7 +153,9 @@ function draw(note) {
         )
       : v && (p.kind === "country" || p.kind === "region")
         ? t("That's the weather in the middle of {0}. Pick a city to get closer.", p.name)
-        : "";
+        : p
+          ? ""
+          : t("Tap your city and I'll dress you for its weather.");
   $("note").hidden = !$("note").textContent;
   tools(!!v, who);
   $("credit").innerHTML =
@@ -179,18 +181,19 @@ function draw(note) {
           `<button type="button" aria-pressed="${x === v}" data-view="${x.name}"><b>${t(x.name)}</b> ${range(x.hours)}</button>`,
       )
       .join("");
-  } else
-    $("say").textContent = t(p ? (note ? "No outfit yet" : "Picking your outfit…") : "What should you wear today?");
+  } else $("say").textContent = t(p ? (note ? "No outfit yet" : "Picking your outfit…") : "Where are you?");
+  lostNow(!p);
+  if (!p) return forMorning();
   const items = dress(v ? v.items : ["coat", "sweater", "jeans", "boots", "umbrella", "scarf"].map(key => ({ key })));
   if (who) {
-    $("person").style.opacity = v || !p ? 1 : 0.4;
+    $("person").style.opacity = v ? 1 : 0.4;
     stand(who, v);
     skyOver(v, live);
     return forMorning();
   }
   skyOver(v, live);
   hang(items, H - $("now").offsetTop - $("now").offsetHeight - $("times").offsetHeight - barHeight() - 50);
-  $("rails").style.opacity = v || !p ? 1 : 0.4;
+  $("rails").style.opacity = v ? 1 : 0.4;
   forMorning();
 }
 $("times").onclick = e => {

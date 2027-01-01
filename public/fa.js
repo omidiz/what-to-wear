@@ -2,6 +2,10 @@
 const FA = {
   // A look around, and entering
   "What should you wear today?": "امروز چی بپوشم؟",
+  "Where are you?": "کجایی؟",
+  "Tap your city and I'll dress you for its weather.": "روی شهرت بزن تا واسه هوای اونجا لباستو آماده کنم.",
+  "Whole world": "کل دنیا",
+  "A map. Tap your city, or type it in the search.": "نقشه. روی شهرت بزن، یا اسمشو تو جستجو بنویس.",
   "It's pouring. Out comes the green raincoat.": "شرشر بارون میاد. وقتشه بارونی سبزه رو بپوشی.",
   "Now it's snowing. Warm hat, big scarf, long coat.": "حالا داره برف میاد. کلاه گرم، شال بزرگ، پالتوی بلند.",
   "And then the sun is back. A T-shirt will do.": "بعدش دوباره آفتاب می‌شه. یه تی‌شرت بسه.",

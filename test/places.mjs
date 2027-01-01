@@ -66,6 +66,13 @@ for (const who in PEOPLE) {
   assert.ok(CAST.includes(who), who);
   assert.ok(fs.existsSync(new URL(`faces/${who}.webp`, D)), "no face: " + who);
 }
+// The map: closed pieces of land, and none that jumps to the other side of the world.
+const map = JSON.parse(fs.readFileSync(new URL("map.json", D), "utf8"));
+assert.ok(map.land.length > 300, "land is missing");
+for (const r of map.land) {
+  assert.ok(r.length >= 8 && r.length % 2 === 0 && r.every(Number.isInteger), "a broken piece of land");
+  for (let i = 2; i < r.length; i += 2) assert.ok(Math.abs(r[i]) < 60 * map.step, "land jumps across the map");
+}
 // All scripts of the page share one scope: a name that is used twice stops a whole file.
 const scripts = [...fs.readFileSync(new URL("index.html", D), "utf8").matchAll(/<script src="\/([^"]+)"/g)].map(
   x => x[1],
