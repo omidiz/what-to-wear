@@ -1,12 +1,14 @@
 // Whose clothes: the first screen of a visitor, and later of a new account. Every wardrobe keeps its choices.
 function askSet() {
   const W = document.documentElement.clientWidth,
-    small = W <= 700,
-    h = Math.round(small ? Math.max(84, Math.min(150, (innerHeight - 530) / 3)) : Math.min(230, (W / 9) * 1.15));
+    small = W <= 700 || W <= innerHeight,
+    h = Math.round(
+      small ? Math.max(84, Math.min(210, (innerHeight - 530) / 3)) : Math.min(330, innerHeight * 0.36, (W / 9) * 1.2),
+    );
   $("both").innerHTML = Object.entries({
-    women: ["wrap", "midi", "tall"],
-    men: ["peacoat", "chinos", "chelsea"],
-    children: ["frogcoat", "patchjeans", "velcros"],
+    women: ["silvercoldcoat", "silverhottee", "starsrainboots"],
+    men: ["hoodiecoolsweater", "puffscooljeans", "tachecoolshoes"],
+    children: ["kidmildlongtee", "kidmildjeans", "kidrainboots"],
   })
     .map(
       ([k, arts], n) =>
