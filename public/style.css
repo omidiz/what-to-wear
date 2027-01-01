@@ -43,7 +43,8 @@
   --deep: color-mix(in srgb, var(--ground), #020d16 42%);
   --lift: color-mix(in srgb, var(--ground), #fff 9%);
   --ink: #f1f4f0;
-  --soft: #a9c5c2;
+  --on: #0e3337; /* words on a filled button */
+  --soft: #b9d3d0;
   --sun: #e9c27a;
   --gap: clamp(22px, 4.4vw, 56px);
 }
@@ -240,7 +241,7 @@ header {
 }
 #me:hover {
   background: var(--ink);
-  color: #0e3337;
+  color: var(--on);
 }
 #me svg {
   width: 22px;
@@ -272,7 +273,7 @@ h1 {
 .big {
   font-weight: 650;
   background: var(--ink);
-  color: #0e3337;
+  color: var(--on);
   border-radius: 27px;
   min-height: 54px;
   padding: 0 26px;
@@ -484,7 +485,7 @@ dialog h2 {
 }
 .choice[aria-pressed="true"] b {
   background: var(--ink);
-  color: #0e3337;
+  color: var(--on);
 }
 :focus-visible {
   outline: 3px solid var(--sun);
@@ -801,7 +802,7 @@ form.card {
 }
 .field .link {
   padding: 0 16px;
-  color: var(--soft);
+  color: var(--ink);
   font-size: 15px;
 }
 .field input:-webkit-autofill {
@@ -963,7 +964,7 @@ form.card .big {
 }
 .pill[aria-pressed="true"] {
   background: var(--ink);
-  color: #0e3337;
+  color: var(--on);
 }
 #named h1 {
   margin-bottom: 24px;
@@ -1084,6 +1085,7 @@ form.card .big {
   --lift: #ffffff40;
   --sun: var(--ink);
   --day: var(--poster);
+  --on: var(--poster);
   --dim: 0%;
 }
 [data-poster="rain"] {
@@ -1298,14 +1300,14 @@ form.card .big {
     background: #ffffff73;
   }
 }
-.choice {
+#cast .choice {
   grid-area: choice;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 24px;
 }
-.choice .big {
+#cast .choice .big {
   margin: 0;
   min-height: 60px;
   border-radius: 30px;
@@ -1406,7 +1408,7 @@ form.card .big {
     margin: 8px auto 6px;
     gap: 7px;
   }
-  .choice {
+  #cast .choice {
     justify-content: center;
     position: sticky;
     bottom: 0;
@@ -1416,7 +1418,7 @@ form.card .big {
     background: var(--poster);
     transition: background-color 0.5s;
   }
-  .choice .big {
+  #cast .choice .big {
     flex: 1 0 100%;
     justify-content: center;
     min-height: 56px;
@@ -1433,16 +1435,16 @@ form.card .big {
     grid-template-rows: auto minmax(150px, 1fr) auto auto auto;
     padding-top: 10px;
   }
-  .choice {
+  #cast .choice {
     flex-wrap: nowrap;
   }
-  .choice .big {
+  #cast .choice .big {
     flex: 1 1 auto;
     min-height: 50px;
     padding: 0 20px;
     white-space: nowrap;
   }
-  .choice .link {
+  #cast .choice .link {
     white-space: normal;
     font-size: 15px;
     line-height: 1.2;
@@ -1459,7 +1461,7 @@ form.card .big {
     display: none;
   }
   #start .big,
-  .choice .big {
+  #cast .choice .big {
     min-height: 50px;
   }
   #cast h1 {
@@ -2022,7 +2024,7 @@ dialog .pick select {
   width: fit-content;
   max-width: min(440px, calc(100vw - 32px));
   background: var(--ink);
-  color: #0e3337;
+  color: var(--on);
   font-weight: 600;
   padding: 14px 22px;
   border-radius: 24px;
@@ -2390,7 +2392,7 @@ dialog .pick select {
 }
 #ready {
   background: var(--ink);
-  color: #0e3337;
+  color: var(--on);
 }
 #undo:disabled {
   opacity: 0.4;
@@ -2920,7 +2922,7 @@ dialog .pick select {
 }
 #kindsof [aria-pressed="true"] {
   background: var(--ink);
-  color: #0e3337;
+  color: var(--on);
 }
 #kindsof .has:not([aria-pressed="true"]) {
   box-shadow: inset 0 0 0 1.6px #ffffff80;
