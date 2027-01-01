@@ -2,13 +2,18 @@
 const FA = {
   // A look around, and entering
   "What should you wear today?": "امروز چی بپوشم؟",
-  "It's pouring on this street, so out comes the yellow raincoat.":
-    "توی این خیابون شرشر بارون میاد. وقتشه بارونی زرده رو بپوشی.",
-  "In the park it's snowing. Puffer jacket on, ears covered.":
-    "توی پارک داره برف میاد. کاپشن پفی بپوش، گوشاتم گرم نگه دار.",
-  "At the beach it's hot. A T-shirt and shorts will do.": "لب دریا هوا گرمه. یه تی‌شرت و شلوارک بسه.",
+  "It's pouring. Out comes the green raincoat.": "شرشر بارون میاد. وقتشه بارونی سبزه رو بپوشی.",
+  "Now it's snowing. Warm hat, big scarf, long coat.": "حالا داره برف میاد. کلاه گرم، شال بزرگ، پالتوی بلند.",
+  "And then the sun is back. A T-shirt will do.": "بعدش دوباره آفتاب می‌شه. یه تی‌شرت بسه.",
   "And where you are? Wear checks your weather and dresses your character for it.":
     "جایی که تو هستی چطور؟ Wear هوای اونجا رو می‌بینه و شخصیتتو براش آماده می‌کنه.",
+  Sun: "آفتاب",
+  Wind: "باد",
+  You: "تو",
+  "The weather": "هوا",
+  Characters: "شخصیت‌ها",
+  "Who are you today?": "امروز می‌خوای کی باشی؟",
+  "That's me": "این منم",
   "Pick your character": "شخصیتتو انتخاب کن",
   "It's free, and you don't need an account.": "رایگانه، حساب هم لازم نیست.",
   "Pick your wardrobe.": "کمدتو انتخاب کن.",
@@ -651,8 +656,6 @@ const FA = {
   "Polo shirt": "تی‌شرت یقه‌دار",
   "Straight jeans": "جین راسته",
   "Wide shorts": "شلوارک گشاد",
-  "Pick your character.": "شخصیتتو انتخاب کن.",
-  "They dress for today's weather, so you can see what to wear.": "با هوای امروز لباس می‌پوشه تا ببینی چی بپوشی.",
   "Just show my clothes": "فقط لباسامو نشون بده",
   "Character {0}": "شخصیت {0}",
   "My clothes": "لباسای خودم",

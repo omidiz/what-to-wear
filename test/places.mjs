@@ -58,7 +58,17 @@ for (const name in SCENES) {
   assert.equal(SCENES[name].colours.split(" ").length, 4, name);
 }
 // Those that are not offered any more stay known: people have them, and there are looks with them.
-const figure = fs.readFileSync(new URL("app/figure.js", D), "utf8"),
-  list = n => JSON.parse(figure.match(new RegExp(n + " = (\\[[^\\]]*\\])"))[1]);
-for (const who of [...list("RETIRED"), ...list("NEWEST")]) assert.ok(PEOPLE[who] && CAST.includes(who), who);
+const start = fs.readFileSync(new URL("app/welcome.js", D), "utf8"),
+  retired = JSON.parse(start.match(/RETIRED = (\[[^\]]*\])/)[1]),
+  order = start.match(/IN_LINE =\s*"([^"]*)"/)[1].split(" ");
+assert.deepEqual([...order, ...retired].sort(), Object.keys(PEOPLE).sort(), "everyone is offered once, or retired");
+for (const who in PEOPLE) {
+  assert.ok(CAST.includes(who), who);
+  assert.ok(fs.existsSync(new URL(`faces/${who}.webp`, D)), "no face: " + who);
+}
+// All scripts of the page share one scope: a name that is used twice stops a whole file.
+const scripts = [...fs.readFileSync(new URL("index.html", D), "utf8").matchAll(/<script src="\/([^"]+)"/g)].map(
+  x => x[1],
+);
+new vm.Script(scripts.map(f => fs.readFileSync(new URL(f, D), "utf8")).join("\n"));
 console.log("places: all right,", Object.keys(PLACE_NAMES).length, "places");

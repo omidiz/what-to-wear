@@ -39,6 +39,7 @@ Characters, shapes of clothing and scenes are made in a repository of their own,
 | `layers/<name>/<shape>-<mark>.webp` | Masks for the stripes, checks, dots and so on that some design uses |
 | `layers/<name>/measures.json`, `coatshut.webp`, `coatshut-depth.webp` | For photos of the visitors' own clothes: how wide the body and the arms are at each height, and the coat closed in front. `node tools/measures.mjs <name>` makes all three |
 | `fronts/<name>/<layer>.webp`, `fronts/made.json` | The small pictures for Explore: every layer at half size, in three poses. `node tools/fronts.mjs <name>` makes them |
+| `../faces/<name>.webp` | Its face for the page where a character is picked, 208 x 208. `python3 tools/faces.py <name>` makes it; its place in the row is in `IN_LINE` of `app/welcome.js` |
 | `clothes/<name><weather><kind>.webp` | Each of its own clothes, 240 x 240 |
 
 In `people.js`: its clothes in `PEOPLE`, its places in `PLACES`, the shapes and colors of its clothes in `CUT`. In `boxes.js`: a box for each layer and its camera distance in `AWAY`.

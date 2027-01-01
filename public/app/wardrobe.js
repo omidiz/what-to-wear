@@ -23,7 +23,7 @@ $("both").onclick = e => {
   }
 };
 
-$("towho").onclick = askWho;
+$("towho").onclick = () => askWho();
 // Choosing one design of each kind, one kind after the other.
 let step = 0,
   moving = 0;

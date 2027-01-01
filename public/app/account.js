@@ -10,6 +10,7 @@ const SCREENS = ["wait", "gate", "code", "named", "welcome", "sets", "cast", "se
 function go(name) {
   for (const s of SCREENS) $(s).hidden = s !== name;
   tabs(name);
+  setPoster(name === "sets" ? "cool" : ["welcome", "cast"].includes(name) && document.documentElement.dataset.poster);
   scrollTo(0, 0);
   if (name === "home") {
     sign = "";

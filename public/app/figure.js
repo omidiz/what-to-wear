@@ -332,34 +332,6 @@ function tapped(x, y) {
   const kind = pieceAt(x, y);
   pick(kind === room.picked ? null : kind);
 }
-// Choosing a character: once at the start, and again from the outfit. The newest come first. Those of RETIRED are not offered any more, but whoever has one keeps it.
-const RETIRED = ["tall", "pony"],
-  NEWEST = ["silver", "beard", "braids", "stars", "moss", "storm"],
-  castFor = (mine = S.mine.character) =>
-    [...NEWEST, ...Object.keys(PEOPLE).filter(x => !NEWEST.includes(x))].filter(
-      x => x === mine || !RETIRED.includes(x),
-    );
-function askWho() {
-  $("people").innerHTML = castFor()
-    .map(
-      (id, i) =>
-        `<button type="button" data-who="${id}" aria-pressed="${S.mine.character === id}" aria-label="${t("Character {0}", D(i + 1))}" style="--i:${i}"><img src="/people/small/${id}.webp?1" alt="" width="242" height="400" draggable="false" decoding="async"></button>`,
-    )
-    .join("");
-  go("cast");
-}
-$("people").onclick = e => {
-  const b = e.target.closest("[data-who]");
-  if (!b) return;
-  save("show", "character");
-  take({ character: b.dataset.who });
-  next();
-};
-$("noone").onclick = () => {
-  take({ character: "none" });
-  next();
-};
-$("other").onclick = askWho;
 $("show").onclick = () => {
   if (person()) save("show", "clothes");
   else {
