@@ -3024,3 +3024,6 @@ dialog .pick select {
     height: 50dvh;
   }
 }
+[lang="fa"] ol {
+  list-style-type: persian;
+}
