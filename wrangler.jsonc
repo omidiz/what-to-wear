@@ -5,7 +5,8 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": false,
-  "observability": { "enabled": true },
+  // Only errors are logged, not the single requests: their addresses would hold the city that someone looks at, and names of clothes.
+  "observability": { "enabled": true, "redact_query_string": true, "logs": { "enabled": true, "invocation_logs": false } },
   // The database and a secret named PEPPER (any long random text; changing it ends all sessions and passwords).
   "d1_databases": [{ "binding": "DB", "database_name": "what-to-wear", "database_id": "0bcb44bc-cbcb-4fff-b61b-f2d668e21050", "migrations_dir": "migrations" }],
   // The morning messages: every five minutes. They need a secret named VAPID, a P-256 private key as JWK.

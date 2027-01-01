@@ -37,19 +37,24 @@ const same = (a, b) => {
 };
 
 // Counts the attempts under each key and stops at its limit. Addresses are kept only as hashes, for one day.
+// Once a limit is reached nothing more is written, so that nobody can use up the writes of a day. Each attempt is written before it is counted, so that many at the same moment do not get past.
 async function limit(env, rules) {
   const now = Date.now(),
-    keys = await Promise.all(rules.map(([name]) => sign(env, "limit:" + name)));
+    keys = await Promise.all(rules.map(([name]) => sign(env, "limit:" + name))),
+    full = async more =>
+      (
+        await env.DB.batch(
+          rules.map(([, , minutes], i) =>
+            env.DB.prepare("SELECT COUNT(*) AS n FROM attempts WHERE key = ? AND at > ?").bind(
+              keys[i],
+              now - minutes * MINUTE,
+            ),
+          ),
+        )
+      ).some((c, i) => c.results[0].n + more > rules[i][1]);
+  if (await full(1)) throw new Stop(429, "wait");
   await env.DB.batch(keys.map(k => env.DB.prepare("INSERT INTO attempts (key, at) VALUES (?, ?)").bind(k, now)));
-  const counts = await env.DB.batch(
-    rules.map(([, , minutes], i) =>
-      env.DB.prepare("SELECT COUNT(*) AS n FROM attempts WHERE key = ? AND at > ?").bind(
-        keys[i],
-        now - minutes * MINUTE,
-      ),
-    ),
-  );
-  if (counts.some((c, i) => c.results[0].n > rules[i][1])) throw new Stop(429, "wait");
+  if (await full(0)) throw new Stop(429, "wait");
   return keys;
 }
 // The same for what is not a secret to guess: once the limit is reached nothing more is written, so that nobody can use up the writes of a day.

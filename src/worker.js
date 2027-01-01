@@ -673,6 +673,6 @@ export default {
     }
   },
   async scheduled(event, env) {
-    await Promise.all([knock(env), clean(env)]);
+    await Promise.all([knock(env), clean(env), tidy(env)]);
   },
 };

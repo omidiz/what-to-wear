@@ -59,6 +59,10 @@ To send codes for a new password by email:
 1. Take a domain into [Cloudflare Email Service](https://developers.cloudflare.com/email-service/). Sending to anyone needs the Workers Paid plan.
 2. Add the `send_email` binding `EMAIL` and the variable `MAIL_FROM` in `wrangler.jsonc`.
 
+## Logs
+
+The Worker logs its errors, not the single requests, so that no address with a city in it is kept (`observability` in `wrangler.jsonc`). To see them: Cloudflare dashboard, Workers, `wear`, Observability.
+
 ## Read the messages of visitors
 
 In the Cloudflare dashboard under D1, or:
