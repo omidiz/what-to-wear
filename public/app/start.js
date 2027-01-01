@@ -31,6 +31,7 @@ function again() {
   if (!$("home").hidden) draw();
   else if (!$("setup").hidden) ask();
   else if (!$("sets").hidden) askSet();
+  else if (!$("welcome").hidden) welcome();
   else if (!$("cast").hidden) askWho();
   else if (!$("explore").hidden) drawExplore();
   else if (!$("gate").hidden) {
@@ -138,7 +139,7 @@ addEventListener("online", () => S.user && push());
     if (first || ($("home").hidden && $("explore").hidden)) next();
     else draw();
   } else if (r.status === 401 && S.user) forget();
-  else if (!S.user && $("home").hidden && $("cast").hidden && $("explore").hidden) next();
+  else if (!S.user && $("home").hidden && $("cast").hidden && $("sets").hidden && $("explore").hidden) next();
   {
     const on = read("morning", null);
     if (on && on.zone !== zone() && canPush()) ring(on.hour, on.minute).catch(() => {});

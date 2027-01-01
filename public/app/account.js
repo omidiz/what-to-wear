@@ -1,5 +1,5 @@
 // One screen at a time.
-const SCREENS = ["wait", "gate", "code", "named", "sets", "cast", "setup", "home", "explore"],
+const SCREENS = ["wait", "gate", "code", "named", "welcome", "sets", "cast", "setup", "home", "explore"],
   KINDS = Object.keys(WARDROBE).filter(k => WARDROBE[k].men),
   kinds = () =>
     !modest()
@@ -76,8 +76,9 @@ const next = () => {
     go("named");
     return $("myname").focus();
   }
+  if (!S.user && !S.mine.wardrobe && !S.mine.character) return welcome();
+  if (!modest() && !S.mine.character && (read("show", "") !== "clothes" || !S.mine.wardrobe)) return askWho();
   if (!S.mine.wardrobe) return askSet();
-  if (!modest() && read("show", "") !== "clothes" && !S.mine.character) return askWho();
   if (!S.user) return go("home");
   const open = KINDS.findIndex(k => !picked(k));
   if (open < 0) go("home");
@@ -328,7 +329,7 @@ $("mailme").onclick = async () => {
   toast("Sent! If that email has an account, the code is on its way.");
   $("recovery").focus();
 };
-$("skip").onclick = () => (S.mine.wardrobe ? go("home") : askSet());
+$("skip").onclick = () => (S.mine.wardrobe ? go("home") : askWho());
 $("tolog").onclick = () => {
   mode("login");
   go("gate");

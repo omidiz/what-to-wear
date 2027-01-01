@@ -2,7 +2,15 @@
 const FA = {
   // A look around, and entering
   "What should you wear today?": "امروز چی بپوشم؟",
-  "Pick a wardrobe and have a look. No account needed.": "یه کمد انتخاب کن و یه نگاهی بنداز. حساب هم لازم نیست.",
+  "It's pouring on this street, so out comes the yellow raincoat.":
+    "توی این خیابون شرشر بارون میاد. وقتشه بارونی زرده رو بپوشی.",
+  "In the park it's snowing. Puffer jacket on, ears covered.":
+    "توی پارک داره برف میاد. کاپشن پفی بپوش، گوشاتم گرم نگه دار.",
+  "At the beach it's hot. A T-shirt and shorts will do.": "لب دریا هوا گرمه. یه تی‌شرت و شلوارک بسه.",
+  "And where you are? Wear checks your weather and dresses your character for it.":
+    "جایی که تو هستی چطور؟ Wear هوای اونجا رو می‌بینه و شخصیتتو براش آماده می‌کنه.",
+  "Pick your character": "شخصیتتو انتخاب کن",
+  "It's free, and you don't need an account.": "رایگانه، حساب هم لازم نیست.",
   "Pick your wardrobe.": "کمدتو انتخاب کن.",
   "You can switch anytime in your profile.": "هر وقت خواستی از پروفایلت عوضش کن.",
   Women: "زنونه",

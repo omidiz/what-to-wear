@@ -27,6 +27,7 @@
 | `app/week.js` | The week, and packing for a trip |
 | `app/picture.js` | The outfit as a picture |
 | `app/own.js` | Adding photos of one's own clothes: the preview, the points and the back |
+| `app/welcome.js` | The first page: a short story with characters in different weather |
 | `app/worn.js` | One's own clothes on a character: fetched, wrapped and kept |
 | `app/explore.js` | The tabs, Explore, one look from all sides, a person's page |
 | `app/city.js` | "My city" in Explore: picking one, and showing one's own looks there |

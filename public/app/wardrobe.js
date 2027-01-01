@@ -1,11 +1,5 @@
 // Whose clothes: the first screen of a visitor, and later of a new account. Every wardrobe keeps its choices.
 function askSet() {
-  const guest = !S.user;
-  $("asked").textContent = t(guest ? "What should you wear today?" : "Pick your wardrobe.");
-  $("asked2").textContent = t(
-    guest ? "Pick a wardrobe and have a look. No account needed." : "You can switch anytime in your profile.",
-  );
-  $("guest").hidden = !guest;
   const W = document.documentElement.clientWidth,
     small = W <= 700,
     h = Math.round(small ? Math.max(84, Math.min(150, (innerHeight - 530) / 3)) : Math.min(230, (W / 9) * 1.15));
@@ -29,6 +23,7 @@ $("both").onclick = e => {
   }
 };
 
+$("towho").onclick = askWho;
 // Choosing one design of each kind, one kind after the other.
 let step = 0,
   moving = 0;
