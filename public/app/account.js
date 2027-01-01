@@ -102,11 +102,12 @@ function forget() {
     "used",
     "show",
     "person",
+    "city",
   ])
     try {
       localStorage.removeItem("wear." + k);
     } catch {}
-  S.user = S.name = S.place = S.w = S.person = null;
+  S.user = S.name = S.place = S.w = S.person = S.city = null;
   S.owner = false;
   forgetLooks();
   $("name").value = $("myname").value = $("words").value = "";

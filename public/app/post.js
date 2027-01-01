@@ -22,10 +22,12 @@ $("share").onclick = async () => {
     .map(([k, v]) => opt(k, v, ""))
     .join("");
   $("postmine").checked = S.person?.photos !== false;
+  $("postin").checked = !!S.city?.on;
   $("postbad").hidden = true;
   stepOf("post");
   raise($("sharing"));
   drawPost();
+  nameCity(() => posting_ && sayPost());
   if (S.person) {
     const p = posting_,
       r = await api("GET", "looks/mine"),
@@ -57,19 +59,30 @@ const lookNow = () => ({
   pose: posting_.pose,
   sky: posting_.sky + posting_.night,
 });
+const postCity = () => (S.city && $("postin").checked ? S.city.id : ""); // where else it shows up
 function sayPost() {
   const has = posting_.list.some(x => x.art.startsWith("own-")),
-    can = S.person?.photos !== false;
+    can = S.person?.photos !== false,
+    city = postCity() && foundIn(S.city);
   $("postown").hidden = !has || !can;
-  $("posthint").textContent = t(
-    !has
-      ? "Everyone can see it for 24 hours. Your place and your email address stay private."
-      : !can
-        ? "Your own clothes were removed twice, so others see something similar."
-        : $("postmine").checked
-          ? "Everyone can see it for 24 hours, with your own clothes from the photo."
-          : "Everyone can see it for 24 hours. In place of your own clothes they see something similar.",
-  );
+  $("postcity").hidden = !S.city;
+  $("posttocity").hidden = !!S.city;
+  $("postinsay").textContent = S.city ? t("Show it in {0} too", cityNow()) : "";
+  $("posthint").textContent =
+    !has && city
+      ? t(
+          "Everyone can see it for 24 hours, and find it in {0}. Your exact place and your email address stay private.",
+          city,
+        )
+      : t(
+          !has
+            ? "Everyone can see it for 24 hours. Your place and your email address stay private."
+            : !can
+              ? "Your own clothes were removed twice, so others see something similar."
+              : $("postmine").checked
+                ? "Everyone can see it for 24 hours, with your own clothes from the photo."
+                : "Everyone can see it for 24 hours. In place of your own clothes they see something similar.",
+        ) + (city ? " " + t("Everyone can find it in {0}.", city) : "");
   const day = themeOf(dayOf(new Date())),
     fit = fitsTheme(day, piecesOf(postList()));
   $("postthemesay").textContent = t(
@@ -107,6 +120,8 @@ $("postsky").onchange = $("posttime").onchange = () => {
   drawPost();
 };
 $("postmine").onchange = drawPost;
+$("postin").onchange = sayPost;
+$("posttocity").onclick = () => pickCity(true);
 $("todress").onclick = () => {
   $("sharing").close();
   enterRoom();
@@ -141,7 +156,8 @@ async function sendPost() {
   button.disabled = true;
   $("postbad").hidden = true;
   try {
-    const list = postList(),
+    const city = postCity(),
+      list = postList(),
       form = new FormData(),
       cloth = {};
     for (const { art } of list.filter(x => x.art.startsWith("own-"))) {
@@ -164,11 +180,13 @@ async function sendPost() {
         sky,
         occasion: $("postoccasion").value,
         cloth,
+        city,
       }),
     );
     const r = await api("POST", "looks", form);
     if (p !== posting_) return;
     if (r.ok) {
+      if (S.city && S.city.on !== !!city) save("city", Object.assign(S.city, { on: !!city }));
       $("sharing").close();
       history.pushState({ explore: true }, "");
       openExplore();
@@ -179,6 +197,13 @@ async function sendPost() {
       return forget();
     }
     const why = r.data.error;
+    if (why === "city") {
+      // it is not in the list any more
+      loseCity();
+      $("postin").checked = false;
+      sayPost();
+      return say("That city isn't there any more. Pick another one.");
+    }
     say(
       why === "checking"
         ? "Today's look was reported or removed, so you can post again tomorrow."

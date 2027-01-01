@@ -163,9 +163,11 @@ const emptyGrid = box => {
 };
 
 // THE SCREEN.
-const sift = { weather: "", occasion: "any", following: false, theme: "" };
+const sift = { weather: "", occasion: "any", of: "", theme: "" }; // "of": whose looks, "following", "city" or everyone's
 let feed = [],
   nextLooks = null,
+  shownFor = null, // the choice that the looks on the screen belong to
+  nearby = null, // what the server showed for a city: the "city", its "land" (too few people in the city), or "none"
   asks = 0;
 const WEATHER_NAMES = { cold: "Cold", cool: "Cool", mild: "Mild", hot: "Hot", rain: "Rainy" };
 function openExplore() {
@@ -186,8 +188,9 @@ function drawExplore() {
       .map(([k, v]) => opt(k, v, sift.occasion))
       .join("");
   $("sifted").hidden = $("mypage").hidden = !S.person;
-  if (!S.person) sift.following = false;
-  $("sifted").setAttribute("aria-pressed", sift.following);
+  if ((!S.person && sift.of === "following") || (!S.city && sift.of === "city")) sift.of = "";
+  drawOf();
+  nameCity(drawOf);
   $("keptones").hidden = !S.user;
   const day = themeOf(dayOf(new Date()));
   if (sift.theme) sift.theme = day;
@@ -202,8 +205,10 @@ async function fetchLooks(more) {
     q = new URLSearchParams();
   if (sift.weather) q.set("weather", sift.weather);
   if (sift.occasion !== "any") q.set("occasion", sift.occasion);
-  if (sift.following) q.set("of", "following");
+  if (sift.of) q.set("of", sift.of);
+  if (sift.of === "city") q.set("city", S.city.id);
   if (sift.theme) q.set("theme", sift.theme);
+  const asked = String(q);
   if (more && nextLooks) q.set("before", nextLooks);
   $("morelooks").disabled = true;
   if (!more) $("looks").classList.add("old");
@@ -211,30 +216,53 @@ async function fetchLooks(more) {
   if (n !== asks) return;
   $("morelooks").disabled = false;
   $("looks").classList.remove("old");
+  if (r.data.error === "city") {
+    // it is not in the list any more
+    sift.of = "";
+    loseCity();
+    drawOf();
+    fetchLooks();
+    return pickCity();
+  }
   if (!r.ok) {
     $("nolooks").textContent = t(
       r.status === 0 ? "You're offline. Try again in a bit." : "Something broke on our side. Try again.",
     );
     $("nolooks").hidden = false;
-    return;
+    if (asked === shownFor) return;
+    // what is there belongs to another choice
+    shownFor = nextLooks = null;
+    feed = [];
+    emptyGrid($("looks"));
+    $("morelooks").hidden = true;
+    return drawIdeas();
   }
+  shownFor = asked;
+  if (more && r.data.near !== nearby) return fetchLooks(); // someone came or went, and it is the country now, or the city
+  nearby = r.data.near;
+  drawOf();
   const fresh = r.data.looks.filter(x => Object.hasOwn(PEOPLE, x.who));
   feed = more ? [...feed, ...fresh.filter(x => !feed.some(y => y.id === x.id))] : fresh;
   nextLooks = r.data.next;
   if (!more) emptyGrid($("looks"));
   $("looks").append(...feed.slice(more ? $("looks").children.length : 0).map(x => cardOf(x, openLook)));
   $("morelooks").hidden = !nextLooks;
-  $("nolooks").textContent = t(
-    sift.following
-      ? sift.theme || sift.weather || sift.occasion !== "any"
-        ? "No looks like that right now."
-        : "Nobody you follow has posted today."
-      : sift.theme && !sift.weather && sift.occasion === "any"
-        ? "Nobody has done today's theme yet. Be the first!"
-        : sift.weather || sift.occasion !== "any"
+  if (nearby === "none")
+    $("nolooks").textContent =
+      t("Fewer than 5 people show a look in {0} today. Once there are 5, you see them here.", landName(S.city.land)) +
+      (r.data.mine ? " " + t("Yours is one of them.") : "");
+  else
+    $("nolooks").textContent = t(
+      sift.of === "following"
+        ? sift.theme || sift.weather || sift.occasion !== "any"
           ? "No looks like that right now."
-          : "Nobody has posted today. Be the first!",
-  );
+          : "Nobody you follow has posted today."
+        : sift.theme && !sift.weather && sift.occasion === "any"
+          ? "Nobody has done today's theme yet. Be the first!"
+          : sift.weather || sift.occasion !== "any"
+            ? "No looks like that right now."
+            : "Nobody has posted today. Be the first!",
+    );
   $("nolooks").hidden = feed.length > 0;
   drawIdeas();
 }
@@ -247,11 +275,27 @@ $("siftoccasion").onchange = e => {
   sift.occasion = e.target.value;
   fetchLooks();
 };
-$("sifted").onclick = () => {
-  sift.following = !sift.following;
-  $("sifted").setAttribute("aria-pressed", sift.following);
+// Whose looks, and the line that says so.
+function drawOf() {
+  for (const b of $("siftof").children) b.setAttribute("aria-pressed", b.dataset.of === sift.of);
+  $("citychange").hidden = sift.of !== "city";
+  $("exploresay").textContent =
+    sift.of !== "city"
+      ? t("Looks from the last 24 hours.")
+      : nearby === "land" && !isLand(S.city.id)
+        ? t("Fewer than 5 people show a look in {0} today, so this is all of {1}.", cityNow(), landName(S.city.land))
+        : t("Looks from {0}, from the last 24 hours.", cityNow());
+}
+$("siftof").onclick = e => {
+  const of = e.target.closest("[data-of]")?.dataset.of;
+  if (of === undefined || of === sift.of) return;
+  if (of === "city" && !S.city) return pickCity();
+  sift.of = of;
+  nearby = null;
+  drawOf();
   fetchLooks();
 };
+$("citychange").onclick = () => pickCity();
 const drawDaily = () => {
   $("dailyshow").setAttribute("aria-pressed", !!sift.theme);
   $("dailyshow").textContent = t(sift.theme ? "Show all" : "Show them");
@@ -268,12 +312,13 @@ function forgetLooks() {
   asks++;
   guests.clear();
   emptyGrid($("looks"));
-  Object.assign(sift, { weather: "", occasion: "any", following: false, theme: "" });
+  nearby = shownFor = null;
+  Object.assign(sift, { weather: "", occasion: "any", of: "", theme: "" });
 }
 // As long as few people post, the app shows some of its own ideas below, and says so.
 let ideas = null;
 function drawIdeas() {
-  const on = feed.length < 8 && !sift.following && !sift.theme && !!outfit?.items;
+  const on = feed.length < 8 && sift.of !== "following" && !sift.theme && !!outfit?.items;
   $("fromwear").hidden = !on;
   if (!on) return;
   const key = [outfit.weather, today(), set()].join();
@@ -390,6 +435,15 @@ function openLook(x) {
               : "Everyone can see this look.",
   );
   $("lookstate").hidden = !x.mine;
+  if (x.mine && x.city && x.until > Date.now() && ["open", "fine"].includes(x.state))
+    (isLand(x.city)
+      ? Promise.resolve(landName(x.city))
+      : x.city === S.city?.id
+        ? Promise.resolve(cityNow())
+        : allCities().then(all => all.find(y => y.id === +x.city).name)
+    )
+      .then(name => alive() && ($("lookstate").textContent += " " + t("It shows up in {0} too.", name)))
+      .catch(() => {});
   drawLike(x);
   drawKeep(x);
   cancelAnimationFrame(spin_);

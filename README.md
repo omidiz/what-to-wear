@@ -62,7 +62,7 @@ Some parts worth a look:
 - **Dressing up.** Garments are grey layers with depth, colored and stacked on a canvas. One set of layers per character is enough for every design.
 - **Choosing the outfit.** One set of rules turns the forecast into garments with hours, for the page and for the morning message. See [`public/outfit.js`](public/outfit.js).
 - **Accounts.** The password never leaves the browser, only a key made from it (PBKDF2, 600,000 rounds). The server keeps a keyed hash. Sessions are HttpOnly cookies and repeated tries are limited. See [`src/worker.js`](src/worker.js).
-- **Privacy.** The server never gets the place you chose or its forecast. The morning message is sent empty, and the device fills it in.
+- **Privacy.** The server never gets the place you chose or its forecast. For looks from your city it only gets the city you pick. The morning message is sent empty, and the device fills it in.
 - **Keeps working.** A second weather service steps in when the first does not answer.
 
 More in [Architecture](docs/architecture.md) and [Characters and clothes](docs/characters.md).
@@ -89,7 +89,8 @@ Then open http://localhost:8787. With it running, `npm test` in a second termina
 
 - how forecasts are read
 - the outfits of every character in 108,000 combinations of weather, and thousands of random changes of clothes
-- the API, with 85 checks of accounts, sessions, limits and uploads
+- the list of 13,500 cities, and which ones are suggested near a place
+- the API, with about 300 checks: accounts, sessions, limits, uploads, posts, and who may see what
 
 [Development](docs/development.md) has the rest: publishing, a copy of your own, and drawing new clothes.
 
@@ -111,6 +112,6 @@ Then open http://localhost:8787. With it running, `npm test` in a second termina
 ## Credits
 
 - Weather by [Open-Meteo](https://open-meteo.com/) and [MET Norway](https://www.met.no/en), both CC BY 4.0
-- Places from [Natural Earth](https://www.naturalearthdata.com/) and [Open-Meteo](https://open-meteo.com/en/docs/geocoding-api), current location named by [BigDataCloud](https://www.bigdatacloud.com/)
+- Places from [Natural Earth](https://www.naturalearthdata.com/) and [Open-Meteo](https://open-meteo.com/en/docs/geocoding-api), current location named by [BigDataCloud](https://www.bigdatacloud.com/), cities in Explore from [GeoNames](https://www.geonames.org/), CC BY 4.0
 - Typeface: [Playpen Sans](https://github.com/TypeTogether/Playpen-Sans), SIL Open Font License
 - The characters were modeled in 3D after reference pictures. The rights to those designs stay with their owners.

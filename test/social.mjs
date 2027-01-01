@@ -1,6 +1,7 @@
 // Posts, Explore, following, reports and the owner's page, on a running copy with its local database: node test/social.mjs [address]. It makes five accounts and deletes them at the end.
 import { DESIGNS, SLOT, THEMES, themeFor, themeOf } from "../src/known.js";
 import { execFileSync } from "child_process";
+import fs from "fs";
 const BASE = process.argv[2] ?? "http://localhost:8787",
   K = "a".repeat(64),
   T = Date.now().toString(36);
@@ -36,7 +37,9 @@ const call = async (method, path, data, cookie, raw) => {
 };
 // The local database, for what takes a day.
 const sql = q =>
-  execFileSync("npx", ["wrangler", "d1", "execute", "what-to-wear", "--local", "--command", q], { stdio: "pipe" });
+  execFileSync("node_modules/.bin/wrangler", ["d1", "execute", "what-to-wear", "--local", "--command", q], {
+    stdio: "pipe",
+  });
 
 const people = {};
 await Promise.all(
@@ -403,12 +406,187 @@ is("not more than 100", (await call("PUT", `looks/${more}/keep`, null, ben)).d, 
 is("all of them come", (await keptBy(ben)).length, 100);
 sql(`DELETE FROM kept WHERE post_id LIKE '${T}x%'; DELETE FROM posts WHERE id LIKE '${T}x%'`);
 await call("PUT", `looks/${more}/keep`, null, ben);
-const A2 = more;
+
+// The city. Three made-up people with a look in Kathmandu are there already, and nobody else in Nepal.
+const nepal = JSON.parse(fs.readFileSync(new URL("../public/cities.json", import.meta.url), "utf8")).NP,
+  [HERE, THERE] = ["Kathmandu", "Pokhara"].map(x => String(nepal.find(y => y[1] === x)[0])),
+  inCity = async (city, cookie, q = "") => {
+    const r = (await call("GET", `looks?of=city&city=${city}${q}`, null, cookie)).d;
+    return [r.near, r.looks.map(x => x.by).sort(), r.next];
+  },
+  made = [1, 2, 3].map(i => `m${i}_${T}`),
+  CAT = name.cat + "x", // the new name from above
+  put = (city, cookie) => call("PUT", "city", { city }, cookie);
+sql(
+  made
+    .map(
+      x =>
+        `INSERT INTO users (id, email, salt, hash, recovery, created_at) VALUES ('${x}', '${x}@example.com', '', '', '', 1); INSERT INTO people (user_id, name, lower, joined_at, renamed_at) VALUES ('${x}', '${x}', '${x}', 1, 1); INSERT INTO posts (id, user_id, day, who, worn, weather, sky, created_at, until, city, land) VALUES ('${x}', '${x}', '${day}', 'jam', 'sweater:cable', 'hot', 'clear', ${Date.now()}, ${Date.now() + 864e5}, ${HERE}, 'NP')`,
+    )
+    .join("; "),
+);
+for (const x of ["", "1", "ZZ", "np", HERE + "x", "constructor"]) {
+  is("no such city: " + x, (await call("GET", "looks?of=city&city=" + x)).d, { error: "city" });
+  if (x) is("no such city to show it in: " + x, (await put(x, ann)).d, { error: "city" });
+  if (x) is("no such city to post in: " + x, (await send({ city: x }, ann)).d, { error: "city" });
+}
+is("the city as a number", (await send({ city: +HERE }, ann)).d, { error: "city" });
+is("a look in a city needs an account", (await put(HERE)).s, 401);
+is("and a public name", (await put(HERE, owner)).d, { error: "person" });
+is("three people are too few", await inCity(HERE), ["none", [], null]);
+const C4 = (await send({ city: HERE }, ann)).d;
+is(
+  "only its owner hears the city",
+  [C4.city, (await call("GET", "looks/" + C4.id, null, ben)).d.city],
+  [HERE, undefined],
+);
+is(
+  "four are too few",
+  [await inCity(HERE), await inCity("NP", ann)],
+  [
+    ["none", [], null],
+    ["none", [], null],
+  ],
+);
+is(
+  "whether one's own look is among them",
+  (await Promise.all([ann, ben, null].map(c => call("GET", "looks?of=city&city=" + THERE, null, c)))).map(
+    x => x.d.mine,
+  ),
+  [true, false, false],
+);
+await send({ city: THERE }, ben);
+const four = [...made, name.ann].sort(),
+  five = [...four, name.ben].sort();
+is(
+  "five in the country",
+  await Promise.all([HERE, THERE, "NP"].map(x => inCity(x))),
+  Array(3).fill(["land", five, null]),
+);
+await send({ city: HERE }, cat);
+const there = [...four, CAT].sort();
+is(
+  "five in the city, for everyone",
+  [await inCity(HERE), await inCity(HERE, cat)],
+  Array(2).fill(["city", there, null]),
+);
+is("the other city still shows the country", (await inCity(THERE, ben))[0], "land");
+is(
+  "in the city by weather",
+  [(await inCity(HERE, null, "&weather=hot"))[1], (await inCity(HERE, null, "&weather=rain"))[1]],
+  [made, []],
+);
+await call("PUT", `people/${name.ann}/block`, null, cat);
+is(
+  "without those one has blocked",
+  [(await inCity(HERE, cat))[0], (await inCity(HERE, cat))[1].includes(name.ann)],
+  ["land", false],
+);
+await call("DELETE", `people/${name.ann}/block`, null, cat);
+for (const [what, off, on] of [
+  ["hidden", "state = 'hidden'", "state = 'open'"],
+  ["removed", "state = 'removed'", "state = 'open'"],
+  ["of yesterday", "until = until - 90000000", "until = until + 90000000"],
+]) {
+  sql(`UPDATE posts SET ${off} WHERE id = '${made[0]}'`);
+  const r = await inCity(HERE);
+  is("a look does not count when it is " + what, [r[0], r[1].includes(made[0])], ["land", false]);
+  sql(`UPDATE posts SET ${on} WHERE id = '${made[0]}'`);
+}
+is(
+  "taken out",
+  [(await put("", ann)).d, await inCity(HERE)],
+  [
+    { looks: 1 },
+    [
+      "land",
+      five
+        .filter(x => x !== name.ann)
+        .concat(CAT)
+        .sort(),
+      null,
+    ],
+  ],
+);
+is("still there for everyone", (await ids()).includes(name.ann), true);
+is("nothing to take out any more", (await put("", ann)).d, { looks: 0 });
+is("put in again", [(await put(HERE, ann)).d, (await inCity(HERE))[0]], [{ looks: 1 }, "city"]);
+is(
+  "moved",
+  [(await put(THERE, ann)).d, (await inCity(HERE))[0], (await call("GET", "looks/mine", null, ann)).d.looks[0].city],
+  [{ looks: 1 }, "land", THERE],
+);
+is(
+  "in the whole country only",
+  [(await put("NP", ann)).d, (await call("GET", "looks/mine", null, ann)).d.looks[0].city],
+  [{ looks: 1 }, "NP"],
+);
+await send({ city: HERE }, ann);
+is("a new look without it", [(await send({}, ann)).d.city, (await inCity(HERE))[0]], [null, "land"]);
+sql(
+  `UPDATE posts SET state = 'removed', city = NULL, land = NULL WHERE user_id = (SELECT user_id FROM people WHERE name = '${name.ben}')`,
+);
+is("a removed look gets no city", [(await put(THERE, ben)).d, (await put("", ben)).d], [{ looks: 0 }, { looks: 0 }]);
+sql(
+  `UPDATE posts SET state = 'open', city = ${THERE}, land = 'NP' WHERE user_id = (SELECT user_id FROM people WHERE name = '${name.ben}') AND until > ${Date.now()}`,
+);
+is("nothing to show", [(await put(HERE, dan)).d, (await put("", dan)).d], [{ looks: 0 }, { looks: 0 }]);
+await send({ city: HERE }, ann);
+sql(`UPDATE posts SET day = '2020-01-02' WHERE user_id = (SELECT user_id FROM people WHERE name = '${CAT}')`);
+await send({ city: THERE }, cat);
+is(
+  "only the newest look is in a city",
+  (await call("GET", "looks/mine", null, cat)).d.looks.slice(0, 2).map(x => x.city),
+  [THERE, null],
+);
+// The page of a person, a link, a kept look and the list of everyone never say it.
+await call("PUT", `looks/${made[1]}/keep`, null, ben);
+await Promise.all([
+  call("GET", "people/" + name.ann, null, ben),
+  call("GET", "looks/kept", null, ben),
+  call("GET", "looks"),
+  call("GET", "looks/" + made[1]),
+]);
+const walk = (x, told = []) => {
+  if (x && typeof x === "object") {
+    if (("city" in x || "land" in x) && !x.mine) told.push(x);
+    Object.values(x).forEach(y => walk(y, told));
+  }
+  return told;
+};
+is(
+  "nobody else's city is in any answer",
+  seen.flatMap(x => walk(JSON.parse(x))),
+  [],
+);
+// After a day the city is emptied.
+sql(`UPDATE posts SET until = ${Date.now() - 1000} WHERE id = '${made[2]}'`);
+await send({ city: HERE }, ann);
+await new Promise(r => setTimeout(r, 500));
+is(
+  "the city went",
+  /"n": 0/.test(sql(`SELECT COUNT(*) AS n FROM posts WHERE land IS NOT NULL AND until < ${Date.now()}`).toString()),
+  true,
+);
+sql(
+  made
+    .map(
+      x =>
+        `DELETE FROM kept WHERE post_id = '${x}'; DELETE FROM posts WHERE id = '${x}'; DELETE FROM people WHERE user_id = '${x}'; DELETE FROM users WHERE id = '${x}'`,
+    )
+    .join("; "),
+);
+await Promise.all(
+  [ben, cat].map(async c =>
+    call("DELETE", "looks/" + (await call("GET", "looks/mine", null, c)).d.looks[0].id, null, c),
+  ),
+);
+const A3 = (await call("GET", "looks/mine", null, ann)).d.looks[0].id;
 
 // After a day.
 const B = (await send({}, ben)).d.id;
 sql(
-  `UPDATE posts SET created_at = created_at - 90000000, until = until - 90000000, day = '2020-01-01' WHERE id IN ('${B}', '${A}', '${A2}'); UPDATE post_clothes SET at = at - 90000000`,
+  `UPDATE posts SET created_at = created_at - 90000000, until = until - 90000000, day = '2020-01-01' WHERE id IN ('${B}', '${A}', '${A3}'); UPDATE post_clothes SET at = at - 90000000`,
 );
 is(
   "gone after a day",

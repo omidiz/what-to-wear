@@ -1,6 +1,6 @@
 // Keeps the app for when there is no connection, and writes the morning message. Accounts and the weather always come from the network.
 importScripts("/fa.js", "/clothes.js", "/outfit.js", "/people.js");
-const CACHE = "wear-37",
+const CACHE = "wear-38",
   OWN = "wear-own",
   FILES = [
     "/",
@@ -17,6 +17,7 @@ const CACHE = "wear-37",
     "/sky.js",
     "/similar.js",
     "/themes.js",
+    "/near.js",
     "/sky-fair.webp",
     "/sky-cover.webp",
     "/sky-storm.webp",
@@ -33,6 +34,7 @@ const CACHE = "wear-37",
     "/app/picture.js",
     "/app/own.js",
     "/app/explore.js",
+    "/app/city.js",
     "/app/post.js",
     "/app/morning.js",
     "/app/start.js",

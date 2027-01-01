@@ -19,6 +19,7 @@ npm test
 |---|---|
 | `test/weather.mjs` | How the forecasts are read |
 | `test/people.mjs` | The outfits of the characters |
+| `test/cities.mjs` | The list of cities, and which ones are suggested near a place |
 | `test/api.mjs` | The API of the running copy: accounts and clothes |
 | `test/social.mjs` | The API for Explore: posts, likes, following, blocking, reports and the owner |
 | `test/pack.mjs` | The files of the characters |
@@ -64,6 +65,17 @@ In the Cloudflare dashboard under D1, or:
 ```bash
 npx wrangler d1 execute what-to-wear --remote --command "SELECT * FROM messages ORDER BY id DESC LIMIT 50"
 ```
+
+## The list of cities
+
+"My city" in Explore uses the cities of [GeoNames](https://www.geonames.org/) with 30,000 people or more. To make the list again, download [cities15000.zip](https://download.geonames.org/export/dump/cities15000.zip) and [alternateNamesV2.zip](https://download.geonames.org/export/dump/alternateNamesV2.zip), unpack both into one folder, and run:
+
+```bash
+node tools/cities.mjs path/to/folder
+node test/cities.mjs
+```
+
+`tools/cities-names.json` holds what was corrected by hand, above all Persian names. The numbers of the cities come from GeoNames and stay the same.
 
 ## Draw clothes
 

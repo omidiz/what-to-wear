@@ -29,9 +29,11 @@
 | `app/own.js` | Adding photos of one's own clothes: the preview, the points and the back |
 | `app/worn.js` | One's own clothes on a character: fetched, wrapped and kept |
 | `app/explore.js` | The tabs, Explore, one look from all sides, a person's page |
+| `app/city.js` | "My city" in Explore: picking one, and showing one's own looks there |
 | `app/post.js` | Posting today's look, and the public name |
 | `app/owner.js` | The page of the owner: reports and new clothes from photos. Nobody else loads it |
 | `themes.js` | The theme of the day |
+| `near.js` | The larger cities near a place, and the names of countries |
 | `similar.js` | The design of the wardrobe that comes closest to one's own piece |
 | `app/morning.js` | The morning message |
 | `app/start.js` | Changing the language, and the start |
@@ -45,6 +47,7 @@
 | `fa.js` | The Persian texts |
 | `sw.js` | The service worker: opening without a connection, and the morning message |
 | `places*.json` | Countries, provinces and larger cities, also in other alphabets |
+| `cities*.json` | The cities for "My city", loaded when someone picks one |
 
 The scripts share their names and are loaded in the order of `index.html`. The code is formatted with [Prettier](https://prettier.io/).
 
@@ -54,6 +57,8 @@ Add `?sky=95` to the address to see the sky for a [weather code](https://open-me
 
 - [Open-Meteo](https://open-meteo.com/) is the first source and [MET Norway](https://www.met.no/en) the second. Neither needs a key. Open-Meteo's free service is for non-commercial use.
 - `places.json` and `places-alphabets.json` are made from [Natural Earth](https://www.naturalearthdata.com/) (public domain). Open-Meteo adds the smaller towns, and [BigDataCloud](https://www.bigdatacloud.com/) names the current location.
+
+- `cities.json`, `cities-fa.json` and `src/cities.js` are made from [GeoNames](https://www.geonames.org/) (CC BY 4.0), see [Development](development.md#the-list-of-cities).
 
 The browser asks these services itself. The place and the forecast are not sent to the Worker.
 
@@ -70,7 +75,8 @@ The browser asks these services itself. The place and the forecast are not sent 
 - **A look is a recipe,** not a picture: the character, the designs, the kind of weather, the occasion, the pose and the background. Every device draws it itself. For a grid there are small pictures of all layers in three poses (`public/people/fronts/`).
 - **One's own clothes from a photo** are sent as the finished layer, so that other devices only have to lay it on. They are deleted after 24 hours.
 - **Only known things get in.** `src/known.js` lists the characters, designs and backgrounds. `node tools/known.mjs` makes it from the files of the app, and `test/people.mjs` notices when it is old. The only text that people write is their public name, which `src/names.js` checks.
-- **Never public:** the email address, the name of the account, the place, the exact temperature and the names people give their clothes.
+- **Never public:** the email address, the name of the account, the exact place, the exact temperature and the names people give their clothes.
+- **My city.** The device finds the larger cities near the place, and the person picks one. The server only gets the number of that city. Looks are in a city only when their owner wants it: `posts.city` and `posts.land` are filled while the look is public and emptied after that. A city shows when 5 people have a look there, else its whole country, else nothing. No answer of the API says which city someone else's look is from.
 - **Reports.** One report hides the clothes from a photo, three hide the look, until the owner has decided. Clothes that were removed twice can't be shown by that person any more.
 - **The theme of the day** follows from the date (`public/themes.js`). The server works out by itself whether a look fits, from its colors, patterns and pieces. `test/themes.mjs` checks that every wardrobe can do every theme in every weather.
 - **A kept look** only points to the original, so deleting the original deletes it everywhere. After 24 hours the server leaves out the name.

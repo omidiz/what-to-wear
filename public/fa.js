@@ -217,8 +217,8 @@ const FA = {
   "Can't reach the weather right now. This forecast is from {0}.":
     "الان به هواشناسی وصل نمی‌شم. این پیش‌بینی {0} گرفته شده.",
   "Updated {0}.": "ساعت {0} تازه شده.",
-  "Weather: {0} and {1} (CC BY 4.0). Places: {0}, {2} and {3}. They only see what you type and your place, rounded to about 1 km.":
-    "هوا: {0} و {1} (CC BY 4.0). جاها: {0}، {2} و {3}. اینا فقط چیزی که می‌نویسی و جاتو با دقت حدود ۱ کیلومتر می‌بینن.",
+  "Weather: {0} and {1} (CC BY 4.0). Places: {0}, {2}, {3} and {4} (CC BY 4.0). They only see what you type and your place, rounded to about 1 km.":
+    "هوا: {0} و {1} (CC BY 4.0). جاها: {0}، {2}، {3} و {4} (CC BY 4.0). اینا فقط چیزی که می‌نویسی و جاتو با دقت حدود ۱ کیلومتر می‌بینن.",
   // The visitor's own clothes
   "Add your own": "لباس خودتو اضافه کن",
   "Your own clothes": "لباسای خودت",
@@ -688,6 +688,8 @@ const FA = {
   // Posting and Explore
   Explore: "گشت‌وگذار",
   "Looks from the last 24 hours.": "تیپای ۲۴ ساعت گذشته.",
+  "Whose looks?": "تیپای کی؟",
+  Everyone: "همه",
   "Which looks?": "کدوم تیپا؟",
   "Which weather?": "کدوم هوا؟",
   "Which occasion?": "برای کجا؟",
@@ -869,4 +871,33 @@ const FA = {
   "Nothing here yet. Open a look and tap Keep.": "هنوز چیزی اینجا نیست. یه تیپ رو باز کن و «نگهش دار» رو بزن.",
   "Look at this outfit!": "این تیپ رو ببین!",
   "Copied the link. It works for 24 hours after posting.": "لینکش کپی شد. تا ۲۴ ساعت بعد از گذاشتن کار می‌کنه.",
+  // My city
+  "My city": "شهر من",
+  Change: "عوضش کن",
+  "Looks from {0}, from the last 24 hours.": "تیپای ۲۴ ساعت گذشته از {0}.",
+  "Fewer than 5 people show a look in {0} today, so this is all of {1}.":
+    "امروز توی {0} کمتر از ۵ نفر تیپشونو نشون می‌دن، واسه همین کل {1} رو می‌بینی.",
+  "Fewer than 5 people show a look in {0} today. Once there are 5, you see them here.":
+    "امروز توی {0} کمتر از ۵ نفر تیپشونو نشون می‌دن. همین که ۵ نفر شدن، اینجا می‌بینیشون.",
+  "Yours is one of them.": "یکیشون مال خودته.",
+  "Your city": "شهر تو", // "شهرت" would also be "fame"
+  "Which city?": "کدوم شهر؟",
+  "Looking for cities near you…": "دارم شهرای دور و برتو پیدا می‌کنم…",
+  "All of {0}": "کل {0}",
+  "These are the larger cities near you. Your place itself stays on this device.":
+    "اینا شهرای بزرگ‌تر دور و برتن. خود جات فقط روی همین دستگاه می‌مونه.",
+  "Show my looks in {0} too": "تیپای منو توی {0} هم نشون بده",
+  "{0} and in all of {1}": "{0} و کل {1}",
+  "Everyone can find them in {0}, even people without an account. You can turn it off at any time.":
+    "همه می‌تونن توی {0} پیداشون کنن، حتی بدون حساب. هر وقت خواستی خاموشش کن.",
+  "Your look from today is in {0} now.": "تیپ امروزت الان توی {0} هم هست.",
+  "Your next looks show up in {0} too.": "تیپای بعدیت توی {0} هم دیده می‌شن.",
+  "Your looks no longer show up in a city.": "تیپات دیگه توی هیچ شهری دیده نمی‌شن.",
+  "That city isn't there any more. Pick another one.": "این شهر دیگه توی لیست نیست. یکی دیگه انتخاب کن.",
+  "It shows up in {0} too.": "توی {0} هم دیده می‌شه.",
+  "Everyone can find it in {0}.": "همه می‌تونن توی {0} پیداش کنن.",
+  "Show it in {0} too": "توی {0} هم نشونش بده",
+  "Show it in my city too": "توی شهرم هم نشونش بده",
+  "Everyone can see it for 24 hours, and find it in {0}. Your exact place and your email address stay private.":
+    "همه تا ۲۴ ساعت می‌بیننش و توی {0} پیداش می‌کنن. جای دقیقت و ایمیلت پیش خودت می‌مونه.",
 };

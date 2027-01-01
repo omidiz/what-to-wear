@@ -12,6 +12,8 @@
   Cache-Control: public, max-age=2592000
 /places*
   Cache-Control: public, max-age=86400
+/cities*
+  Cache-Control: public, max-age=86400
 /*.jpg
   Cache-Control: public, max-age=86400
 /*.png

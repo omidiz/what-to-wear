@@ -76,7 +76,7 @@ function speak(to) {
   if (to === L || !LANGS[to]) return;
   L = to;
   save("lang", L);
-  places = null;
+  places = cities = null;
   towns.shut();
   sign = "";
   dressPage();

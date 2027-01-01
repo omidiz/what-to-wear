@@ -10,6 +10,7 @@ async function nameHere(place) {
     if (name && S.place === place) {
       place.name = name;
       place.area = d.countryName ?? "";
+      place.land = d.countryCode;
       place.lang = L;
       save("place", place);
       draw();
@@ -33,7 +34,14 @@ function locate() {
         lon = +g.coords.longitude.toFixed(2),
         old = S.place,
         near = old?.here && Math.hypot(lat - old.lat, lon - old.lon) < 0.2,
-        place = { name: near ? old.name : "Your location", area: near ? old.area : "", lat, lon, here: true };
+        place = {
+          name: near ? old.name : "Your location",
+          area: near ? old.area : "",
+          land: near ? old.land : undefined,
+          lat,
+          lon,
+          here: true,
+        };
       choosePlace(place);
       nameHere(place);
     },
@@ -88,7 +96,7 @@ const ownPlaces = () =>
           keys: keys(name, alt, fa?.regions[i]),
         })), // a city goes before its province of the same name
         cities: d.cities.map(([name, region, c, lat, lon, people, z, alt], i) => {
-          const [here, part] = fa?.cities[i].split("|") ?? [name, region];
+          const [here, part, old] = fa?.cities[i].split("|") ?? [name, region]; // "old": another spelling that people may type
           return {
             name: here || name,
             area: [part !== here ? part : "", country(c)].filter(Boolean).join(comma),
@@ -97,7 +105,7 @@ const ownPlaces = () =>
             lon,
             zone: d.zones[z],
             rank: Math.log10(people + 10),
-            keys: keys(name, alt, fa && here),
+            keys: [...keys(name, alt, fa && here), ...(old ? [plain(old)] : [])],
           };
         }),
       };
@@ -126,14 +134,14 @@ function finder(form, input, ul, use, shown) {
     active = -1,
     timer,
     stop;
-  const pick = async ({ name, area, kind, lat, lon, zone }) => {
+  const pick = async ({ name, area, kind, lat, lon, zone, land }) => {
     shut();
     if (!zone)
       try {
         const far = x => Math.hypot(x.lat - lat, (x.lon - lon) * Math.cos(lat / 57.3));
         zone = (await ownPlaces()).cities.filter(x => x.zone).reduce((a, b) => (far(b) < far(a) ? b : a)).zone;
       } catch {}
-    use({ name, area, kind, lat, lon, zone });
+    use({ name, area, kind, lat, lon, zone, land });
   };
   const shut = () => {
     clearTimeout(timer);
@@ -214,6 +222,7 @@ function finder(form, input, ul, use, shown) {
                 lat: x.latitude,
                 lon: x.longitude,
                 zone: x.timezone,
+                land: x.country_code,
                 score: Math.max(0.5, score([plain(x.name)], x.population ? Math.log10(x.population) : 1.5)),
               })),
           ),

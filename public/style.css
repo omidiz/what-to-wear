@@ -2632,6 +2632,31 @@ dialog .pick select {
 #exploretitle:focus {
   outline: none;
 }
+#siftof {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(18px, 5vw, 32px);
+  margin-top: 8px;
+}
+#siftof button {
+  min-height: 48px;
+  font-weight: 600;
+  font-size: 18px;
+  color: var(--soft);
+}
+#siftof button:hover {
+  color: var(--ink);
+}
+#siftof button[aria-pressed="true"] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 2.5px;
+  text-underline-offset: 8px;
+}
+#citychange {
+  min-height: 0;
+  padding: 0;
+}
 #sift .link {
   padding-inline: 0;
 }
@@ -2640,11 +2665,6 @@ dialog .pick select {
   flex-wrap: wrap;
   gap: 0 clamp(14px, 4vw, 28px);
   align-items: center;
-}
-#sift .link[aria-pressed="true"] {
-  text-decoration: underline;
-  text-decoration-thickness: 2.5px;
-  text-underline-offset: 7px;
 }
 #ofmine {
   display: flex;
@@ -2668,6 +2688,9 @@ dialog .pick select {
 @media (max-width: 600px) {
   #daily {
     justify-content: space-between;
+  }
+  #ofmine {
+    margin-inline-start: 0;
   }
 }
 #posttheme p {
@@ -2887,6 +2910,26 @@ dialog .pick select {
   margin: 0;
   color: var(--soft);
 }
+#posttocity {
+  justify-self: start;
+  padding-inline: 0;
+}
+#cityform {
+  padding: 0 24px;
+}
+#cityform p {
+  margin: 0;
+  color: var(--soft);
+}
+#cityform .pick {
+  justify-self: start;
+}
+#citypick {
+  max-width: calc(100vw - 48px);
+}
+#cityform .tick {
+  margin-top: 6px;
+}
 #nameform > p:first-child {
   margin: 0;
 }
@@ -2932,7 +2975,8 @@ dialog .pick select {
   }
 }
 @media (min-width: 760px) {
-  .sheet:has(#nameform:not([hidden])) {
+  .sheet:has(#nameform:not([hidden])),
+  #citybox {
     width: 540px;
   }
   #someone {

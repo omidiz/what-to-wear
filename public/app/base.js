@@ -33,6 +33,7 @@ Object.assign(S, {
   name: read("name", null),
   user: read("user", null),
   person: read("person", null), // the public name, see post.js
+  city: read("city", null), // for "My city" in Explore, see city.js
 });
 {
   const o = read("occasion", null);
@@ -45,9 +46,10 @@ const FACE = $("me").innerHTML;
 const link = (to, name) => `<a href="${to}">${name}</a>`,
   credit = () =>
     t(
-      "Weather: {0} and {1} (CC BY 4.0). Places: {0}, {2} and {3}. They only see what you type and your place, rounded to about 1 km.",
+      "Weather: {0} and {1} (CC BY 4.0). Places: {0}, {2}, {3} and {4} (CC BY 4.0). They only see what you type and your place, rounded to about 1 km.",
       link("https://open-meteo.com/", "Open-Meteo"),
       link("https://www.met.no/en", "MET Norway"),
       link("https://www.naturalearthdata.com/", "Natural Earth"),
       link("https://www.bigdatacloud.com/", "BigDataCloud"),
+      link("https://www.geonames.org/", "GeoNames"),
     );

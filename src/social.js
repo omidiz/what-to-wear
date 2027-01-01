@@ -1,6 +1,7 @@
 // POSTS AND EXPLORE: public names, looks that are public for 24 hours, likes, following, blocking, reports, and the page of the owner.
 // A look is a recipe: a character, its clothes, a pose and a background. The app draws it. Only clothes from the visitors' own photos come as pictures, already laid around the character.
 import { HEADERS, MINUTE, Stop, body, bytesOf, calm, hex, limit, random, reply, who } from "./base.js";
+import { LANDS, landOf } from "./cities.js";
 import { CAST, DESIGNS, SKY, SLOT, THEMES, themeFor } from "./known.js";
 import { nameTaken } from "./names.js";
 
@@ -8,6 +9,7 @@ const DAY = 1440 * MINUTE,
   PAGE = 24, // looks in one answer
   TO_HIDE = 3, // reports by different people that hide a look
   KEEPS = 100, // looks that one account can keep
+  ENOUGH = 5, // people with a look in a city or a country, before it is shown. With fewer they could be singled out
   STRIKES = 2, // removed clothes, after which someone shows no more of their own
   SMALL = 40000,
   LARGE = 250000,
@@ -36,13 +38,14 @@ export const CLEAR_OF = [
   "DELETE FROM posts WHERE user_id = ?",
   "DELETE FROM people WHERE user_id = ?",
 ];
-// After its 24 hours the pictures of a look go. Those that someone reported stay until they are looked at, 30 days at most.
+// After its 24 hours the pictures of a look go, and the city it was shown in. Pictures that someone reported stay until they are looked at, 30 days at most.
 export const clean = (env, now = Date.now()) =>
   env.DB.batch([
     env.DB.prepare(
       "DELETE FROM post_clothes WHERE at < ? AND (at < ? OR NOT EXISTS (SELECT 1 FROM reports r WHERE r.post_id = post_clothes.post_id AND r.done = 0))",
     ).bind(now - DAY, now - 30 * DAY),
     env.DB.prepare("DELETE FROM verdicts WHERE verdict = 'fine' AND at < ?").bind(now - 90 * DAY),
+    env.DB.prepare("UPDATE posts SET city = NULL, land = NULL WHERE land IS NOT NULL AND until <= ?").bind(now),
   ]);
 
 // OWNER is the id of an account. On one's own computer (TURNSTILE is "off" there) it can be an email address.
@@ -171,6 +174,7 @@ async function looksOf(env, rows, me, owner) {
     mine: !!me && x.user_id === me.id,
     ...(of[x.id] && { cloth: of[x.id] }),
     ...((owner || (me && x.user_id === me.id)) && { state: x.state }),
+    ...(me && x.user_id === me.id && { city: x.city ? String(x.city) : x.land }), // nobody else gets to know it
   }));
 }
 const FIELDS = `p.*, n.name, EXISTS (SELECT 1 FROM likes l WHERE l.post_id = p.id AND l.user_id = ?1) AS liked, EXISTS (SELECT 1 FROM kept k WHERE k.post_id = p.id AND k.user_id = ?1) AS kept`,
@@ -180,6 +184,25 @@ const FIELDS = `p.*, n.name, EXISTS (SELECT 1 FROM likes l WHERE l.post_id = p.i
     AND NOT EXISTS (SELECT 1 FROM reports r WHERE r.post_id = p.id AND r.user_id = ?1)`,
   OPEN = `p.until > ?2 AND ${FREE}`;
 
+// A city by its number, or a whole country ("IR").
+function placeOf(key) {
+  if (LANDS.includes(key)) return { city: null, land: key };
+  const land = typeof key === "string" && landOf(key);
+  if (!land) throw new Stop(400, "city");
+  return { city: +key, land };
+}
+// What can be shown of a place: the city, or its country while too few people show a look there, or nothing. "mine": one's own look is among them.
+// The "+" keeps SQLite from going through all looks of the country for that.
+async function countIn(env, { city, land }, me, now) {
+  const people = at =>
+      `(SELECT COUNT(*) FROM (SELECT DISTINCT p.user_id FROM posts p JOIN people n ON n.user_id = p.user_id WHERE ${at} AND ${OPEN} LIMIT ${ENOUGH}))`,
+    n = await env.DB.prepare(
+      `SELECT ${people("p.city = ?3")} AS city, ${people("p.land = ?4")} AS land, EXISTS (SELECT 1 FROM posts p WHERE p.user_id = ?1 AND p.until > ?2 AND +p.land = ?4 AND p.state IN ('open', 'fine')) AS mine`,
+    )
+      .bind(me?.id ?? "", now, city, land)
+      .first();
+  return { level: n.city >= ENOUGH ? "city" : n.land >= ENOUGH ? "land" : "none", mine: !!n.mine };
+}
 async function explore({ request, env, url }) {
   const me = await perhaps(request, env),
     q = url.searchParams,
@@ -192,25 +215,39 @@ async function explore({ request, env, url }) {
   if (
     (weather && !WEATHERS.includes(weather)) ||
     (occasion !== null && !OCCASIONS.includes(occasion)) ||
-    !["", "following"].includes(of) ||
+    !["", "following", "city"].includes(of) ||
     (theme && !THEMES.includes(theme)) ||
     (at && (!/^\d{13}$/.test(at) || !/^[0-9a-f]{16}$/.test(id ?? "")))
   )
     throw new Stop(400, "filter");
-  if (of && !me) throw new Stop(401, "login");
+  if (of === "following" && !me) throw new Stop(401, "login");
+  const spot = of === "city" && placeOf(q.get("city")),
+    { level, mine } = spot ? await countIn(env, spot, me, now) : {};
+  if (level === "none") return reply(200, { looks: [], next: null, near: level, mine });
   const r = await env.DB.prepare(
       `SELECT ${FIELDS} FROM posts p JOIN people n ON n.user_id = p.user_id
       WHERE p.created_at > ?3 AND (p.created_at, p.id) < (?4, ?5) AND (?6 = '' OR p.weather = ?6) AND (?7 = 'any' OR p.occasion = ?7) AND (?8 = '' OR p.theme = ?8)
-      ${of ? "AND p.user_id IN (SELECT other_id FROM follows WHERE user_id = ?1)" : ""} AND ${OPEN}
+      ${of === "following" ? "AND p.user_id IN (SELECT other_id FROM follows WHERE user_id = ?1)" : ""} ${level ? `AND p.${level} = ?9` : ""} AND ${OPEN}
       ORDER BY p.created_at DESC, p.id DESC LIMIT ${PAGE + 1}`,
     )
-      .bind(me?.id ?? "", now, now - DAY, at ? +at : now + DAY, id ?? "g", weather, occasion ?? "any", theme)
+      .bind(
+        me?.id ?? "",
+        now,
+        now - DAY,
+        at ? +at : now + DAY,
+        id ?? "g",
+        weather,
+        occasion ?? "any",
+        theme,
+        ...(level ? [spot[level]] : []),
+      )
       .all(),
     rows = r.results.slice(0, PAGE),
     last = rows.at(-1);
   return reply(200, {
     looks: await looksOf(env, rows, me),
     next: r.results.length > PAGE ? `${last.created_at}-${last.id}` : null,
+    ...(level && { near: level }),
   });
 }
 // One look: for everyone while it is public, for its owner always.
@@ -352,7 +389,7 @@ function lookOf(d) {
     if (OWN.test(art ?? "") && OWN_KINDS.includes(kind)) own.push({ art, kind, box: boxOf(d.cloth?.[art]) });
     else if (!DESIGNS[slot].has(art)) no();
   }
-  return { ...d, own };
+  return { ...d, own, at: d.city ? placeOf(d.city) : { city: null, land: null } };
 }
 async function post({ request, env, ctx }) {
   const user = await member(request, env);
@@ -419,9 +456,13 @@ async function post({ request, env, ctx }) {
         )
       : []),
     ...(today ? [env.DB.prepare("DELETE FROM posts WHERE id = ?").bind(today.id)] : []),
-    env.DB.prepare("UPDATE posts SET until = ? WHERE user_id = ? AND until > ?").bind(now, user.id, now), // only the newest one is public
+    // only the newest one is public
+    env.DB.prepare("UPDATE posts SET until = ?1, city = NULL, land = NULL WHERE user_id = ?2 AND until > ?1").bind(
+      now,
+      user.id,
+    ),
     env.DB.prepare(
-      "INSERT INTO posts (id, user_id, day, who, worn, weather, occasion, pose, sky, created_at, until, theme) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO posts (id, user_id, day, who, worn, weather, occasion, pose, sky, created_at, until, theme, city, land) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     ).bind(
       id,
       user.id,
@@ -435,6 +476,8 @@ async function post({ request, env, ctx }) {
       today?.created_at ?? now, // a change does not bring it to the top again
       today?.until ?? now + DAY,
       themeFor(look.day, look.worn, Object.fromEntries(clothes.map(c => [c.art, c]))),
+      look.at.city,
+      look.at.land,
     ),
     ...clothes.map(c =>
       env.DB.prepare(
@@ -470,6 +513,21 @@ async function unpost({ request, env, id }) {
     env.DB.prepare("DELETE FROM posts WHERE id = ?").bind(id),
   ]);
   return reply(200, {});
+}
+
+// Showing today's look in a city, moving it to another one, or taking it out with an empty text. "looks": whether there was one to change.
+// Nothing else is kept: which city someone picked is known to their own device only.
+async function showIn({ request, env }) {
+  const { city } = await body(request),
+    user = await (city === "" ? who : member)(request, env), // it can always be taken out
+    at = city === "" ? { city: null, land: null } : placeOf(city);
+  if (at.land) await calm(env, "city:" + user.id, 60, 60);
+  const r = await env.DB.prepare(
+    `UPDATE posts SET city = ?, land = ? WHERE user_id = ? AND until > ? AND ${at.land ? "state != 'removed'" : "land IS NOT NULL"}`,
+  )
+    .bind(at.city, at.land, user.id, Date.now())
+    .run();
+  return reply(200, { looks: r.meta.changes });
 }
 
 async function like({ request, env, id }) {
@@ -657,7 +715,7 @@ async function decide({ request, env }) {
         q("UPDATE reports SET done = 1 WHERE post_id = ?", d.id),
       ],
       remove: () => [
-        q("UPDATE posts SET state = 'removed' WHERE id = ?", d.id),
+        q("UPDATE posts SET state = 'removed', city = NULL, land = NULL WHERE id = ?", d.id),
         q("UPDATE reports SET done = 1 WHERE post_id = ?", d.id),
       ],
       stop: () => [
@@ -692,6 +750,7 @@ const FIXED = {
         key: env.TURNSTILE_KEY ?? null,
       }),
     "PUT /api/public": join,
+    "PUT /api/city": showIn,
     "GET /api/blocked": blocked,
     "GET /api/desk": desk,
     "POST /api/desk": decide,
