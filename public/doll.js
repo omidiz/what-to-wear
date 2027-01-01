@@ -34,7 +34,9 @@ const LAYERS =
 const NEAR = 12,
   HIGH = 800,
   SPAN = 560,
-  layerPic = (who, name) => `/people/layers/${who}/${name}.webp?1`;
+  // Browsers keep these for a month. When pictures change, their number here goes up, and everyone gets the new ones.
+  picNo = name => (name.startsWith("base") ? 2 : 1),
+  layerPic = (who, name) => `/people/layers/${who}/${name}.webp?${picNo(name)}`;
 // What a character wears of its own clothes is there as it is, with its prints: <weather><part>.webp.
 const PARTS = {
   coat: ["outer"],
@@ -217,7 +219,7 @@ function dressedFront(layers) {
 // SMALL PICTURES OF LOOKS, for Explore: people/fronts/<who>/<layer>.webp has each layer at half size, in the POSES side by side. tools/fronts.mjs makes them.
 const POSES = [0, 1, 11], // the sides: the front, and a little to each side
   HALF = 0.5,
-  frontPic = (who, name) => `/people/fronts/${who}/${name}.webp?1`;
+  frontPic = (who, name) => `/people/fronts/${who}/${name}.webp?${picNo(name)}`;
 // "cloth": finished pieces of someone's own clothes, by their place among the clothes: { pic, box }.
 // "weather": then an outfit that the character came with is shown as it is.
 async function smallLook(who, worn, pose = 0, cloth = {}, weather) {
