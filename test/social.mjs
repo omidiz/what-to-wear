@@ -111,6 +111,7 @@ for (const [what, x] of Object.entries({
   "another pose": { pose: 7 },
   "pose as text": { pose: "1" },
   "another sky": { sky: "url(x)" },
+  "a place that is not there": { sky: "park-night" },
   "next week": { day: new Date(Date.now() + 6e8).toISOString().slice(0, 10) },
   "someone's own clothes": {
     worn: "sweater:own-0123456789abcdef",
@@ -123,6 +124,13 @@ is("not a form", (await call("POST", "looks", LOOK, ann)).s, 400);
 const one = await send({}, ann);
 is("post", [one.s, one.d.by, one.d.worn, one.d.mine, one.d.likes], [201, name.ann, LOOK.worn, true, 0]);
 is("everyone sees it", (await ids()).includes(name.ann), true);
+for (const x of [
+  { sky: "park", who: "silver" },
+  { sky: "beach", who: "tall" },
+  { sky: "room", who: "pony" },
+  { sky: "street" },
+])
+  is("in front of a place: " + x.sky, [(await send(x, ann)).d.sky, (await ids()).includes(name.ann)], [x.sky, true]);
 const again = await send({ pose: 2, worn: "tee:suntee|jeans:slim|sandals:loafers" }, ann);
 is("another one takes its place", [again.s, again.d.pose, again.d.at === one.d.at], [201, 2, true]);
 is("only one of each person", (await ids()).filter(x => x === name.ann).length, 1);

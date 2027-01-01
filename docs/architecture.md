@@ -43,7 +43,8 @@
 | `wrap.js`, `wrap-work.js` | Cuts a garment out of a photo and lays it around a character. It works on plain pixels, in a Web Worker |
 | `tips.js` | Styling tips: whole looks for the weather, what goes well with what, and why |
 | `clothes.js` | The designs of the wardrobe |
-| `sky.js` | The sky in the background |
+| `sky.js` | The sky in the background, and `placeFor`, which says where the character stands in which weather |
+| `scenes/scenes.js` | The places: their pictures, their colors, and how each is put under the feet of the character |
 | `fa.js` | The Persian texts |
 | `sw.js` | The service worker: opening without a connection, and the morning message |
 | `places*.json` | Countries, provinces and larger cities, also in other alphabets |
@@ -52,6 +53,15 @@
 The scripts share their names and are loaded in the order of `index.html`. The code is formatted with [Prettier](https://prettier.io/).
 
 Add `?sky=95` to the address to see the sky for a [weather code](https://open-meteo.com/en/docs#weather_variable_documentation) (0, 2, 3, 45, 51, 63, 65, 75, 95).
+
+## Places
+
+The character stands in a street, a park, on a beach or in a room. `skyOver` in `app/screen.js` asks `placeFor` which one fits, `showSky` fetches the picture first and leaves the plain sky until it is there, and `placeScene` keeps the floor under the feet when something moves. Rain and snow fall in front of it.
+
+- Park and beach are pictures of the day. At night the sky takes their place, until `scenes.js` has a `park-night` or `beach-night`.
+- The sky stays for the clothes rail, in Explore, when someone saves data, and when it is chosen in the profile.
+- A post names its place in `sky`, such as `"beach"`. Cards show `scenes/small/`, made by `node tools/scenes.mjs`. An opened look and the saved picture use the large one.
+- Words in front of a place have dark glass or a glow behind them, so that they can be read on snow and sand.
 
 ## Weather and places
 

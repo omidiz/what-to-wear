@@ -3,7 +3,9 @@ let posting_ = null, // { who, list, weather, pose, sky, night, today }
   afterName = null;
 $("share").onclick = async () => {
   if (!person() || !outfit) return savePicture($("share")); // clothes on the rail can only be saved
-  const [sky, night] = [document.documentElement.dataset.sky || "partly", "night" in document.documentElement.dataset];
+  const now = document.documentElement.dataset,
+    sky = now.place || now.sky || "partly",
+    night = !now.place && "night" in now;
   posting_ = {
     who: outfit.who,
     list: outfit.worn,
@@ -14,10 +16,13 @@ $("share").onclick = async () => {
     today: null,
   };
   const opt = (v, text, is) => `<option value="${v}"${v === is ? " selected" : ""}>${t(text)}</option>`;
-  $("postsky").innerHTML = Object.entries(SKY_NAMES)
-    .map(([k, v]) => opt(k, v, sky))
-    .join("");
-  $("posttime").value = posting_.night;
+  const group = (name, all) =>
+    `<optgroup label="${t(name)}">${Object.entries(all)
+      .map(([k, v]) => opt(k, v, sky.split("-")[0]))
+      .join("")}</optgroup>`;
+  $("postsky").innerHTML = group("Places", PLACE_NAMES) + group("Sky", SKY_NAMES);
+  $("posttime").value = posting_.night = sky.endsWith("-night") ? "-night" : posting_.night;
+  posting_.sky = $("postsky").value;
   $("postoccasion").innerHTML = Object.entries(OCCASION)
     .map(([k, v]) => opt(k, v, ""))
     .join("");
@@ -51,13 +56,16 @@ const postList = () => {
   if ($("postmine").checked) return list;
   return list.map(x => (x.art.startsWith("own-") ? thing(x.key, similar(x.key, own(x.art))) : x));
 };
+// The chosen background. A place has a night only when there is a picture of it.
+const hasNight = () => !isPlace(posting_.sky) || isPlace(posting_.sky + "-night"),
+  backdrop = () => posting_.sky + (hasNight() ? posting_.night : "");
 const lookNow = () => ({
   mine: true,
   who: posting_.who,
   worn: written(postList()),
   weather: posting_.weather,
   pose: posting_.pose,
-  sky: posting_.sky + posting_.night,
+  sky: backdrop(),
 });
 const postCity = () => (S.city && $("postin").checked ? S.city.id : ""); // where else it shows up
 function sayPost() {
@@ -98,6 +106,7 @@ async function drawPost() {
     x = lookNow(),
     view = $("postview");
   sayPost();
+  $("posttime").parentElement.hidden = !hasNight();
   for (const b of $("poses").children) b.setAttribute("aria-pressed", +b.dataset.pose === x.pose);
   const old = view.querySelector("canvas");
   view.innerHTML = `<div class="lookcard"><span class="plate">${sceneOf(x.sky)}</span><b><bdi>${esc(S.person?.name ?? "")}</bdi></b></div>`;
@@ -126,7 +135,7 @@ $("todress").onclick = () => {
   $("sharing").close();
   enterRoom();
 };
-$("postsave").onclick = () => savePicture($("postsave"));
+$("postsave").onclick = () => savePicture($("postsave"), backdrop());
 $("sharing").addEventListener("close", () => {
   posting_ = afterName = null;
 });

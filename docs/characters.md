@@ -2,7 +2,7 @@
 
 [Back to the README](../README.md)
 
-There are eighteen characters, rendered beforehand from 3D models made with Blender. Each has an outfit of its own for five kinds of weather. The models are not in this repository.
+There are twenty-four characters, rendered beforehand from 3D models made with Blender. Two of them, `RETIRED` in `public/app/figure.js`, are not offered any more. Whoever has one keeps it, and looks with them still open. Each has an outfit of its own for five kinds of weather. The models are not in this repository.
 
 ## Files
 

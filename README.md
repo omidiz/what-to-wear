@@ -15,9 +15,9 @@ A full-stack web app: an installable frontend in plain JavaScript with its own W
 <td width="50%"><img src="docs/images/turn.webp" alt="A character turning all the way round"></td>
 <td width="50%" valign="top">
 <h3>A character for the weather</h3>
-<p>Eighteen characters, each with an outfit for cold, cool, mild, hot and rainy days. Drag one to see it from every side.</p>
+<p>Twenty-two characters to choose from, each with an outfit for cold, cool, mild, hot and rainy days. Drag one to see it from every side.</p>
 <p>Next to it are its clothes, with the hours you need them, and what else to take along.</p>
-<p>Behind it is the sky outside: sun, moon, clouds, fog, rain, snow or lightning.</p>
+<p>It stands in a place that fits the weather: a rainy street, a snowy park, a beach or a cosy room. Or under the sky outside: sun, moon, clouds, fog, rain, snow or lightning.</p>
 </td>
 </tr>
 </table>
@@ -88,7 +88,7 @@ npm run dev
 Then open http://localhost:8787. With it running, `npm test` in a second terminal checks:
 
 - how forecasts are read
-- the outfits of every character in 108,000 combinations of weather, and thousands of random changes of clothes
+- the outfits of every character in 144,000 combinations of weather, and thousands of random changes of clothes
 - the list of 13,500 cities, and which ones are suggested near a place
 - the API, with about 300 checks: accounts, sessions, limits, uploads, posts, and who may see what
 

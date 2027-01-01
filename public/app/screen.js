@@ -57,14 +57,67 @@ function hang(items, height) {
 const asked = new URLSearchParams(location.search).get("sky");
 // The weather of now. A forecast of more than an hour ago, kept for when there is no connection, says it with its hour of now.
 let cut = false;
+// THE PLACE behind the character. Its picture is fetched first, and the plain sky is there as long as it is not. "sky_" is what was asked for last, "ground_" the place that is on.
+let sky_ = {},
+  ground_ = null;
+const placesOn = () => read("places", true) && !navigator.connection?.saveData;
+// Moves the place to where the character stands now.
+const settle_ = () => {
+  if (ground_ && $("figure").offsetHeight) placeScene(ground_.box, ground_.name, $("figure"));
+};
+function showSky(kind, night, name = "") {
+  if (sky_.kind === kind && sky_.night === night && sky_.name === name) return settle_();
+  sky_.box?.remove(); // one that is still on its way
+  const mine = (sky_ = { kind, night, name }),
+    plain = () => {
+      if (mine !== sky_) return;
+      ground_ = null;
+      paintSky(kind, night);
+    };
+  if (!name) return plain();
+  if (ground_?.name === name && document.documentElement.dataset.now === kind + night + name) return settle_(); // it is still there: something else was asked for, and had not come yet
+  const box = (mine.box = Object.assign(document.createElement("div"), { className: "place" }));
+  $("sky").append(box);
+  placeScene(box, name, $("figure"));
+  const late = setTimeout(plain, 300);
+  (box.firstChild?.decode() ?? Promise.reject())
+    .then(() => {
+      if (mine !== sky_) return;
+      mine.box = null;
+      ground_ = { name, box };
+      paintSky(kind, night, name, box);
+      settle_();
+    })
+    .catch(() => {
+      if (mine !== sky_) return;
+      box.remove();
+      plain();
+      sky_ = {}; // the next time it is tried again
+    })
+    .finally(() => clearTimeout(late));
+}
+{
+  let asked = 0;
+  const soon = () => (asked ||= requestAnimationFrame(() => ((asked = 0), settle_())));
+  addEventListener("scroll", soon, { passive: true });
+  addEventListener("resize", soon);
+  const o = new ResizeObserver(soon);
+  for (const id of ["figure", "now", "tools", "roombar"]) o.observe($(id));
+}
 const old = w => Date.now() - w.got > HOUR,
   nowOf = w => (old(w) ? moment(w.hours, Date.now()) : w.now);
 function skyOver(v, live) {
-  if (!v) return paintSky("", false);
+  if (!v) return showSky("", false);
   const w = S.w,
     x = live ? nowOf(w) : (v.hours.find(h => h.s) ?? v.hours.find(h => h.r) ?? v.hours[v.hours.length >> 1]),
-    at = live ? Date.now() : v.hours[v.hours.length >> 1].at;
-  paintSky(skyFor(asked ? +asked : !live && x.r && x.c < 51 ? 61 : x.c), isNight(at, S.place.lat, S.place.lon));
+    at = live ? Date.now() : v.hours[v.hours.length >> 1].at,
+    kind = skyFor(asked ? +asked : !live && x.r && x.c < 51 ? 61 : x.c),
+    night = isNight(at, S.place.lat, S.place.lon);
+  showSky(
+    kind,
+    night,
+    person() && outfit && placesOn() && !$("home").hidden ? placeFor(kind, night, x.f, outfit.weather) : "",
+  );
 }
 
 let view = null;
@@ -108,7 +161,6 @@ function draw(note) {
       ? t("Updated {0}.", new Intl.DateTimeFormat(locale(), { hour: "numeric", minute: "2-digit" }).format(w.got)) + " "
       : "") + credit();
   const live = v && v === all[0] && !/^Tom/.test(v.name);
-  skyOver(v, live);
   if (v) {
     $("say").textContent = advice(v.items, v.hours, w);
     const n = nowOf(w);
@@ -133,8 +185,10 @@ function draw(note) {
   if (who) {
     $("person").style.opacity = v || !p ? 1 : 0.4;
     stand(who, v);
+    skyOver(v, live);
     return forMorning();
   }
+  skyOver(v, live);
   hang(items, H - $("now").offsetTop - $("now").offsetHeight - $("times").offsetHeight - barHeight() - 50);
   $("rails").style.opacity = v || !p ? 1 : 0.4;
   forMorning();

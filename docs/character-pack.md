@@ -19,9 +19,10 @@ Characters, shapes of clothing and scenes are made in a repository of their own,
 
 1. The pack is a branch `characters/<what>`, started from `next`, with only the files above.
 2. When the tank top, T-shirt, long-sleeve top, sweater, coat or jeans of a character have changed, or their boxes, `node tools/measures.mjs <name>` has measured it again. When any layer or box has changed, `node tools/fronts.mjs <name>` has made the small pictures again.
-3. `node test/pack.mjs <name>` and `node test/people.mjs` pass.
-4. It comes with a picture of the character: the front in all five outfits, and all around in one.
-5. It is looked at and merged into `next` here. Only this repository is ever put online.
+3. When a scene is new or has changed, `node tools/scenes.mjs` has made the small ones again. Each scene is there twice: `<name>.webp`, 3200 x 1640, and `<name>-tall.webp`, 1500 x 2500. One for the night is called `<name>-night`. What a place is for is decided here, in `placeFor` of `sky.js`, and it needs a name in `PLACE_NAMES`.
+4. `node test/pack.mjs <name>` and `node test/people.mjs` pass.
+5. It comes with a picture of the character: the front in all five outfits, and all around in one.
+6. It is looked at and merged into `next` here. Only this repository is ever put online.
 
 ## What a character needs
 

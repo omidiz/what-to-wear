@@ -199,12 +199,23 @@ function settings() {
     b.setAttribute("aria-pressed", b.dataset.warmth === (S.mine.warmth ?? "normal"));
   for (const b of $("modest").children) b.setAttribute("aria-pressed", b.dataset.modest === (S.mine.modest ?? "no"));
   $("modestbox").hidden = set() === "children";
+  for (const b of $("places").children)
+    b.setAttribute("aria-pressed", (b.dataset.places === "yes") === read("places", true));
+  $("placesbox").hidden = !person();
   morningButtons();
 }
 $("warmth").onclick = e => {
   const v = e.target.dataset.warmth;
   if (v) {
     take({ warmth: v });
+    settings();
+    draw();
+  }
+};
+$("places").onclick = e => {
+  const v = e.target.dataset.places;
+  if (v) {
+    save("places", v === "yes");
     settings();
     draw();
   }

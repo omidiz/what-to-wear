@@ -28,3 +28,12 @@ export function frontStamp(who) {
     for (const side of ["", "-turn"]) h.update(fs.readFileSync(new URL(`people/${who}-${w}${side}.webp`, D)));
   return h.digest("hex").slice(0, 12);
 }
+// And for the small places in scenes/small.
+export const placesOf = () =>
+  [...fs.readFileSync(new URL("scenes/scenes.js", D), "utf8").matchAll(/^  "?([a-z-]+)"?: \{$/gm)].map(m => m[1]);
+export const placeStamp = name =>
+  crypto
+    .createHash("sha256")
+    .update(fs.readFileSync(new URL(`scenes/${name}-tall.webp`, D)))
+    .digest("hex")
+    .slice(0, 12);

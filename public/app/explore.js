@@ -323,7 +323,7 @@ function drawIdeas() {
   if (!on) return;
   const key = [outfit.weather, today(), set()].join();
   if (ideas?.key !== key) {
-    const cast = Object.keys(PEOPLE),
+    const cast = castFor(""),
       start = new Date().getDate() * 5;
     ideas = { key, list: [] };
     for (let i = 0; ideas.list.length < 4 && i < 8; i++) {
@@ -340,7 +340,7 @@ function drawIdeas() {
           worn: written(x.list),
           weather: outfit.weather,
           pose: i % 3,
-          sky: { cold: "snow", cool: "clouds", mild: "partly", hot: "clear", rain: "rain" }[outfit.weather],
+          sky: { cold: "park", cool: "room", mild: "partly", hot: "beach", rain: "street" }[outfit.weather],
         });
     }
   }
@@ -394,6 +394,17 @@ function turnLook(to) {
   $("lookfront").style.visibility = on ? "hidden" : "";
   $("lookfigure").setAttribute("aria-valuenow", Math.round(a) % 360);
 }
+// Behind an opened look a place is as large and sharp as on the first screen. The small one is there until it has come.
+function placeLook() {
+  if (!now_ || !isPlace(now_.sky) || !$("lookfigure").offsetHeight) return;
+  let box = $("lookscene").querySelector(".place");
+  if (!box) {
+    box = Object.assign(document.createElement("div"), { className: "place" });
+    $("lookscene").querySelector(".scene").prepend(box);
+  }
+  placeScene(box, now_.sky, $("lookfigure"));
+}
+new ResizeObserver(placeLook).observe($("lookview"));
 function openLook(x) {
   now_ = x;
   const box = $("lookat"),
@@ -408,6 +419,7 @@ function openLook(x) {
     ...(x.past ? [] : [ago(x.at)]),
   ].join(L === "fa" ? "، " : ", ");
   $("lookscene").innerHTML = sceneOf(x.sky);
+  placeLook();
   $("lookworn").innerHTML = list
     .map(y => {
       const src = isPhoto(x, y.art) && !S.clothes.some(c => c.id === y.art);

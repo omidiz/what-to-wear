@@ -16,7 +16,8 @@ function go(name) {
     hung = new Set();
     draw();
     if (S.place) refresh();
-  } else if (!["wait", "explore"].includes(name)) paintSky("", false);
+  } else if (!["wait", "explore"].includes(name)) showSky("", false);
+  else if (ground_ || sky_.name) showSky(sky_.kind, sky_.night); // the looks are easier to see under the plain sky
 }
 
 // The server. Every answer is { ok, status, data }, status 0 when there is no connection.

@@ -220,6 +220,9 @@ header {
   color: var(--soft);
   font-weight: 500;
 }
+[dir="rtl"] #unit {
+  margin-inline: 0 auto; /* it is written from left to right itself */
+}
 #unit b {
   color: var(--ink);
   font-weight: 700;
@@ -546,6 +549,14 @@ dialog h2 {
   background: linear-gradient(var(--high), var(--mid) 45%, var(--low));
   animation: rise 1s both;
 }
+.place {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+#sky > .place {
+  visibility: hidden; /* until its picture is there */
+}
 @keyframes rise {
   from {
     opacity: 0;
@@ -719,15 +730,11 @@ dialog h2 {
   --deep: var(--low);
   --soft: #eaf2f4;
   --lamp: var(--mid);
+  --halo: color-mix(in srgb, var(--day), #000 42%);
+  --glow: 0 0 1px var(--halo), 0 0 3px var(--halo), 0 0 7px var(--halo), 0 0 14px var(--halo), 0 0 22px var(--halo);
 }
 [data-sky]:not([data-sky=""]) #home {
-  --halo: color-mix(in srgb, var(--day), #000 42%);
-  text-shadow:
-    0 0 1px var(--halo),
-    0 0 3px var(--halo),
-    0 0 7px var(--halo),
-    0 0 14px var(--halo),
-    0 0 22px var(--halo);
+  text-shadow: var(--glow);
 }
 #home :is(input, select) {
   text-shadow:
@@ -1555,8 +1562,9 @@ dialog .pick select {
   bottom: 2.2%;
   height: 6%;
   background: radial-gradient(closest-side, #0009, #0000);
+  opacity: var(--floor, 1);
 }
-[data-night] #figure > * {
+[data-night]:not([data-place="room"]) #figure > * {
   filter: brightness(0.84) saturate(0.92);
 }
 #front.come {
@@ -1801,6 +1809,22 @@ dialog .pick select {
   #under .links {
     justify-content: flex-start;
   }
+}
+/* In front of a place, where snow, sand or a lamp can be behind the words: the glow also for what can be tapped, and dark glass behind the clothes and their names. */
+[data-place] #home :is(.wear, #tools .link, #under .link, #unit, #times button),
+[data-place] #roombar :is(h2, p, .link) {
+  text-shadow: var(--glow);
+}
+[data-place] #worn .thumb {
+  background: color-mix(in srgb, var(--day) 50%, transparent);
+}
+[data-place] #worn .wear[aria-pressed="true"] .thumb {
+  background: color-mix(in srgb, var(--day) 30%, #ffffff66);
+}
+[data-place] .wear span {
+  padding: 1px 7px 2px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--day) 64%, transparent);
 }
 /* The dressing room: the character with what it wears, and all the clothes beside it. On a phone they lie below, on a wide screen at the side. */
 #home.dressing {
@@ -2607,6 +2631,9 @@ dialog .pick select {
     padding: 0 18px;
     font-size: 18px;
   }
+  [data-place] #tabs button {
+    text-shadow: var(--glow);
+  }
   #tabs button[aria-current]::before {
     top: auto;
     bottom: 4px;
@@ -2846,6 +2873,9 @@ dialog .pick select {
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
+}
+#lookscene .place > div {
+  display: none; /* there are no words on it */
 }
 #lookfigure:active {
   cursor: grabbing;

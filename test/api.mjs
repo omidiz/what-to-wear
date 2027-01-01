@@ -1,4 +1,5 @@
 // Checks the API of a running copy: node test/api.mjs [address]. It makes one account and deletes it at the end.
+import { CAST } from "../src/known.js";
 const BASE = process.argv[2] ?? "http://localhost:8787",
   mail = `test-${Date.now()}@example.com`,
   K = c => c.repeat(64);
@@ -149,6 +150,12 @@ is(
   ).s,
   200,
 );
+for (const who of CAST)
+  is(
+    "choosing " + who,
+    (await call("PUT", "/api/choices", { character: who, [`look.${who}.cool`]: "sweater:cable|jeans:slim" }, c)).s,
+    200,
+  );
 for (const [k, v] of [
   ["warmth", "hot"],
   ["character", "batman"],

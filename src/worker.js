@@ -20,6 +20,7 @@ import {
   tokenOf,
   who,
 } from "./base.js";
+import { CAST } from "./known.js";
 import { CLEAR_OF, clean, publicly, social } from "./social.js";
 const KINDS = [
   "coat",
@@ -47,27 +48,7 @@ const SETS = ["women", "men", "children"],
     wardrobe: SETS,
     warmth: ["cold", "normal", "warm"],
     modest: ["yes", "no"],
-    character: [
-      "puffs",
-      "jam",
-      "joy",
-      "fluff",
-      "pink",
-      "cap",
-      "bob",
-      "messy",
-      "tall",
-      "long",
-      "bun",
-      "tache",
-      "quiff",
-      "hoodie",
-      "beanie",
-      "kid",
-      "specs",
-      "pony",
-      "none",
-    ],
+    character: [...CAST, "none"],
   };
 const LOOK = /^[a-z]{2,10}:([a-z]{2,20}|own-[0-9a-f]{16})(\|[a-z]{2,10}:([a-z]{2,20}|own-[0-9a-f]{16})){0,11}$/; // what a character wears: kind:design|kind:design
 // What a choice may be: a setting, or the design for "women.coat" or, at work, "women.work.coat". "own-…" is one of the visitor's own clothes.

@@ -1,7 +1,7 @@
 // Is every character complete? Run it on what comes from the characters' repository before it is merged. The rules are in docs/character-pack.md. node test/pack.mjs [name ...]
 import fs from "fs";
 import vm from "vm";
-import { flatOf, frontStamp, stampOf, WEATHERS } from "../tools/stamp.mjs";
+import { flatOf, frontStamp, placesOf, placeStamp, stampOf, WEATHERS } from "../tools/stamp.mjs";
 const D = new URL("../public/", import.meta.url),
   c = vm.createContext({
     navigator: { language: "en-GB" },
@@ -127,10 +127,24 @@ for (const who of cast) {
     if (pic) is(pic[0] % 6 === 0 && pic[1] % 2 === 0, who, s, "has not 6 x 2 sides");
   }
 }
+// The places: wide, tall and small, of one size each, as scenes.js places them.
+const places = placesOf(),
+  little = JSON.parse(fs.readFileSync(new URL("scenes/small/made.json", D)));
+for (const name of places) {
+  for (const [f, w, h] of [
+    [name, 3200, 1640],
+    [name + "-tall", 1500, 2500],
+    ["small/" + name, 420, 540],
+  ]) {
+    const pic = size(`scenes/${f}.webp`);
+    if (pic) is(pic[0] === w && pic[1] === h, name, f, "is", pic.join(" x "));
+  }
+  is(little[name] === placeStamp(name), name, "has changed: run tools/scenes.mjs");
+}
 const files = fs.readdirSync(D, { recursive: true, withFileTypes: true }).filter(f => f.isFile()).length;
 is(files < MOST_FILES * 0.9, "too many files:", files);
 if (bad.length) {
   console.log(bad.slice(0, 40).join("\n") + `\n${bad.length} wrong`);
   process.exit(1);
 }
-console.log(`pack: all right, ${cast.length} characters, ${files} files`);
+console.log(`pack: all right, ${cast.length} characters, ${places.length} places, ${files} files`);

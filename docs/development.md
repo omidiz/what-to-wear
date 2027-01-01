@@ -19,6 +19,7 @@ npm test
 |---|---|
 | `test/weather.mjs` | How the forecasts are read |
 | `test/people.mjs` | The outfits of the characters |
+| `test/places.mjs` | Which place is behind the character in which weather |
 | `test/cities.mjs` | The list of cities, and which ones are suggested near a place |
 | `test/api.mjs` | The API of the running copy: accounts and clothes |
 | `test/social.mjs` | The API for Explore: posts, likes, following, blocking, reports and the owner |

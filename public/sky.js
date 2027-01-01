@@ -131,7 +131,31 @@ const starTile = () => {
 const MOON = `<svg class="moon" viewBox="0 0 200 200"><defs><radialGradient id="mo" cx=".4" cy=".36"><stop offset="0" stop-color="#FFFDF2"/><stop offset=".8" stop-color="#E6E4D6"/><stop offset="1" stop-color="#C6C7BC"/></radialGradient><radialGradient id="mg"><stop offset=".24" stop-color="#CFE0FF" stop-opacity=".42"/><stop offset="1" stop-color="#CFE0FF" stop-opacity="0"/></radialGradient></defs><circle cx="100" cy="100" r="100" fill="url(#mg)"/><circle cx="100" cy="100" r="30" fill="url(#mo)"/><g fill="#B4B5A9" opacity=".5"><circle cx="91" cy="94" r="7"/><circle cx="108" cy="109" r="8.5"/><circle cx="111" cy="90" r="4"/><circle cx="94" cy="115" r="3.5"/><circle cx="102" cy="82" r="2.5"/></g></svg>`;
 const BOLT = `<svg class="bolt" viewBox="0 0 120 300" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M70 0L52 58L66 66L38 132L56 140L22 226L34 230L12 300M56 140L84 188L78 214L98 250" stroke="#B9C4FF" stroke-width="9" opacity=".35"/><path d="M70 0L52 58L66 66L38 132L56 140L22 226L34 230L12 300" stroke="#F4F5FF" stroke-width="3"/><path d="M56 140L84 188L78 214L98 250" stroke="#F4F5FF" stroke-width="1.6"/></svg>`;
 
-// The same skies, small and still, behind a look in Explore: "rain", "rain-night" and so on.
+// Where the character stands, from scenes/scenes.js, or "" under the plain sky. "felt" is what it feels like, "outfit" is the weather that the clothes are for: nobody opens an umbrella in the room or wears a coat on the beach.
+const BY_DAY = ["park", "beach"]; // their pictures are of the day. A "park-night" in scenes.js is used by itself.
+function placeFor(kind, night, felt, outfit) {
+  const wet = outfit === "rain",
+    name = ["drizzle", "rain", "pour", "thunder"].includes(kind)
+      ? "street"
+      : kind === "snow"
+        ? "park"
+        : ["clouds", "fog"].includes(kind)
+          ? wet
+            ? "street"
+            : felt < 18
+              ? "room"
+              : ""
+          : wet
+            ? ""
+            : felt >= 24 && outfit === "hot"
+              ? "beach"
+              : felt < 10
+                ? "room"
+                : "";
+  return night && Object.hasOwn(SCENES, name + "-night") ? name + "-night" : night && BY_DAY.includes(name) ? "" : name;
+}
+
+// The same skies and places, small and still, behind a look in Explore: "rain", "rain-night", "beach" and so on.
 const SKY_NAMES = {
   clear: "Clear",
   partly: "A few clouds",
@@ -143,20 +167,31 @@ const SKY_NAMES = {
   snow: "Snow",
   thunder: "Thunder",
 };
+const PLACE_NAMES = { street: "Street", park: "Snowy park", beach: "Beach", room: "Cosy room" };
+const isPlace = name => Object.hasOwn(SCENES, name),
+  // What falls in front of a place.
+  FALLS = { street: "rain", park: "snow" };
 const scenes_ = new Set(); // each is written into the page once
 const sceneOf = name => {
-  const [kind, night] = Object.hasOwn(SKIES, name.split("-")[0]) ? name.split("-") : ["clear"],
-    key = kind + (night ? "-night" : "");
+  const place = isPlace(name) && name,
+    [kind, night] = place
+      ? [FALLS[name.split("-")[0]] ?? ""]
+      : Object.hasOwn(SKIES, name.split("-")[0])
+        ? name.split("-")
+        : ["clear"],
+    key = place || kind + (night ? "-night" : "");
   if (!scenes_.has(key)) {
     scenes_.add(key);
-    const [high, mid, low] = SKIES[kind][night ? 1 : 0].split(" "),
-      cloud = {
-        clear: ["fair", 0.18],
-        partly: ["fair", 0.4],
-        clouds: ["cover", 0.42],
-        fog: ["cover", 0.3],
-        thunder: ["storm", 0.8],
-      }[kind],
+    const [high, mid, low] = (place ? SCENES[place].colours : SKIES[kind][night ? 1 : 0]).split(" "),
+      cloud =
+        !place &&
+        {
+          clear: ["fair", 0.18],
+          partly: ["fair", 0.4],
+          clouds: ["cover", 0.42],
+          fog: ["cover", 0.3],
+          thunder: ["storm", 0.8],
+        }[kind],
       wet = {
         drizzle: [60, 12, 0.8, 0.5],
         rain: [46, 34, 1, 0.5],
@@ -167,7 +202,9 @@ const sceneOf = name => {
         `.scene.s-${key}::${at}{background:${image} ${place}/${size};opacity:${strong}}`,
       style = document.createElement("style");
     style.textContent =
-      `.scene.s-${key}{background:linear-gradient(${high},${mid} 55%,${low})}` +
+      (place
+        ? `.scene.s-${key}{background:${low} url(/scenes/small/${key}.webp) 50%/cover}`
+        : `.scene.s-${key}{background:linear-gradient(${high},${mid} 55%,${low})}`) +
       (cloud
         ? put("before", `url(/sky-${cloud[0]}.webp)`, "auto 62%", "30% 0", night ? cloud[1] * 0.45 : cloud[1])
         : "") +
@@ -182,21 +219,24 @@ const sceneOf = name => {
   }
   return `<i class="scene s-${key}"></i>`;
 };
-function paintSky(kind, night) {
+// "place" is the name of a place and "ground" the box with its picture: then there is no sun, no moon and no cloud, only what falls.
+function paintSky(kind, night, place = "", ground = null) {
   const root = document.documentElement,
-    key = kind + night;
+    key = kind + night + place;
   if (root.dataset.now === key) return;
   root.dataset.now = key;
   root.dataset.sky = kind;
   night ? (root.dataset.night = "") : delete root.dataset.night;
+  place ? (root.dataset.place = place) : delete root.dataset.place;
+  root.style.setProperty("--floor", SCENES[place]?.ground ?? 1);
   const box = document.getElementById("sky"),
-    colours = SKIES[kind]?.[+night].split(" ");
+    colours = (SCENES[place]?.colours ?? SKIES[kind]?.[+night])?.split(" ");
   ["--high", "--mid", "--low", "--day"].forEach((k, i) =>
     colours ? root.style.setProperty(k, colours[i]) : root.style.removeProperty(k),
   );
   document.querySelector("meta[name=theme-color]").content =
     colours?.[0] ?? getComputedStyle(root).getPropertyValue("--day").trim();
-  const open = ["clear", "partly"].includes(kind),
+  const open = !place && ["clear", "partly"].includes(kind),
     wet =
       {
         drizzle: [[60, 12, 0.8, 0.5, 1.5]],
@@ -228,13 +268,13 @@ function paintSky(kind, night) {
         : open
           ? '<i class="sun"></i>'
           : "") +
-      (CLOUDS[kind] ?? [])
+      ((!place && CLOUDS[kind]) || [])
         .map(
           ([art, y, h, o, s], i) =>
             `<i class="deck" style="--y:${y}vh;--h:${h}vh;--o:${night ? o * (art === "storm" ? 0.8 : 0.36) : o}"><i style="background-image:url(/sky-${art}.webp);--s:${s}s;--d:-${(s * (0.13 + i * 0.4)) | 0}s"></i></i>`,
         )
         .join("") +
-      (kind === "thunder" ? `<i class="flash"></i>${BOLT}` : "") +
+      (kind === "thunder" ? `<i class="flash"></i>${place ? "" : BOLT}` : "") +
       wet
         .map(
           ([n, l, w, o, s]) =>
@@ -253,7 +293,8 @@ function paintSky(kind, night) {
             )
             .join("")
         : "");
-  const old = [...box.children];
+  if (ground) air.prepend(ground);
+  const old = box.querySelectorAll(":scope > .air");
   box.append(air);
   setTimeout(() => old.forEach(x => x.remove()), old.length ? 1100 : 0); // the new sky comes up over the old one
 }

@@ -6,10 +6,21 @@ const D = new URL("../public/", import.meta.url),
 export function known() {
   const c = vm.createContext({ navigator: { language: "en" }, Intl, AbortSignal, Date, Math, devicePixelRatio: 1 });
   vm.runInContext(
-    ["fa.js", "clothes.js", "outfit.js", "people.js", "boxes.js", "doll.js", "tips.js", "sky.js", "themes.js"]
+    [
+      "fa.js",
+      "clothes.js",
+      "outfit.js",
+      "people.js",
+      "boxes.js",
+      "doll.js",
+      "tips.js",
+      "scenes/scenes.js",
+      "sky.js",
+      "themes.js",
+    ]
       .map(f => fs.readFileSync(new URL(f, D), "utf8"))
       .join("\n") +
-      "\nglobalThis.X = { WARDROBE, OCCASIONS, CLOTHES_OF, PEOPLE, SLOT, SKIES, DOLL, DAILY, SHADES, themeOf, fitsTheme, patterned, lch, colorName };",
+      "\nglobalThis.X = { WARDROBE, OCCASIONS, CLOTHES_OF, PEOPLE, SLOT, SKIES, SCENES, DOLL, DAILY, SHADES, themeOf, fitsTheme, patterned, lch, colorName };",
     c,
   );
   const {
@@ -19,6 +30,7 @@ export function known() {
       PEOPLE,
       SLOT,
       SKIES,
+      SCENES,
       DOLL,
       DAILY,
       SHADES,
@@ -51,9 +63,7 @@ export function known() {
   return `// Made by tools/known.mjs from the files of the app: what a post may contain.
 export const CAST = ${JSON.stringify(Object.keys(PEOPLE).join(" "))}.split(" ");
 export const SKY = ${JSON.stringify(
-    Object.keys(SKIES)
-      .flatMap(k => [k, k + "-night"])
-      .join(" "),
+    [...Object.keys(SKIES).flatMap(k => [k, k + "-night"]), ...Object.keys(SCENES)].join(" "),
   )}.split(" ");
 // Where each kind of clothing goes, and all the designs for each place.
 export const SLOT = ${JSON.stringify(SLOT)};
